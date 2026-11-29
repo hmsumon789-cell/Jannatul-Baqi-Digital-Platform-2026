@@ -1566,8 +1566,10 @@ function withExamRegistrationLock_(work) {
   if(!lock.tryLock(15000)) return {ok:false,message:'পরীক্ষার্থী নিবন্ধন প্রক্রিয়া চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'};
   try { return work(); } finally { lock.releaseLock(); }
 }
-function generateAdmissionStudentId2026_() {
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+function generateAdmissionStudentId2026_(spreadsheet) {
+  // Optional explicit workbook keeps legacy callers on the master sheet while
+  // allowing tenant-aware admission workflows to generate IDs in their own DB.
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   const tz=Session.getScriptTimeZone()||'Asia/Dhaka';
   const day=Utilities.formatDate(new Date(),tz,'yyyyMMdd');
   const used={};
@@ -2231,10 +2233,12 @@ function ensureAutoPersonDocuments_(personSheet, person, personId) {
 
 
 /* ===== UNIQUE HANDWRITTEN FORM ID — STUDENTS + STAFF ===== */
-function checkUniqueHandwrittenFormId_(formId, excludeSheet, excludeSerial, identity, excludeAdmissionId) {
+function checkUniqueHandwrittenFormId_(formId, excludeSheet, excludeSerial, identity, excludeAdmissionId, spreadsheet) {
   const candidate=String(formId||'').trim().toLowerCase();
   if(!candidate) return {ok:true};
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  // Optional explicit workbook supports isolated tenant checks without
+  // changing the existing master-workbook behavior of current callers.
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   const targets=[
     {sheet:SHEETS.STUDENTS,label:'স্টুডেন্ট'},
     {sheet:SHEETS.TEACHERS,label:'স্টাফ'}
