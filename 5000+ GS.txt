@@ -3657,7 +3657,9 @@ function autoDocumentPublicHtml_(docKey,personId,fields) {
     '<div class="auto-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+details+'</div>'+
     (docKey==='marks'||docKey==='result'?'<table style="width:100%;border-collapse:collapse;margin-top:18px"><thead><tr><th style="border:1px solid #555;padding:7px">বিষয়</th><th style="border:1px solid #555;padding:7px">পূর্ণমান</th><th style="border:1px solid #555;padding:7px">প্রাপ্ত নম্বর</th></tr></thead><tbody>'+Array.from({length:12},function(_,i){return '<tr><td style="border:1px solid #555;padding:7px">'+(i+1)+'. __________________</td><td style="border:1px solid #555;padding:7px">&nbsp;</td><td style="border:1px solid #555;padding:7px">&nbsp;</td></tr>'}).join('')+'</tbody></table><div style="margin-top:12px">মোট নম্বর: __________ &nbsp; GPA: __________ &nbsp; গ্রেড: __________ &nbsp; মেধাস্থান: __________</div>':'')+
     '<div style="margin-top:24px;padding:10px;border:1px dashed #999;font-size:12px;line-height:1.6"><b>নোট:</b> '+esc(note)+'</div>'+
-    '<div style="display:flex;justify-content:space-between;gap:20px;margin-top:55px;font-sfunction getOnlineServicePublic_(code,personId) {
+    '<div style="display:flex;justify-content:space-between;gap:20px;margin-top:55px;font-size:12px"><div style="text-align:center;min-width:130px;border-top:1px solid #555;padding-top:6px">প্রস্তুতকারীর স্বাক্ষর</div><div style="text-align:center;min-width:130px;border-top:1px solid #555;padding-top:6px">অধ্যক্ষের স্বাক্ষর</div></div></div>';
+}
+function getOnlineServicePublic_(code,personId) {
   const c=String(code||'').trim().toUpperCase(), pid=String(personId||'').trim();
   if(!c||!pid) return {ok:false,message:'সংকেত ও অভিন্ন ID দুটিই দিন।'};
   const master=masterSpreadsheet_(), databases=[{ss:master,key:'MASTER'}], seen={}, registryError=false;
