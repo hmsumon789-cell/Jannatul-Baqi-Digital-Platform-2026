@@ -1244,12 +1244,27 @@ function forceLogoutAccount(token,type,username){
 function approveAccount(token,type,id,status,permissions){
   let lock=null;
   try{
-    const s=auth_(token),actor=String(s.username||''),a=findBy_(SHEETS.ADMINS,'Username',actor)||{};
-    const role=String(a.Role||'').toUpperCase().replace(/\\s+/g,'_');
-    if(role!=='SUPER_ADMIN'&&role!=='SUPERADMIN')return {ok:false,message:'শুধু Super Admin অনুমোদন করতে পারবেন।'};
+    const session=auth_(token),actor=String(session.username||'');
+    const verifyMasterSuperAdmin=function(){
+      const username=String(session.username||'').trim().toLowerCase();
+      if(!username)return false;
+      const master=masterSpreadsheet_(),adminSheet=master.getSheetByName(SHEETS.ADMINS);
+      if(!adminSheet)return false;
+      const rows=adminSheet.getDataRange().getValues();
+      if(!rows.length)return false;
+      const headers=rows[0].map(function(x){return String(x||'').trim();});
+      const userCol=headers.indexOf('Username'),roleCol=headers.indexOf('Role');
+      if(userCol<0||roleCol<0)return false;
+      const matches=rows.slice(1).filter(function(row){return String(row[userCol]||'').trim().toLowerCase()===username;});
+      if(matches.length!==1)return false;
+      const role=String(matches[0][roleCol]||'').trim().toUpperCase().replace(/\s+/g,'_');
+      return role==='SUPER_ADMIN'||role==='SUPERADMIN';
+    };
+    if(!verifyMasterSuperAdmin())return {ok:false,message:'শুধু Super Admin অনুমোদন করতে পারবেন।'};
     lock=LockService.getScriptLock();
     if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Account Control কাজ চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
-    if(!isSuperAdmin_(token))return {ok:false,message:'Super Admin Session যাচাই করা যায়নি।'};
+    auth_(token);
+    if(!verifyMasterSuperAdmin())return {ok:false,message:'Master Registry-তে Super Admin Session যাচাই করা যায়নি।'};
     ensureAccountReviewColumns_();
     type=String(type||'').toLowerCase();id=String(id||'').trim();
     if(type!=='admin'&&type!=='madrasa')return {ok:false,message:'Account type সঠিক নয়।'};
