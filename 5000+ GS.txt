@@ -1005,29 +1005,43 @@ function getOwnAccountReviewStatus(token){
   }catch(e){return {ok:false,message:'নিজের Account অবস্থা পাওয়া যায়নি: '+String(e&&e.message||e)};}
 }
 function submitOwnAccountForApproval(token,note){
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি যাচাই কার্যক্রম চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'};
   try{
     const session=auth_(token);
-    const type=session.accountType==='madrasa'?'madrasa':'admin';
+    if(!session||!session.username||!['admin','madrasa'].includes(String(session.accountType||'').toLowerCase()))return {ok:false,message:'সঠিক Account Session পাওয়া যায়নি।'};
+    const type=String(session.accountType).toLowerCase();
     const sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
     const key=type==='madrasa'?'MadrasaID':'AdminID';
     ensureAccountReviewColumns_();
-    const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+    const sh=masterSpreadsheet_().getSheetByName(sheetName);
+    if(!sh||sh.getLastRow()<2)return {ok:false,message:'নিজের Account পাওয়া যায়নি।'};
     const vals=sh.getDataRange().getValues(),heads=vals[0].map(function(x){return String(x||'').trim()});
-    const usernameCol=heads.indexOf('Username'),statusCol=heads.indexOf('Status'),reviewCol=heads.indexOf('ReviewStatus');
-    let rowNo=-1,row=null;
-    for(let i=1;i<vals.length;i++){if(usernameCol>=0&&String(vals[i][usernameCol]||'').trim()===String(session.username||'').trim()){rowNo=i+1;row=vals[i];break;}}
-    if(rowNo<2)return {ok:false,message:'নিজের Account পাওয়া যায়নি।'};
-    if(String(row[statusCol]||'PENDING').toUpperCase()==='ACTIVE')return {ok:false,message:'আপনার Account ইতিমধ্যে চূড়ান্তভাবে অনুমোদিত।'};
-    if(String(row[reviewCol]||'').toUpperCase()==='SUBMITTED_TO_SUPER_ADMIN')return {ok:false,message:'আপনার আবেদন ইতিমধ্যে Super Admin-এর কাছে পাঠানো হয়েছে।'};
+    const usernameCol=heads.indexOf('Username'),idCol=heads.indexOf(key),statusCol=heads.indexOf('Status'),reviewCol=heads.indexOf('ReviewStatus');
     const by=heads.indexOf('ReviewedBy'),at=heads.indexOf('ReviewedAt'),nc=heads.indexOf('ReviewNote');
-    if(reviewCol>=0)sh.getRange(rowNo,reviewCol+1).setValue('SUBMITTED_TO_SUPER_ADMIN');
-    if(by>=0)sh.getRange(rowNo,by+1).setValue(String(session.username||''));
-    if(at>=0)sh.getRange(rowNo,at+1).setValue(now_());
-    if(nc>=0)sh.getRange(rowNo,nc+1).setValue(String(note||'').trim().slice(0,1000));
+    if([usernameCol,idCol,statusCol,reviewCol,by,at,nc].some(function(c){return c<0;}))return {ok:false,message:'Account যাচাইয়ের প্রয়োজনীয় কলাম পাওয়া যায়নি।'};
+    const wanted=String(session.username).trim();
+    let rowNo=-1,row=null,matches=0;
+    for(let i=1;i<vals.length;i++)if(String(vals[i][usernameCol]||'').trim()===wanted){matches++;rowNo=i+1;row=vals[i];}
+    if(matches!==1||!row)return {ok:false,message:matches>1?'একই Username একাধিক Account-এ আছে; নিরাপত্তার জন্য আবেদন বন্ধ রাখা হয়েছে।':'নিজের Account পাওয়া যায়নি।'};
+    const accountId=String(row[idCol]||'').trim();
+    if(!accountId)return {ok:false,message:'নিজের Account ID পাওয়া যায়নি।'};
+    let idMatches=0;
+    for(let i=1;i<vals.length;i++)if(String(vals[i][idCol]||'').trim()===accountId)idMatches++;
+    if(idMatches!==1)return {ok:false,message:'একই Account ID একাধিকবার আছে; নিরাপত্তার জন্য আবেদন বন্ধ রাখা হয়েছে।'};
+    const status=String(row[statusCol]||'PENDING').toUpperCase();
+    if(status==='ACTIVE')return {ok:false,message:'আপনার Account ইতিমধ্যে চূড়ান্তভাবে অনুমোদিত।'};
+    if(!['PENDING','REVIEW_PENDING'].includes(status))return {ok:false,message:'এই Account অবস্থায় আবেদন পাঠানো যাবে না।'};
+    if(String(row[reviewCol]||'').toUpperCase()==='SUBMITTED_TO_SUPER_ADMIN')return {ok:false,message:'আপনার আবেদন ইতিমধ্যে Super Admin-এর কাছে পাঠানো হয়েছে।'};
+    sh.getRange(rowNo,reviewCol+1).setValue('SUBMITTED_TO_SUPER_ADMIN');
+    sh.getRange(rowNo,by+1).setValue(wanted);
+    sh.getRange(rowNo,at+1).setValue(now_());
+    sh.getRange(rowNo,nc+1).setValue(String(note||'').trim().slice(0,1000));
     SpreadsheetApp.flush();
-    log_(session.username,'submit-own-account-for-approval',type,String(row[heads.indexOf(key)]||''));
+    log_(wanted,'submit-own-account-for-approval',type,accountId);
     return {ok:true,message:'আপনার তথ্য যাচাই করে চূড়ান্ত অনুমোদনের জন্য Super Admin-এর কাছে পাঠানো হয়েছে। অনুমোদন না হওয়া পর্যন্ত পূর্ণ সিস্টেম ব্যবহার করা যাবে না.'};
   }catch(e){return {ok:false,message:'আবেদন পাঠাতে ত্রুটি: '+String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
 function getAccountReviewQueue(token){
   try{
