@@ -2461,7 +2461,7 @@ function updateRecord(token,sheetName,serial,data) {
 function updateRecordUnlocked_(token,sheetName,serial,data) {
   auth_(token); const featureMap={STUDENTS:'student',TEACHERS:'teacher',DONORS:'donor',PAYMENTS:'payment',EXPENSES:'finance',RESULTS:'result',EXAM_REG:'exam',ATTENDANCE:'attendance',NOTICES:'notice',SALARY:'salary',CERTIFICATES:'certificate',ID_CARDS:'idcard',ADMIT_CARDS:'admit',RECEIPTS:'receipt',ADMISSIONS:'admission'}; if(featureMap[sheetName]) requireFeature_(token,featureMap[sheetName]);
   data=normalizeMobileFields_(data);
-  const ss=['STUDENTS','ADMISSIONS'].includes(sheetName) ? mediaSpreadsheetForToken2026_(token) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss=isTenantScopedSheet_(sheetName) ? mediaSpreadsheetForToken2026_(token) : SpreadsheetApp.getActiveSpreadsheet();
   if(['STUDENTS','TEACHERS'].includes(sheetName)) {
     ensureSheet_(ss,sheetName,HEADERS[sheetName]);
     if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_(ss);
@@ -2516,7 +2516,7 @@ function updateRecordUnlocked_(token,sheetName,serial,data) {
 
 function deleteRecord(token,sheetName,serial) {
   auth_(token); const featureMap={STUDENTS:'student',TEACHERS:'teacher',DONORS:'donor',PAYMENTS:'payment',EXPENSES:'finance',RESULTS:'result',EXAM_REG:'exam',ATTENDANCE:'attendance',NOTICES:'notice',SALARY:'salary',CERTIFICATES:'certificate',ID_CARDS:'idcard',ADMIT_CARDS:'admit',RECEIPTS:'receipt',ADMISSIONS:'admission'}; if(featureMap[sheetName]) requireFeature_(token,featureMap[sheetName]);
-  const ss=['STUDENTS','ADMISSIONS'].includes(sheetName) ? mediaSpreadsheetForToken2026_(token) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss=isTenantScopedSheet_(sheetName) ? mediaSpreadsheetForToken2026_(token) : SpreadsheetApp.getActiveSpreadsheet();
   const sh=ss.getSheetByName(sheetName);
   const all=sh.getDataRange().getValues(), headers=all[0].map(String);
   const idx=all.findIndex((r,i)=>i>0 && String(r[0])===String(serial));
