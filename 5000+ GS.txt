@@ -826,8 +826,8 @@ function isSuperAdmin_(token){
   return role==='SUPER_ADMIN'||role==='SUPERADMIN'||String(s.username||'').toLowerCase()==='superadmin';
 }
 /* ===== TEACHER / STAFF APPLICATION APPROVAL — 2026-11-22 ===== */
-function ensureTeacherApprovalColumns_(){
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+function ensureTeacherApprovalColumns_(spreadsheet){
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   const sh=ss.getSheetByName(SHEETS.TEACHERS)||ensureSheet_(ss,SHEETS.TEACHERS,HEADERS.TEACHERS);
   if(!sh)return null;
   const required=['ApplicationType','ApplicationStatus','ReviewedBy','ReviewedAt','RejectionReason'];
@@ -2328,15 +2328,15 @@ function saveRecordUnlocked_(token,sheetName,data) {
   auth_(token);
   const featureMap={STUDENTS:'student',TEACHERS:'teacher',DONORS:'donor',PAYMENTS:'payment',EXPENSES:'finance',RESULTS:'result',EXAM_REG:'exam',ATTENDANCE:'attendance',NOTICES:'notice',SALARY:'salary',CERTIFICATES:'certificate',ID_CARDS:'idcard',ADMIT_CARDS:'admit',RECEIPTS:'receipt',ADMISSIONS:'admission'}; if(featureMap[sheetName]) requireFeature_(token,featureMap[sheetName]);
   if(!HEADERS[sheetName]) throw new Error('Invalid sheet');
-  // Student and admission writes follow the authenticated account's isolated
-  // workbook when it is ACTIVE; PREPARED accounts safely retain master storage.
-  const ss=['STUDENTS','ADMISSIONS','PAYMENTS','RECEIPTS'].includes(sheetName)
+  // Every tenant-scoped record is saved to the authenticated account's workbook.
+  // PREPARED accounts retain master storage with TenantAccount filtering.
+  const ss=isTenantScopedSheet_(sheetName)
     ? mediaSpreadsheetForToken2026_(token)
     : SpreadsheetApp.getActiveSpreadsheet();
   if(['STUDENTS','TEACHERS','ADMISSIONS'].includes(sheetName)) {
     ensureSheet_(ss,sheetName,HEADERS[sheetName]);
     if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_(ss);
-    if(sheetName==='TEACHERS') ensureTeacherApprovalColumns_();
+    if(sheetName==='TEACHERS') ensureTeacherApprovalColumns_(ss);
   }
   const sh=ss.getSheetByName(sheetName);
   if(isTenantScopedSheet_(sheetName)) ensureTenantSheetColumn_(sh);
