@@ -3852,21 +3852,45 @@ function ensureOnlinePaymentRequestSheet_(spreadsheet){
   return sh;
 }
 function getOnlinePaymentStudent(studentId){
-  const inputId=String(studentId||'').trim(); if(!inputId)return {ok:false,message:'ভর্তি ফর্মের যেকোনো ID, মোবাইল বা ইমেইল দিন।'};
-  const resolved=resolveAdmissionIdentifier_(inputId);
-  const id=String(resolved.studentId||inputId).trim();
-  const st=resolved.student||findBy_(SHEETS.STUDENTS,'StudentID',id);
+  const inputId=String(studentId||'').trim();
+  if(!inputId)return {ok:false,message:'শিক্ষার্থীর ID দিন।'};
+  const master=masterSpreadsheet_();
+  let owner=null,resolved=resolveAdmissionIdentifier_(inputId,master);
+  if(resolved.student||resolved.admission){
+    owner={spreadsheet:master,student:resolved.student,tenantKey:String((resolved.student&&resolved.student.TenantAccount)||(resolved.admission&&resolved.admission.TenantAccount)||'PUBLIC_LOGIN').trim()||'PUBLIC_LOGIN'};
+  }else{
+    const matches=[];
+    [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(registryName){
+      const registry=master.getSheetByName(registryName);
+      if(!registry||registry.getLastRow()<2)return;
+      const values=registry.getDataRange().getValues(),headers=values[0].map(function(v){return String(v||'').trim();});
+      const dbCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus'),userCol=headers.indexOf('Username');
+      for(let i=1;i<values.length;i++){
+        const dbId=dbCol>=0?String(values[i][dbCol]||'').trim():'';
+        if(!dbId||statusCol<0||String(values[i][statusCol]||'').trim().toUpperCase()!=='ACTIVE')continue;
+        const tenantSs=SpreadsheetApp.openById(dbId),tenantResolved=resolveAdmissionIdentifier_(inputId,tenantSs);
+        if(tenantResolved.student||tenantResolved.admission){
+          matches.push({spreadsheet:tenantSs,student:tenantResolved.student,admission:tenantResolved.admission,formData:tenantResolved.formData,studentId:tenantResolved.studentId,tenantKey:(registryName===SHEETS.MADRASAS?'madrasa:':'admin:')+String(values[i][userCol]||'').trim()});
+        }
+      }
+    });
+    if(matches.length>1)return {ok:false,message:'একই ID একাধিক প্রতিষ্ঠানে পাওয়া গেছে; সঠিক Student ID দিয়ে অনুসন্ধান করুন।'};
+    if(matches.length){owner=matches[0];resolved={student:owner.student,admission:owner.admission,formData:owner.formData,studentId:owner.studentId};}
+  }
+  if(!owner)return {ok:false,message:'এই ID-তে শিক্ষার্থীর ভর্তি তথ্য পাওয়া যায়নি।'};
+  const id=String(resolved.studentId||(resolved.student&&resolved.student.StudentID)||inputId).trim();
+  const st=resolved.student||findByInSpreadsheet_(owner.spreadsheet,SHEETS.STUDENTS,'StudentID',id);
   if(!st&&!resolved.admission)return {ok:false,message:'এই Student ID-তে শিক্ষার্থীর ভর্তি তথ্য পাওয়া যায়নি।'};
   const person=Object.assign({},resolved.formData||{},st||{});
   if(!person.StudentID)person.StudentID=id;
   if(resolved.admission){person.Class=person.Class||resolved.admission.Class||'';person.AdmissionID=resolved.admission.AdmissionID||'';}
-  const pays=listRows_(SHEETS.PAYMENTS,'',10000).filter(r=>String(r.StudentID||'').trim()===id);
+  const pays=listRowsFromSpreadsheet_(owner.spreadsheet,SHEETS.PAYMENTS,10000).filter(function(r){return String(r.StudentID||'').trim()===id;});
   let paid=0;const paidMonthSet={};
   const monthNames=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
-  pays.forEach(r=>{
+  pays.forEach(function(r){
     const n=Number(String(r.Amount||'').replace(/[^0-9.-]/g,''));if(isFinite(n))paid+=n;
     const category=String(r.Category||''),status=String(r.Status||'PAID').toUpperCase();
-    if(/মাসিক\s*বেতন/.test(category)&&(!status||['PAID','APPROVED','SUCCESS','COMPLETED'].indexOf(status)>=0)){
+    if(/মাসিক\\s*বেতন/.test(category)&&(!status||['PAID','APPROVED','SUCCESS','COMPLETED'].indexOf(status)>=0)){
       String(r.Month||'').split(/[,;|]+/).forEach(function(part){const m=String(part||'').trim();if(monthNames.indexOf(m)>=0)paidMonthSet[m]=true;});
     }
   });
