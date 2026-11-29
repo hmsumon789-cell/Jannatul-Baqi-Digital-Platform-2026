@@ -3358,26 +3358,32 @@ function registerActiveSession_(token,username,type){
   }catch(e){props.deleteProperty(key);cache.remove('SESSION:'+token);throw e;}
 }
 function updateSessionDeviceInfo(token,info){
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'Session তথ্য আপডেট ব্যস্ত আছে। আবার চেষ্টা করুন।'};
   try{
-    const s=auth_(token),props=PropertiesService.getScriptProperties(),key='ACTIVE_SESSION:'+String(token),raw=props.getProperty(key);
+    const s=auth_(token),props=PropertiesService.getScriptProperties(),key='ACTIVE_SESSION:'+String(token||''),raw=props.getProperty(key);
     if(!raw)return {ok:false,message:'সক্রিয় Session পাওয়া যায়নি।'};
-    const rec=JSON.parse(raw);
-    if(String(rec.username||'')!==String(s.username||''))return {ok:false,message:'Session মিলছে না।'};
-    info=info||{};
-    const clean=function(v,n){return String(v===undefined||v===null?'':v).slice(0,n);};
-    const num=function(v){if(v===undefined||v===null||v==='')return null;v=Number(v);return isFinite(v)?v:null;};
+    const rec=JSON.parse(raw),type=String(s.accountType||'').trim().toLowerCase(),username=String(s.username||'').trim();
+    if(!username||String(rec.username||'').trim().toLowerCase()!==username.toLowerCase()||String(rec.accountType||'').trim().toLowerCase()!==type)return {ok:false,message:'Session পরিচয় মিলছে না।'};
+    info=info&&typeof info==='object'?info:{};
+    const clean=function(v,n){return String(v===undefined||v===null?'':v).replace(/[\\u0000-\\u001f\\u007f]/g,'').slice(0,n);};
+    const num=function(v,min,max){if(v===undefined||v===null||v==='')return null;v=Number(v);return isFinite(v)&&v>=min&&v<=max?v:null;};
     rec.deviceInfo={
       deviceName:clean(info.deviceName,120),deviceType:clean(info.deviceType,40),
       operatingSystem:clean(info.operatingSystem,80),browser:clean(info.browser,80),
       ip:clean(info.ip,64),ipCity:clean(info.ipCity,100),ipRegion:clean(info.ipRegion,100),
-      ipCountry:clean(info.ipCountry,100),ipLatitude:num(info.ipLatitude),ipLongitude:num(info.ipLongitude),
-      gpsLatitude:num(info.gpsLatitude),gpsLongitude:num(info.gpsLongitude),
-      gpsAccuracy:num(info.gpsAccuracy),gpsStatus:clean(info.gpsStatus,80),
+      ipCountry:clean(info.ipCountry,100),ipLatitude:num(info.ipLatitude,-90,90),ipLongitude:num(info.ipLongitude,-180,180),
+      gpsLatitude:num(info.gpsLatitude,-90,90),gpsLongitude:num(info.gpsLongitude,-180,180),
+      gpsAccuracy:num(info.gpsAccuracy,0,100000),gpsStatus:clean(info.gpsStatus,80),
       updatedAt:Date.now()
     };
+    auth_(token);
+    const latest=props.getProperty(key);
+    if(!latest||JSON.parse(latest).username.toLowerCase()!==username.toLowerCase())return {ok:false,message:'Session ইতোমধ্যে বাতিল হয়েছে।'};
     props.setProperty(key,JSON.stringify(rec));
     return {ok:true};
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
 function removeActiveSession_(token){if(token)PropertiesService.getScriptProperties().deleteProperty('ACTIVE_SESSION:'+String(token));}
 function invalidateUserSessions_(type,username){
