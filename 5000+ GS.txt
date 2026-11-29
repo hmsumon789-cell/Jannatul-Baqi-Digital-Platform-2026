@@ -1991,10 +1991,11 @@ function getPendingStudents(token) {
   if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin Pending Student অনুমোদন করতে পারবেন।'};
   return getStudentMasterList(token,'PENDING');
 }
-function approveStudent(token,studentId,status) {
+function approveStudent(token,studentId,status,spreadsheet) {
   if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin Student অনুমোদন করতে পারবেন।'};
-  ensureStudentWorkflowColumns_();
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.STUDENTS);
+  const approvalSs=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
+  ensureStudentWorkflowColumns_(approvalSs);
+  const sh=approvalSs.getSheetByName(SHEETS.STUDENTS);
   const vals=sh.getDataRange().getValues(), h=vals[0].map(String), idCol=h.indexOf('StudentID'), stdCol=h.indexOf('STD-সংকেত');
   const idx=vals.findIndex(function(r,i){return i>0 && ((idCol>=0 && String(r[idCol]||'').trim()===String(studentId).trim()) || (stdCol>=0 && String(r[stdCol]||'').trim()===String(studentId).trim()));});
   if(idx<1) return {ok:false,message:'Student পাওয়া যায়নি।'};
@@ -2006,7 +2007,7 @@ function approveStudent(token,studentId,status) {
   let autoDocuments=null;
   try{
     const approvedPerson=objectFrom_(h,sh.getRange(idx+1,1,1,h.length).getValues()[0]);
-    autoDocuments=ensureAutoPersonDocuments_('STUDENTS',approvedPerson,String(studentId));
+    autoDocuments=ensureAutoPersonDocuments_('STUDENTS',approvedPerson,String(studentId),approvalSs);
   }catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
   log_(sessionUser_(token),'approve','STUDENT',String(studentId)+' | '+finalStatus);
   return {ok:true,message:'Student '+studentId+' '+finalStatus+' করা হয়েছে।',studentId:String(studentId),status:finalStatus,autoDocuments:autoDocuments};
@@ -2014,71 +2015,68 @@ function approveStudent(token,studentId,status) {
 function approveStudentAdmission(token,admissionOrStudentId) {
   return withStudentIdentityLock_(function(){return approveStudentAdmissionUnlocked_(token,admissionOrStudentId);});
 }
+function findStudentAdmissionApprovalTarget2026_(requestedId) {
+  const master=masterSpreadsheet_();
+  const masterAdmission=findByInSpreadsheet_(master,SHEETS.ADMISSIONS,'AdmissionID',requestedId) ||
+    findByInSpreadsheet_(master,SHEETS.ADMISSIONS,'StudentID',requestedId);
+  if(masterAdmission) return {spreadsheet:master,admission:masterAdmission,source:'MASTER'};
+  const targets=[];
+  [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(registryName){
+    const registry=master.getSheetByName(registryName);
+    if(!registry||registry.getLastRow()<2)return;
+    const values=registry.getDataRange().getValues(),headers=values[0].map(function(v){return String(v||'').trim();});
+    const idCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus');
+    for(let i=1;i<values.length;i++){
+      const databaseId=idCol>=0?String(values[i][idCol]||'').trim():'';
+      const databaseStatus=statusCol>=0?String(values[i][statusCol]||'').trim().toUpperCase():'';
+      if(!databaseId||databaseStatus!=='ACTIVE')continue;
+      const tenantSs=SpreadsheetApp.openById(databaseId);
+      const admission=findByInSpreadsheet_(tenantSs,SHEETS.ADMISSIONS,'AdmissionID',requestedId) ||
+        findByInSpreadsheet_(tenantSs,SHEETS.ADMISSIONS,'StudentID',requestedId);
+      if(admission)targets.push({spreadsheet:tenantSs,admission:admission,source:registryName});
+    }
+  });
+  if(targets.length>1) throw new Error('ADMISSION_ID_AMBIGUOUS_ACROSS_TENANTS');
+  return targets.length?targets[0]:null;
+}
+
 function approveStudentAdmissionUnlocked_(token,admissionOrStudentId) {
   if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin Student অনুমোদন করতে পারবেন।'};
   const requestedId=String(admissionOrStudentId||'').trim();
   if(!requestedId) return {ok:false,message:'ভর্তি/শিক্ষার্থী ID পাওয়া যায়নি।'};
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  let target=null;
+  try{target=findStudentAdmissionApprovalTarget2026_(requestedId);}
+  catch(e){return {ok:false,message:'ভর্তি আবেদন কোন প্রতিষ্ঠানের তা নির্দিষ্ট করা যায়নি। '+String(e&&e.message||e)};}
+  const ss=target?target.spreadsheet:masterSpreadsheet_();
   const admissionSheet=ss.getSheetByName(SHEETS.ADMISSIONS);
-  let admissionRow=-1, admissionHeaders=[], admissionData=null, studentId='';
-  if(admissionSheet && admissionSheet.getLastRow()>1) {
+  let admissionRow=-1,admissionHeaders=[],admissionData=null,studentId='';
+  if(target&&admissionSheet&&admissionSheet.getLastRow()>1){
     const values=admissionSheet.getDataRange().getValues();
     admissionHeaders=values[0].map(function(x){return String(x||'').trim();});
-    const admissionIdCol=admissionHeaders.indexOf('AdmissionID');
-    const admissionStudentIdCol=admissionHeaders.indexOf('StudentID');
-    admissionRow=values.findIndex(function(row,i){
-      if(i<1) return false;
-      const admissionId=admissionIdCol>=0?String(row[admissionIdCol]||'').trim():'';
-      const rowStudentId=admissionStudentIdCol>=0?String(row[admissionStudentIdCol]||'').trim():'';
-      return admissionId===requestedId || rowStudentId===requestedId;
-    });
-    if(admissionRow>0) {
-      admissionData=objectFrom_(admissionHeaders,values[admissionRow]);
-      studentId=admissionStudentIdCol>=0?String(values[admissionRow][admissionStudentIdCol]||'').trim():'';
-      let studentSheet=ss.getSheetByName(SHEETS.STUDENTS);
-      let studentExists=false;
-      if(studentId && studentSheet && studentSheet.getLastRow()>1) {
-        const studentValues=studentSheet.getDataRange().getValues();
-        const studentHeaders=studentValues[0].map(function(x){return String(x||'').trim();});
-        const studentIdColInStudents=studentHeaders.indexOf('StudentID');
-        studentExists=studentValues.some(function(row,i){
-          return i>0 && studentIdColInStudents>=0 && String(row[studentIdColInStudents]||'').trim()===studentId;
-        });
-      }
-      // ADMISSIONS is the source of truth: synchronize its existing StudentID.
-      if(!studentId || !studentExists) {
-        const synced=syncAdmissionToStudent_(token,admissionData);
-        if(!synced || synced.ok!==true) return {ok:false,message:(synced&&synced.message)||'ভর্তি আবেদন থেকে Student তৈরি/সমন্বয় করা যায়নি।',details:synced||null};
-        studentId=String(synced.studentId||studentId||'').trim();
-        if(!studentId) return {ok:false,message:'ভর্তি আবেদনের StudentID তৈরি বা উদ্ধার করা যায়নি; ADMISSIONS-এর FormData ও StudentID যাচাই করুন।'};
-        if(admissionStudentIdCol>=0) {
-          admissionSheet.getRange(admissionRow+1,admissionStudentIdCol+1).setValue(studentId);
-          SpreadsheetApp.flush();
-        }
-      }
-      studentSheet=ss.getSheetByName(SHEETS.STUDENTS);
-      if(!studentSheet || studentSheet.getLastRow()<2) return {ok:false,message:'STUDENTS শিটে Student রেকর্ড তৈরি হয়নি। StudentID: '+studentId};
-      const verifyValues=studentSheet.getDataRange().getValues();
-      const verifyHeaders=verifyValues[0].map(function(x){return String(x||'').trim();});
-      const verifyIdCol=verifyHeaders.indexOf('StudentID');
-      const verified=verifyIdCol>=0 && verifyValues.some(function(row,i){return i>0 && String(row[verifyIdCol]||'').trim()===studentId;});
-      if(!verified) return {ok:false,message:'ADMISSIONS ও STUDENTS-এর StudentID মেলেনি। ADMISSIONS: '+studentId+'; STUDENTS-এ একই ID পাওয়া যায়নি।'};
-    } else {
-      studentId=requestedId;
-    }
-  } else {
-    studentId=requestedId;
+    const admissionIdCol=admissionHeaders.indexOf('AdmissionID'),studentCol=admissionHeaders.indexOf('StudentID');
+    admissionRow=values.findIndex(function(row,i){return i>0&&((admissionIdCol>=0&&String(row[admissionIdCol]||'').trim()===requestedId)||(studentCol>=0&&String(row[studentCol]||'').trim()===requestedId));});
+    if(admissionRow>0)admissionData=objectFrom_(admissionHeaders,values[admissionRow]);
+    studentId=admissionData&&studentCol>=0?String(admissionData.StudentID||'').trim():'';
   }
-  const result=approveStudent(token,studentId,'ACTIVE');
-  if(result&&result.ok&&admissionRow>0) {
-    const statusCol=admissionHeaders.indexOf('Status');
-    const studentIdCol=admissionHeaders.indexOf('StudentID');
-    if(studentIdCol>=0) admissionSheet.getRange(admissionRow+1,studentIdCol+1).setValue(studentId);
-    if(statusCol>=0) admissionSheet.getRange(admissionRow+1,statusCol+1).setValue('APPROVED');
+  if(!target){
+    studentId=requestedId;
+    const masterStudent=findByInSpreadsheet_(ss,SHEETS.STUDENTS,'StudentID',studentId);
+    if(!masterStudent)return {ok:false,message:'মাস্টার বা ACTIVE Tenant Database-এ ভর্তি আবেদন পাওয়া যায়নি।'};
+  } else if(!studentId) {
+    return {ok:false,message:'Tenant Database-এ ভর্তি আবেদনের StudentID নেই। নিরাপত্তার জন্য Super Admin অনুমোদনের সময় নতুন ID তৈরি করা হয়নি।'};
+  }
+  const student=findByInSpreadsheet_(ss,SHEETS.STUDENTS,'StudentID',studentId);
+  if(!student)return {ok:false,message:'একই প্রতিষ্ঠানের STUDENTS শিটে StudentID পাওয়া যায়নি: '+studentId};
+  const result=approveStudent(token,studentId,'ACTIVE',ss);
+  if(result&&result.ok&&admissionRow>0){
+    const statusCol=admissionHeaders.indexOf('Status'),studentCol=admissionHeaders.indexOf('StudentID');
+    if(studentCol>=0)admissionSheet.getRange(admissionRow+1,studentCol+1).setValue(studentId);
+    if(statusCol>=0)admissionSheet.getRange(admissionRow+1,statusCol+1).setValue('APPROVED');
     SpreadsheetApp.flush();
     result.admissionId=requestedId;
     result.studentId=studentId;
-    result.message='✅ ভর্তি অনুমোদন সফল। ADMISSIONS ও STUDENTS—উভয় শিটে StudentID: '+studentId;
+    result.message='✅ ভর্তি অনুমোদন সফল। সংশ্লিষ্ট প্রতিষ্ঠানের ADMISSIONS ও STUDENTS—উভয় শিটে StudentID: '+studentId;
+    result.database=target.source;
   }
   return result;
 }
