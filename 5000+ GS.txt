@@ -601,16 +601,25 @@ function verifyLoginOtp(token,username,code) {
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {ok:false,message:'লগইন যাচাই ব্যস্ত আছে। আবার চেষ্টা করুন।'};
   try {
-    const cache=CacheService.getScriptCache(),otpKey='OTP:'+String(token||''),raw=cache.get(otpKey);
+    const cache=CacheService.getScriptCache(),otpToken=String(token||''),otpKey='OTP:'+otpToken,failKey='OTP_FAIL:'+hash_(otpToken),raw=cache.get(otpKey);
     if(!raw)return {ok:false,message:'OTP-এর সময় শেষ হয়েছে। আবার লগইন করুন।'};
     const d=JSON.parse(raw),user=String(username||'').trim();
     if(String(d.username||'').trim().toLowerCase()!==user.toLowerCase()||Date.now()>Number(d.expires||0))return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
-    if(hash_(String(code).replace(new RegExp('[^0-9]','g'),''))!==d.otpHash)return {ok:false,message:'OTP সঠিক নয়।'};
+    const submitted=hash_(String(code||'').replace(new RegExp('[^0-9]','g'),''));
+    if(submitted!==d.otpHash){
+      const attempts=Number(cache.get(failKey)||0)+1;
+      if(attempts>=5){
+        cache.remove(otpKey);cache.remove(failKey);
+        return {ok:false,message:'৫ বার ভুল OTP দেওয়ায় এই OTP বাতিল হয়েছে। নতুন করে লগইন করুন।'};
+      }
+      cache.put(failKey,String(attempts),Math.max(1,Math.ceil((Number(d.expires)-Date.now())/1000)));
+      return {ok:false,message:'OTP সঠিক নয়। আরও '+(5-attempts)+' বার চেষ্টা করা যাবে।'};
+    }
     const account=findAdminLogin_(user);
     if(!account||String(account.status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'অ্যাকাউন্টটি আর সক্রিয় নেই অথবা একাধিক Account পাওয়া গেছে।'};
     const session=Utilities.getUuid();
     registerActiveSession_(session,user,'admin');
-    cache.remove(otpKey);
+    cache.remove(otpKey);cache.remove(failKey);
     log_(user,'login','SESSION','Login successful');
     return {ok:true,token:session,user:getAdminSafe_(user)};
   } catch(e) {
