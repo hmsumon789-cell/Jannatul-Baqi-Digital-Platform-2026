@@ -747,23 +747,28 @@ function createDirectSession_(username,type){
   type=String(type||'admin').trim().toLowerCase();
   username=String(username||'').trim();
   if(!['admin','madrasa'].includes(type)||!username)return {ok:false,message:'Account type বা Username সঠিক নয়।'};
-  const ss=masterSpreadsheet_(),sheet=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS,sh=ss.getSheetByName(sheet);
-  if(!sh||sh.getLastRow()<2)return {ok:false,message:'Account পাওয়া যায়নি।'};
-  const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),ui=headers.indexOf('Username'),si=headers.indexOf('Status');
-  if(ui<0||si<0)return {ok:false,message:'Account যাচাই করা যাচ্ছে না।'};
-  const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===username.toLowerCase();});
-  if(matches.length!==1)return {ok:false,message:'একক Account পাওয়া যায়নি।'};
-  const account=objectFrom_(headers,matches[0]);
-  if(String(account.Status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'এই account এখনো সক্রিয়/অনুমোদিত নয়।'};
-  const role=String(account.Role||'').toUpperCase().replace(/ /g,'_');
-  if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))return {ok:false,message:'Madrasa account-এর Super Admin Role গ্রহণযোগ্য নয়।'};
-  const session=Utilities.getUuid();
-  registerActiveSession_(session,username,type);
-  log_(username,'login','SESSION',type+' login successful');
-  const user=type==='admin'?getAdminSafe_(username):Object.assign({},account);
-  delete user.Password;delete user.PasswordHash;delete user.password;delete user.passwordHash;
-  user.accountType=type;
-  return {ok:true,token:session,user:user,message:'লগইন সফল হয়েছে।'};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'Login Session তৈরি ব্যস্ত আছে; আবার চেষ্টা করুন।'};
+  try{
+    const ss=masterSpreadsheet_(),sheet=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS,sh=ss.getSheetByName(sheet);
+    if(!sh||sh.getLastRow()<2)return {ok:false,message:'Account পাওয়া যায়নি।'};
+    const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),ui=headers.indexOf('Username'),si=headers.indexOf('Status');
+    if(ui<0||si<0)return {ok:false,message:'Account যাচাই করা যাচ্ছে না।'};
+    const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===username.toLowerCase();});
+    if(matches.length!==1)return {ok:false,message:'একক Account পাওয়া যায়নি।'};
+    const account=objectFrom_(headers,matches[0]);
+    if(String(account.Status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'এই account এখনো সক্রিয়/অনুমোদিত নয়।'};
+    const role=String(account.Role||'').toUpperCase().replace(/ /g,'_');
+    if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))return {ok:false,message:'Madrasa account-এর Super Admin Role গ্রহণযোগ্য নয়।'};
+    const canonicalUsername=String(account.Username||'').trim(),session=Utilities.getUuid();
+    registerActiveSession_(session,canonicalUsername,type);
+    log_(canonicalUsername,'login','SESSION',type+' login successful');
+    const user=type==='admin'?getAdminSafe_(canonicalUsername):Object.assign({},account);
+    delete user.Password;delete user.PasswordHash;delete user.password;delete user.passwordHash;
+    user.accountType=type;
+    return {ok:true,token:session,user:user,message:'লগইন সফল হয়েছে।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
 
 function getModulesForSession_(token){
