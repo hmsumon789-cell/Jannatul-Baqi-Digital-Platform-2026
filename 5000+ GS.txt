@@ -3268,7 +3268,7 @@ function sendSmsPortal(token,recipients,message){
       const mobile=normalizeBdMobile_(x.mobile||x.Mobile||'');
       if(!mobile||unique[mobile]){if(!mobile)skipped++;return;}
       unique[mobile]=1;
-      sh.appendRow([nextSerial_(sh),'SMS-'+Date.now()+'-'+Math.floor(Math.random()*100000),mobile,msg,'QUEUED','', '',now]);
+      sh.appendRow([nextSerial_(sh),'SMS-'+Utilities.getUuid(),mobile,msg,'QUEUED','', '',now]);
       queued++;
     });
   }finally{queueLock.releaseLock();}
@@ -3939,7 +3939,7 @@ function queueOnlinePaymentSms_(mobile,message,spreadsheet){
   try{
     const ss=spreadsheet||masterSpreadsheet_();
     const sh=ensureSheet_(ss,SHEETS.SMS_QUEUE,HEADERS[SHEETS.SMS_QUEUE]);
-    if(sh)sh.appendRow([nextSerial_(sh),'SMS-OP-'+Date.now()+'-'+Math.floor(Math.random()*1000),m,message,'QUEUED','','',now_()]);
+    if(sh)sh.appendRow([nextSerial_(sh),'SMS-OP-'+Utilities.getUuid(),m,message,'QUEUED','','',now_()]);
   }catch(e){}
 }
 function onlinePaymentInstitutionName2026_(spreadsheet){
