@@ -1768,7 +1768,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   requireFeature_(token,'admission');
   data=data||{};
   action=String(action||'SAVE').toUpperCase();
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const ss=mediaSpreadsheetForToken2026_(token);
   const sh=ss.getSheetByName(SHEETS.ADMISSIONS)||ensureSheet_(ss,SHEETS.ADMISSIONS,HEADERS.ADMISSIONS);
   ensureTenantSheetColumn_(sh);
   const tenant=tenantIdentity_(token);
@@ -1940,9 +1940,9 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
     const existingIdentity=buildStudentFromAdmission_(data,incomingFormForExisting);
     const existingFormCheck=checkUniqueHandwrittenFormId_(existingIdentity.FormID,SHEETS.STUDENTS,
       existingStudentValues[existingStudentRow-1][existingStudentHeaders.indexOf('Serial')>=0?existingStudentHeaders.indexOf('Serial'):0],
-      existingIdentity,admissionId);
+      existingIdentity,admissionId,ss);
     if(!existingFormCheck.ok) return existingFormCheck;
-    const updateResult=syncAdmissionToStudent_(token,data);
+    const updateResult=syncAdmissionToStudent_(token,data,ss);
     if(!updateResult || updateResult.ok!==true || updateResult.created===true){
       return {ok:false,message:'পুরাতন শিক্ষার্থীর রেকর্ড আপডেট করা যায়নি; নতুন ডুপ্লিকেট তৈরি করা হয়নি।',details:updateResult||null};
     }
@@ -1953,7 +1953,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   let admissionFormData=data.FormData;
   if(typeof admissionFormData==='string'){try{admissionFormData=JSON.parse(admissionFormData);}catch(e){admissionFormData={};}}
   const admissionPerson=buildStudentFromAdmission_(data,admissionFormData);
-  const admissionFormCheck=checkUniqueHandwrittenFormId_(admissionPerson.FormID,'','',admissionPerson,admissionId);
+  const admissionFormCheck=checkUniqueHandwrittenFormId_(admissionPerson.FormID,'','',admissionPerson,admissionId,ss);
   if(!admissionFormCheck.ok) return admissionFormCheck;
   data.Status=finalizing?'PENDING':'INCOMPLETE';
   data.AdmissionID=admissionId;
