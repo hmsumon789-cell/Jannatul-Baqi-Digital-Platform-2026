@@ -3956,10 +3956,32 @@ function submitOnlinePayment(data,token){
   if(!inputId||!isFinite(amount)||amount<=0||!method)return {ok:false,message:'ভর্তি ফর্মের যেকোনো ID, মোবাইল/ইমেইল, Amount ও পেমেন্ট মাধ্যম সঠিকভাবে দিন।'};
   if(mode==='ADMISSION_DIRECT'&&token){auth_(token);requireFeature_(token,'admission');}
   if(method!=='হ্যান্ড ক্যাশ'&&!ref)return {ok:false,message:'Transaction / Reference ID দিন।'};
-  const paymentSs=(token&&(mode==='ADMISSION_DIRECT'||method==='হ্যান্ড ক্যাশ'))?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
-  const resolved=resolveAdmissionIdentifier_(inputId,paymentSs);
+  const master=masterSpreadsheet_();
+  const paymentSs=(token&&(mode==='ADMISSION_DIRECT'||method==='হ্যান্ড ক্যাশ'))?mediaSpreadsheetForToken2026_(token):master;
+  let studentSs=paymentSs,resolved=resolveAdmissionIdentifier_(inputId,paymentSs),ownerTenantKey='';
+  if(token&&mode!=='ADMISSION_DIRECT'&&method!=='হ্যান্ড ক্যাশ'){
+    studentSs=tenantSpreadsheetForToken_(token);
+    resolved=resolveAdmissionIdentifier_(inputId,studentSs);
+    ownerTenantKey=tenantIdentity_(token).key;
+  }else if(!token&&mode!=='ADMISSION_DIRECT'&&method!=='হ্যান্ড ক্যাশ'&&!(resolved.student||resolved.admission)){
+    const matches=[];
+    [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(registryName){
+      const registry=master.getSheetByName(registryName);
+      if(!registry||registry.getLastRow()<2)return;
+      const values=registry.getDataRange().getValues(),headers=values[0].map(function(v){return String(v||'').trim();});
+      const dbCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus'),userCol=headers.indexOf('Username');
+      for(let i=1;i<values.length;i++){
+        const dbId=dbCol>=0?String(values[i][dbCol]||'').trim():'';
+        if(!dbId||statusCol<0||String(values[i][statusCol]||'').trim().toUpperCase()!=='ACTIVE')continue;
+        const tenantSs=SpreadsheetApp.openById(dbId),tenantResolved=resolveAdmissionIdentifier_(inputId,tenantSs);
+        if(tenantResolved.student||tenantResolved.admission)matches.push({spreadsheet:tenantSs,resolved:tenantResolved,tenantKey:(registryName===SHEETS.MADRASAS?'madrasa:':'admin:')+String(values[i][userCol]||'').trim()});
+      }
+    });
+    if(matches.length>1)return {ok:false,message:'একই ID একাধিক প্রতিষ্ঠানে পাওয়া গেছে; সঠিক Student ID দিয়ে অনুসন্ধান করুন।'};
+    if(matches.length){studentSs=matches[0].spreadsheet;resolved=matches[0].resolved;ownerTenantKey=matches[0].tenantKey;}
+  }
   const id=String(resolved.studentId||inputId).trim();
-  const st=resolved.student||findByInSpreadsheet_(paymentSs,SHEETS.STUDENTS,'StudentID',id);
+  const st=resolved.student||findByInSpreadsheet_(studentSs,SHEETS.STUDENTS,'StudentID',id);
   if(!st)return {ok:false,message:'এই Student ID-তে অনুমোদিত শিক্ষার্থী পাওয়া যায়নি।'};
   data=normalizeMobileFields_(data);
   const payerMobile=normalizeBdMobile_(data.PayerMobile||'');
@@ -3967,7 +3989,8 @@ function submitOnlinePayment(data,token){
   if(!payerMobile&&!payerEmail)return {ok:false,message:'পেমেন্টের সময় বর্তমান মোবাইল অথবা ইমেইল দিন।'};
   if(payerEmail && (payerEmail.indexOf('@')<1 || payerEmail.indexOf('.')<3))return {ok:false,message:'সঠিক ইমেইল ঠিকানা দিন।'};
   data.PayerMobile=payerMobile;data.PayerEmail=payerEmail;data.Name=st.NameBN||st.NameEN||data.Name||'';
-  const sh=ensureOnlinePaymentRequestSheet_(paymentSs),vals=sh.getDataRange().getValues(),hh=vals[0].map(String),ri=hh.indexOf('Reference'),si=hh.indexOf('Status');
+  const requestSs=(mode==='ADMISSION_DIRECT'||mode==='QUICK'||method==='হ্যান্ড ক্যাশ')?paymentSs:master;
+  const sh=ensureOnlinePaymentRequestSheet_(requestSs),vals=sh.getDataRange().getValues(),hh=vals[0].map(String),ri=hh.indexOf('Reference'),si=hh.indexOf('Status');
   if(ref){for(let i=1;i<vals.length;i++){if(String(vals[i][ri]||'').trim()===ref&&['PENDING','APPROVED'].includes(String(vals[i][si]||'').toUpperCase()))return {ok:false,message:'এই Transaction / Reference ID আগে ব্যবহার হয়েছে।'}}}
   if(mode==='ADMISSION_DIRECT'&&ref){const paySheet=paymentSs.getSheetByName(SHEETS.PAYMENTS);if(paySheet&&paySheet.getLastRow()>1){const pv=paySheet.getDataRange().getValues(),ph=pv[0].map(String),pr=ph.indexOf('Reference');if(pr>=0&&pv.slice(1).some(function(row){return String(row[pr]||'').trim()===ref;}))return {ok:false,message:'এই Transaction / Reference ID আগে PAYMENTS-এ ব্যবহার হয়েছে।'};}}
   if(mode==='QUICK'||mode==='ADMISSION_DIRECT'||method==='হ্যান্ড ক্যাশ'){
@@ -4020,7 +4043,7 @@ function submitOnlinePayment(data,token){
     }catch(e){return {ok:false,message:'সরাসরি পেমেন্টে সার্ভার ত্রুটি: '+(e&&e.message?e.message:e)};}
   }
   const req='OPR-'+Utilities.formatDate(new Date(),APP.timezone||'Asia/Dhaka','yyyyMMddHHmmss')+'-'+Math.floor(Math.random()*900+100),now=now_();
-  const paymentReq={Serial:nextSerial_(sh),RequestID:req,StudentID:id,Name:data.Name,Class:st.Class||'',Month:String((Array.isArray(data.Months)&&data.Months.length?data.Months.join(', '):data.Month)||'').trim(),Category:String((Array.isArray(data.Categories)&&data.Categories.length?data.Categories.join(', '):data.Category)||'').trim(),Amount:amount,Method:method,Reference:ref,PayerMobile:payerMobile,PayerEmail:payerEmail,Note:String(data.Note||'').trim(),Status:'PENDING',SubmittedAt:now,ApprovedBy:'',ApprovedAt:'',FailureReason:'',ReceiptID:'',CreatedAt:now,PaymentMode:mode};
+  const paymentReq={Serial:nextSerial_(sh),RequestID:req,StudentID:id,Name:data.Name,Class:st.Class||'',TenantAccount:ownerTenantKey||String(st.TenantAccount||'').trim(),Month:String((Array.isArray(data.Months)&&data.Months.length?data.Months.join(', '):data.Month)||'').trim(),Category:String((Array.isArray(data.Categories)&&data.Categories.length?data.Categories.join(', '):data.Category)||'').trim(),Amount:amount,Method:method,Reference:ref,PayerMobile:payerMobile,PayerEmail:payerEmail,Note:String(data.Note||'').trim(),Status:'PENDING',SubmittedAt:now,ApprovedBy:'',ApprovedAt:'',FailureReason:'',ReceiptID:'',CreatedAt:now,PaymentMode:mode};
   const reqHeaders=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
   sh.appendRow(reqHeaders.map(function(h){return paymentReq[h]!==undefined?paymentReq[h]:'';}));
   notifyOnlinePayment_(data,'PENDING','');
@@ -4029,9 +4052,10 @@ function submitOnlinePayment(data,token){
 }
 function getPendingOnlinePayments(token){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই তালিকা দেখতে পারবেন।'};
-  const rows=listRows_(ONLINE_PAYMENT_REQUEST_SHEET,token,5000).filter(r=>String(r.Status||'').toUpperCase()==='PENDING');
+  const rows=listRowsFromSpreadsheet_(masterSpreadsheet_(),ONLINE_PAYMENT_REQUEST_SHEET,5000).filter(function(r){return String(r.Status||'').toUpperCase()==='PENDING';});
   return {ok:true,rows:rows.slice().reverse()};
 }
+
 function findOnlinePaymentOwner2026_(studentId) {
   const master=masterSpreadsheet_();
   const masterStudent=findByInSpreadsheet_(master,SHEETS.STUDENTS,'StudentID',studentId);
@@ -4091,7 +4115,7 @@ function approveOnlinePayment(token,requestId){
 
 function rejectOnlinePayment(token,requestId,reason){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin Reject করতে পারবেন।'};
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
+  const sh=masterSpreadsheet_().getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
   const vals=sh.getDataRange().getValues(),h=vals[0].map(String),idx=h.indexOf('RequestID');let rowNo=-1,row=null;
   for(let i=1;i<vals.length;i++){if(String(vals[i][idx]).trim()===String(requestId).trim()){rowNo=i+1;row=objectFrom_(h,vals[i]);break;}}
   if(!row)return {ok:false,message:'Payment request পাওয়া যায়নি।'};
@@ -4325,17 +4349,34 @@ function sharePublicPaymentReceipt(){
 function getOnlinePaymentManagerData(token){
   try{
     if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই পেমেন্ট ম্যানেজমেন্ট দেখতে পারবেন।'};
-    const ss=SpreadsheetApp.getActiveSpreadsheet();
-    const reqSh=ss.getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);
+    const master=masterSpreadsheet_(),reqSh=master.getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);
     const inbox=reqSh&&reqSh.getLastRow()>1?(function(){
       const vv=reqSh.getDataRange().getValues(),hh=vv[0].map(String);
       return vv.slice(1).map(function(r){return objectFrom_(hh,r);}).reverse();
     })():[];
     const pending=inbox.filter(function(r){return String(r.Status||'').toUpperCase()==='PENDING';});
-    const paySh=ss.getSheetByName(SHEETS.PAYMENTS);
-    const history=paySh&&paySh.getLastRow()>1?paySh.getDataRange().getValues().slice(1).map(r=>objectFrom_(HEADERS[SHEETS.PAYMENTS],r)).reverse().slice(0,500):[];
-    const smsSh=ss.getSheetByName(SHEETS.SMS_QUEUE);
-    const outbox=smsSh&&smsSh.getLastRow()>1?smsSh.getDataRange().getValues().slice(1).map(r=>objectFrom_(HEADERS[SHEETS.SMS_QUEUE],r)).filter(r=>String(r.Message||'').includes('অনলাইন পেমেন্ট')).reverse().slice(0,500):[];
+    let history=[];
+    function addHistory(ss,tenantLabel){
+      const rows=listRowsFromSpreadsheet_(ss,SHEETS.PAYMENTS,10000);
+      rows.forEach(function(row){row.TenantAccount=row.TenantAccount||tenantLabel;history.push(row);});
+    }
+    addHistory(master,'MASTER');
+    [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(registryName){
+      const registry=master.getSheetByName(registryName);
+      if(!registry||registry.getLastRow()<2)return;
+      const vv=registry.getDataRange().getValues(),hh=vv[0].map(function(x){return String(x||'').trim();});
+      const db=hh.indexOf('TenantSpreadsheetId'),st=hh.indexOf('TenantDatabaseStatus'),un=hh.indexOf('Username');
+      for(let i=1;i<vv.length;i++){
+        const id=db>=0?String(vv[i][db]||'').trim():'';
+        if(!id||st<0||String(vv[i][st]||'').trim().toUpperCase()!=='ACTIVE')continue;
+        const tenant=SpreadsheetApp.openById(id);
+        addHistory(tenant,(registryName===SHEETS.MADRASAS?'madrasa:':'admin:')+String(un>=0?vv[i][un]||'':''));
+      }
+    });
+    history.sort(function(a,b){return String(b.Date||b.CreatedAt||'').localeCompare(String(a.Date||a.CreatedAt||''));});
+    history=history.slice(0,500);
+    const smsSh=master.getSheetByName(SHEETS.SMS_QUEUE);
+    const outbox=smsSh&&smsSh.getLastRow()>1?smsSh.getDataRange().getValues().slice(1).map(function(r){return objectFrom_(HEADERS[SHEETS.SMS_QUEUE],r);}).filter(function(r){return String(r.Message||'').includes('অনলাইন পেমেন্ট');}).reverse().slice(0,500):[];
     return {ok:true,inbox:inbox.slice(0,500),pending:pending.slice(0,500),history:history,outbox:outbox};
   }catch(e){return {ok:false,message:'পেমেন্ট ম্যানেজমেন্ট লোডে সার্ভার ত্রুটি: '+(e&&e.message?e.message:e)};}
 }
