@@ -12298,8 +12298,9 @@ body.dark #jbDocumentBuilderEntry2026{background:#000;color:#ffe95c;border-color
     if(!app)return;
     var anchor=app.querySelector('.dashboard-nav')||app.querySelector('main')||app.firstElementChild;
     if(!anchor||!anchor.parentNode)return;
-    var row=document.getElementById('jbExamDocumentRow2026'),features=document.getElementById('featureSelect');
-    if(features){var first=features.options&&features.options[0];if(first)first.textContent='সকল ফিচার';features.style.width='120px';features.style.minWidth='120px';}
+    var row=document.getElementById('jbExamDocumentRow2026'),features=document.getElementById('featureSelect'),lists=document.getElementById('allListsButton2026'),review=document.getElementById('accountReviewBtn');
+    if(review&&review.parentNode)review.parentNode.removeChild(review);
+    if(features){var first=features.options&&features.options[0];if(first)first.textContent='সকল ফিচার';features.style.width='150px';features.style.minWidth='150px';}
     if(!row){
       row=document.createElement('div');
       row.id='jbExamDocumentRow2026';
@@ -12308,12 +12309,12 @@ body.dark #jbDocumentBuilderEntry2026{background:#000;color:#ffe95c;border-color
       exam.type='button';exam.className='primary';exam.id='jbExamDashboardEntry2026';
       exam.textContent='📝 পরীক্ষা ড্যাশবোর্ড';
       exam.onclick=function(){if(typeof window.openExamDashboard==='function')window.openExamDashboard();};
-      row.appendChild(exam);if(features)row.appendChild(features);
+      if(lists)row.appendChild(lists);row.appendChild(exam);if(features)row.appendChild(features);
       var approval=document.getElementById('accountManagerBtn');
       if(approval){approval.title='Super Admin — Account Approval';row.appendChild(approval);}
       anchor.parentNode.insertBefore(row,anchor.nextSibling);
     }else{
-      if(features&&!row.contains(features))row.appendChild(features);
+      if(lists&&!row.contains(lists))row.insertBefore(lists,row.firstChild);if(features&&!row.contains(features))row.appendChild(features);
       var approval=document.getElementById('accountManagerBtn');
       if(approval&&!row.contains(approval))row.appendChild(approval);
     }
@@ -21306,7 +21307,7 @@ body.offwhite #app a.button:active{
   height:68px!important;
   padding:8px!important;
   border:3px solid var(--border)!important;
-  border-radius:var(--button-radius,10px)!important;
+  border-radius:999px!important;
   font-weight:900!important;
   line-height:1.25!important;
 }
@@ -21329,5 +21330,17 @@ body.offwhite #app a.button:active{
   min-width:210px!important;
   max-width:100%!important;
 }
+#app #jbExamDocumentRow2026>#featureSelect{
+  min-width:150px!important;
+  height:48px!important;
+  font-weight:1000!important;
+  color:#fff!important;
+  border:3px solid #9b6500!important;
+  background:linear-gradient(120deg,#8b5cf6,#ec4899,#f59e0b,#10b981)!important;
+  background-size:300% 300%!important;
+  box-shadow:0 4px 12px #0003,inset 0 1px 3px #ffffff88!important;
+  animation:jbFeatureColor2026 5s ease infinite!important;
+}
+@keyframes jbFeatureColor2026{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 </style>
 <!-- ===== END DASHBOARD NAV BUTTON SIZE MATCHING ===== -->
