@@ -4220,6 +4220,8 @@ function getAdmissionPaymentStatus2026(token,requestId) {
   let req=null;
   for(let i=1;i<values.length;i++)if(idCol>=0&&String(values[i][idCol]||'').trim()===requestId){req=objectFrom_(headers,values[i]);break;}
   if(!req)return {ok:false,message:'এই পেমেন্ট অনুরোধ পাওয়া যায়নি।'};
+  const requester=tenantIdentity_(token);
+  if(!requester.root&&String(req.TenantAccount||'').trim()!==requester.key)return {ok:false,message:'এই পেমেন্ট অনুরোধ দেখার অনুমতি আপনার নেই।'};
   const status=String(req.Status||'PENDING').toUpperCase();
   if(status==='REJECTED')return {ok:true,status:status,message:'পেমেন্ট অনুরোধ প্রত্যাখ্যাত হয়েছে: '+String(req.FailureReason||'অনুগ্রহ করে প্রশাসনের সঙ্গে যোগাযোগ করুন।')};
   if(status!=='APPROVED')return {ok:true,status:'PENDING',requestId:requestId,message:'পেমেন্ট অনুরোধ গৃহীত হয়েছে, Super Admin যাচাই/অনুমোদন এখনও বাকি।'};
