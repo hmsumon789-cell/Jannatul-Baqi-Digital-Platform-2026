@@ -641,8 +641,24 @@ function verifyLoginOtp(token,username,code) {
   try {
     const cache=CacheService.getScriptCache(),otpToken=String(token||''),otpKey='OTP:'+otpToken,failKey='OTP_FAIL:'+hash_(otpToken),currentKey='OTP_CURRENT:'+hash_(String(username||'').trim().toLowerCase()),raw=cache.get(otpKey);
     if(!raw||cache.get(currentKey)!==otpToken)return {ok:false,message:'এই OTP বাতিল হয়েছে বা সময় শেষ। সর্বশেষ OTP ব্যবহার করুন।'};
-    const d=JSON.parse(raw),user=String(username||'').trim();
-    if(String(d.username||'').trim().toLowerCase()!==user.toLowerCase()||Date.now()>=Number(d.expires||0))return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
+    let d,user=String(username||'').trim();
+    try{d=JSON.parse(raw);}catch(parseError){
+      cache.remove(otpKey);cache.remove(failKey);
+      if(cache.get(currentKey)===otpToken)cache.remove(currentKey);
+      return {ok:false,message:'OTP তথ্য নষ্ট হয়েছে। নতুন করে লগইন করুন।'};
+    }
+    if(!d||typeof d!=='object'||String(d.username||'').trim().toLowerCase()!==user.toLowerCase())return {ok:false,message:'OTP অবৈধ।'};
+    const expiresAt=Number(d.expires||0);
+    if(!Number.isFinite(expiresAt)||expiresAt<=Date.now()){
+      cache.remove(otpKey);cache.remove(failKey);
+      if(cache.get(currentKey)===otpToken)cache.remove(currentKey);
+      return {ok:false,message:'OTP-এর মেয়াদ শেষ। নতুন করে লগইন করুন।'};
+    }
+    if(!/^[a-f0-9]{64}$/i.test(String(d.otpHash||''))||!d.passwordHash){
+      cache.remove(otpKey);cache.remove(failKey);
+      if(cache.get(currentKey)===otpToken)cache.remove(currentKey);
+      return {ok:false,message:'OTP যাচাইয়ের তথ্য অসম্পূর্ণ। নতুন করে লগইন করুন।'};
+    }
     const normalizedCode=normalizeOtpDigits2026_(code);
     if(!/^[0-9]{6}$/.test(normalizedCode))return {ok:false,message:'৬ সংখ্যার সঠিক OTP লিখুন।'};
     const submitted=hash_(normalizedCode);
