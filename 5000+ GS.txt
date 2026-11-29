@@ -3260,15 +3260,18 @@ function sendSmsPortal(token,recipients,message){
   const sh=ensureSheet_(ss,SHEETS.SMS_QUEUE,HEADERS[SHEETS.SMS_QUEUE]);
   if(!sh)return {ok:false,message:'আপনার প্রতিষ্ঠানের SMS_QUEUE শিট পাওয়া যায়নি।'};
   let queued=0,skipped=0,now=now_();
-  const unique={};
-  recipients.forEach(function(x){
-    x=x||{};
-    const mobile=normalizeBdMobile_(x.mobile||x.Mobile||'');
-    if(!mobile||unique[mobile]){if(!mobile)skipped++;return;}
-    unique[mobile]=1;
-    sh.appendRow([nextSerial_(sh),'SMS-'+Date.now()+'-'+Math.floor(Math.random()*100000),mobile,msg,'QUEUED','', '',now]);
-    queued++;
-  });
+  const unique={},queueLock=LockService.getScriptLock();
+  queueLock.waitLock(10000);
+  try{
+    recipients.forEach(function(x){
+      x=x||{};
+      const mobile=normalizeBdMobile_(x.mobile||x.Mobile||'');
+      if(!mobile||unique[mobile]){if(!mobile)skipped++;return;}
+      unique[mobile]=1;
+      sh.appendRow([nextSerial_(sh),'SMS-'+Date.now()+'-'+Math.floor(Math.random()*100000),mobile,msg,'QUEUED','', '',now]);
+      queued++;
+    });
+  }finally{queueLock.releaseLock();}
   return {ok:true,queued:queued,skipped:skipped,message:queued+' জনের SMS আপনার প্রতিষ্ঠানের queue-তে যোগ হয়েছে।'+(skipped?' '+skipped+' জনের বৈধ মোবাইল পাওয়া যায়নি।':'')};
 }
 function getSmsQueueHistory(token,limit){
