@@ -1987,11 +1987,35 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   return {ok:true,row:{AdmissionID:admissionId,StudentID:sid},studentWorkflow:workflow,status:'PENDING',message:'ভর্তি আবেদন সংরক্ষিত হয়েছে; প্রশাসনিক অনুমোদন ও পেমেন্ট যাচাই প্রযোজ্য।'};
 }
 
+function listAllTenantStudentsForSuperAdmin2026_() {
+  const master=masterSpreadsheet_(), rows=[];
+  const append=function(ss,source){
+    ensureStudentWorkflowColumns_(ss);
+    const items=listRowsFromSpreadsheet_(ss,SHEETS.STUDENTS,10000);
+    items.forEach(function(item){item.ApprovalDatabaseSource=source;rows.push(item);});
+  };
+  append(master,'MASTER');
+  [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(name){
+    const registry=master.getSheetByName(name);
+    if(!registry||registry.getLastRow()<2)return;
+    const values=registry.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+    const dbCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus');
+    for(let i=1;i<values.length;i++){
+      const dbId=dbCol>=0?String(values[i][dbCol]||'').trim():'';
+      const dbStatus=statusCol>=0?String(values[i][statusCol]||'').trim().toUpperCase():'';
+      if(!dbId||dbStatus!=='ACTIVE')continue;
+      const tenant=SpreadsheetApp.openById(dbId);
+      append(tenant,name+':'+String(values[i][headers.indexOf('Username')]||''));
+    }
+  });
+  return rows;
+}
 function getStudentMasterList(token,status) {
-  const session=auth_(token); ensureStudentWorkflowColumns_();
-  let rows=listRows_(SHEETS.STUDENTS,token,10000);
-  // Super Admin সব Student দেখবেন; Admin/Madrasa শুধু নিজের SourceAccount-এর রেকর্ড দেখবে।
-  if(!isSuperAdminSession_(token)) {
+  const session=auth_(token);
+  const root=isSuperAdminSession_(token);
+  let rows=root?listAllTenantStudentsForSuperAdmin2026_():listRows_(SHEETS.STUDENTS,token,10000);
+  // Admin/Madrasa শুধু নিজের SourceAccount-এর রেকর্ড দেখবে।
+  if(!root) {
     const account=String(session.username||'').trim();
     rows=rows.filter(function(r){return String(r.SourceAccount||'').trim()===account;});
   }
