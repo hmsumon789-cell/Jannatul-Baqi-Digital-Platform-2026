@@ -341,6 +341,15 @@ function render28SignalRecords_(viewSheet,signalCode) {
  * NOTE: data-routing is deliberately separate; do not mark this database active
  * until every operational read/write path has been routed and verified.
  */
+function provisionNewAccountTenant2026_(accountType, account) {
+  try {
+    const created=createTenantDatabase2026_(accountType,account||{});
+    if(!created||!created.id)throw new Error('Tenant spreadsheet ID পাওয়া যায়নি।');
+    return {ok:true,id:created.id,status:'PREPARED'};
+  } catch(e) {
+    return {ok:false,message:String(e&&e.message||e)};
+  }
+}
 function createTenantDatabase2026_(accountType, account) {
   account = account || {};
   const label = String(account.NameBN || account.Name || account.Username || 'Account').trim();
@@ -642,6 +651,9 @@ function registerNewAdmin(data){
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.ADMINS), n=nextSerial_(sh), id='M-1/'+String(n).padStart(4,'0');
   const headers=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').trim();});
   const rowData={Serial:n,AdminID:id,NameBN:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),Username:username,PasswordHash:hash_(password),Email:String(data.email||''),Mobile:mobile,Address:address,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),Role:'ADMIN',Status:'PENDING',CreatedAt:now_(),Password:'',Permissions:'',ApprovedBy:'',ApprovedAt:''};
+  const tenant=provisionNewAccountTenant2026_('admin',rowData);
+  if(!tenant.ok)return {ok:false,message:'অ্যাকাউন্টের আলাদা ডেটাবেস তৈরি করা যায়নি: '+tenant.message};
+  rowData.TenantSpreadsheetId=tenant.id; rowData.TenantDatabaseStatus=tenant.status;
   sh.getRange(sh.getLastRow()+1,1,1,headers.length).setValues([headers.map(function(k){return rowData[k]!==undefined?rowData[k]:'';})]);
   log_('PUBLIC','register','ADMIN',id);
   return {ok:true,adminId:id,message:'নতুন অ্যাডমিন নিবন্ধন হয়েছে। Username + Password দিয়ে এখনই লগইন করতে পারবেন; মডিউল ব্যবহারে Super Admin-এর অনুমতি প্রয়োজন।'};
@@ -703,6 +715,9 @@ function registerMadrasa(data){
   ensureAccountReviewColumns_();
   ensureAccountAppearanceColumns_();
   const rowData={Serial:n,MadrasaID:id,GenderType:String(data.genderType||''),BoardRegistration:String(data.boardRegistration||''),Name:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),FoundedYear:year,Founder:String(data.founder||''),Muhtamim:String(data.muhtamim||''),Address:address,Mobile:mobile,StaffCount:Number(data.staffCount||0),StudentCount:Number(data.studentCount||0),Level:'',Status:'PENDING',CreatedAt:now_(),Username:username,Password:'',PasswordHash:hash_(password),ActiveDepartments:deps,OtherDepartment:String(data.otherDepartment||''),Ownership:String(data.ownership||''),ApprovedBy:'',ApprovedAt:'',Permissions:'',Email:email,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),HeaderBackgroundColor:String(data.headerBackgroundColor||'#1e3a8a'),ReviewStatus:'',ReviewedBy:'',ReviewedAt:'',ReviewNote:''};
+  const tenant=provisionNewAccountTenant2026_('madrasa',rowData);
+  if(!tenant.ok)return {ok:false,message:'মাদ্রাসার আলাদা ডেটাবেস তৈরি করা যায়নি: '+tenant.message};
+  rowData.TenantSpreadsheetId=tenant.id; rowData.TenantDatabaseStatus=tenant.status;
   const finalHeaders=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').trim()});
   const row=finalHeaders.map(function(k){return rowData[k]!==undefined?rowData[k]:''});
   sh.getRange(sh.getLastRow()+1,1,1,row.length).setValues([row]);
@@ -2493,7 +2508,10 @@ function registerAdmin(data) {
     Permissions:'',ApprovedBy:'',ApprovedAt:'',ReviewStatus:'PENDING',
     ReviewedBy:'',ReviewedAt:'',ReviewNote:''
   };
-  sh.getRange(sh.getLastRow()+1,1,1,headers.length).setValues([headers.map(function(k){return rowData[k]!==undefined?rowData[k]:'';})]);
+  const tenant=provisionNewAccountTenant2026_('admin',rowData);
+  if(!tenant.ok)return {ok:false,message:'অ্যাডমিনের আলাদা ডেটাবেস তৈরি করা যায়নি: '+tenant.message};
+  rowData.TenantSpreadsheetId=tenant.id; rowData.TenantDatabaseStatus=tenant.status;
+  sh.getRange(sh.getLastRow()+1,1,headers.length).setValues([headers.map(function(k){return rowData[k]!==undefined?rowData[k]:'';})]);
   log_('PUBLIC','register','ADMIN',id);
   return {ok:true,adminId:id,message:'নতুন অ্যাডমিন নিবন্ধন জমা হয়েছে। Super Admin অনুমোদনের পর Username + Password দিয়ে লগইন করতে পারবেন।'};
 }
