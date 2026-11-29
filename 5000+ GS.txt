@@ -4008,25 +4008,63 @@ function getPendingOnlinePayments(token){
   const rows=listRows_(ONLINE_PAYMENT_REQUEST_SHEET,token,5000).filter(r=>String(r.Status||'').toUpperCase()==='PENDING');
   return {ok:true,rows:rows.slice().reverse()};
 }
+function findOnlinePaymentOwner2026_(studentId) {
+  const master=masterSpreadsheet_();
+  const masterStudent=findByInSpreadsheet_(master,SHEETS.STUDENTS,'StudentID',studentId);
+  if(masterStudent)return {spreadsheet:master,student:masterStudent,tenantKey:String(masterStudent.TenantAccount||'').trim()||'PUBLIC_LOGIN'};
+  const matches=[];
+  [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(registryName){
+    const registry=master.getSheetByName(registryName);
+    if(!registry||registry.getLastRow()<2)return;
+    const values=registry.getDataRange().getValues(),headers=values[0].map(function(v){return String(v||'').trim();});
+    const dbCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus'),userCol=headers.indexOf('Username');
+    for(let i=1;i<values.length;i++){
+      const dbId=dbCol>=0?String(values[i][dbCol]||'').trim():'';
+      if(!dbId||String(values[i][statusCol]||'').trim().toUpperCase()!=='ACTIVE')continue;
+      const tenantSs=SpreadsheetApp.openById(dbId);
+      const student=findByInSpreadsheet_(tenantSs,SHEETS.STUDENTS,'StudentID',studentId);
+      if(student)matches.push({spreadsheet:tenantSs,student:student,tenantKey:(registryName===SHEETS.MADRASAS?'madrasa:':'admin:')+String(values[i][userCol]||'').trim()});
+    }
+  });
+  if(matches.length>1)throw new Error('PAYMENT_STUDENT_ID_AMBIGUOUS_ACROSS_TENANTS');
+  return matches.length?matches[0]:null;
+}
+
 function approveOnlinePayment(token,requestId){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin অনুমোদন করতে পারবেন।'};
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
+  const master=masterSpreadsheet_();
+  const sh=master.getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
   const vals=sh.getDataRange().getValues(),h=vals[0].map(String),idx=h.indexOf('RequestID');let rowNo=-1,row=null;
-  for(let i=1;i<vals.length;i++){if(String(vals[i][idx]).trim()===String(requestId).trim()){rowNo=i+1;row=objectFrom_(h,vals[i]);break;}}
+  for(let i=1;i<vals.length;i++){if(String(vals[i][idx]||'').trim()===String(requestId).trim()){rowNo=i+1;row=objectFrom_(h,vals[i]);break;}}
   if(!row)return {ok:false,message:'Payment request পাওয়া যায়নি।'};
   if(String(row.Status).toUpperCase()!=='PENDING')return {ok:false,message:'এই payment ইতিমধ্যে processed হয়েছে।'};
-  const student=findBy_(SHEETS.STUDENTS,'StudentID',row.StudentID);if(!student)return {ok:false,message:'শিক্ষার্থী পাওয়া যায়নি।'};
-  const pay=saveRecord(token,SHEETS.PAYMENTS,{StudentID:row.StudentID,Name:row.Name,Month:row.Month,Category:row.Category,Amount:Number(row.Amount||0),Method:row.Method,Reference:row.Reference,Date:now_(),Note:row.Note});
-  if(!pay||!pay.ok)return {ok:false,message:(pay&&pay.message)||'PAYMENTS-এ সংরক্ষণ ব্যর্থ।'};
-  const receiptId='RCT-OP-'+Date.now();const receiptDate=now_();const receiptData={ReceiptID:receiptId,TransactionID:pay.paymentId||'',PaymentID:pay.paymentId||'',Type:'ONLINE_PAYMENT',StudentID:row.StudentID,Name:row.Name,Class:row.Class||student.Class||'',Month:row.Month,Category:row.Category,Amount:Number(row.Amount||0),Method:row.Method,Reference:row.Reference,Mobile:row.PayerMobile||student.Mobile||student.WhatsApp||'',PayerMobile:row.PayerMobile||'',Note:String(row.Note||'').trim(),Date:receiptDate,Institution:APP.nameBn||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা',Address:APP.address||'',Hotline:APP.hotline1||'01823316630',CreatedAt:receiptDate};
-  const receiptSheet=ensureSheet_(SpreadsheetApp.getActiveSpreadsheet(),SHEETS.RECEIPTS,HEADERS[SHEETS.RECEIPTS]);
-  append_(SHEETS.RECEIPTS,[nextSerial_(receiptSheet),receiptId,row.StudentID,'ONLINE_PAYMENT',Number(row.Amount||0),receiptDate,JSON.stringify(receiptData)]);
-  const user=sessionUser_(token)||'';const now=now_();
-  sh.getRange(rowNo,h.indexOf('Status')+1).setValue('APPROVED');sh.getRange(rowNo,h.indexOf('ApprovedBy')+1).setValue(user);sh.getRange(rowNo,h.indexOf('ApprovedAt')+1).setValue(now);sh.getRange(rowNo,h.indexOf('ReceiptID')+1).setValue(receiptId);
-  notifyOnlinePayment_({StudentID:row.StudentID,Name:row.Name,Amount:Number(row.Amount||0),Method:row.Method,Reference:row.Reference,Month:row.Month,Category:row.Category,PayerMobile:row.PayerMobile,PayerEmail:row.PayerEmail},'PAID',receiptId);
-  log_(user,'approve','ONLINE_PAYMENT',requestId+' / '+receiptId);
-  return {ok:true,receiptId:receiptId,receipt:receiptData,message:'পেমেন্ট অনুমোদিত এবং রসিদ তৈরি হয়েছে।'};
+  const amount=Number(row.Amount||0);if(!isFinite(amount)||amount<=0)return {ok:false,message:'পেমেন্টের Amount সঠিক নয়।'};
+  let owner=null;
+  try{owner=findOnlinePaymentOwner2026_(String(row.StudentID||'').trim());}
+  catch(e){return {ok:false,message:'শিক্ষার্থীর নিজস্ব Database নির্ধারণ করা যায়নি। '+String(e&&e.message||e)};}
+  if(!owner)return {ok:false,message:'Master বা ACTIVE Tenant Database-এ শিক্ষার্থী পাওয়া যায়নি।'};
+  const ss=owner.spreadsheet,student=owner.student;
+  const paySheet=ensureSheet_(ss,SHEETS.PAYMENTS,HEADERS[SHEETS.PAYMENTS]);ensureTenantSheetColumn_(paySheet);
+  const paymentId='PAY-OP-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase(),paymentDate=now_();
+  const paymentHeaders=paySheet.getRange(1,1,1,paySheet.getLastColumn()).getValues()[0].map(String);
+  const paymentRecord={Serial:nextSerial_(paySheet),PaymentID:paymentId,StudentID:String(row.StudentID||''),Name:row.Name||student.NameBN||student.NameEN||'',Month:row.Month||'',Category:row.Category||'',Amount:amount,Method:row.Method||'',Reference:row.Reference||'',Date:paymentDate,Note:row.Note||'',CreatedAt:paymentDate,TenantAccount:owner.tenantKey};
+  paySheet.appendRow(paymentHeaders.map(function(key){return paymentRecord[key]!==undefined?paymentRecord[key]:'';}));
+  const receiptId='RCT-OP-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase(),receiptData={ReceiptID:receiptId,TransactionID:paymentId,PaymentID:paymentId,Type:'ONLINE_PAYMENT',StudentID:row.StudentID,Name:paymentRecord.Name,Class:row.Class||student.Class||'',Month:row.Month||'',Category:row.Category||'',Amount:amount,Method:row.Method||'',Reference:row.Reference||'',Mobile:row.PayerMobile||student.Mobile||student.WhatsApp||'',PayerMobile:row.PayerMobile||'',Note:String(row.Note||'').trim(),Date:paymentDate,Institution:APP.nameBn||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা',Address:APP.address||'',Hotline:APP.hotline1||'01823316630',CreatedAt:paymentDate};
+  const receiptSheet=ensureSheet_(ss,SHEETS.RECEIPTS,HEADERS[SHEETS.RECEIPTS]);ensureTenantSheetColumn_(receiptSheet);
+  const receiptHeaders=receiptSheet.getRange(1,1,1,receiptSheet.getLastColumn()).getValues()[0].map(String);
+  const receiptRecord={Serial:nextSerial_(receiptSheet),ReceiptID:receiptId,RefID:paymentId,Type:'ONLINE_PAYMENT',Amount:amount,Date:paymentDate,Data:JSON.stringify(receiptData),TenantAccount:owner.tenantKey};
+  receiptSheet.appendRow(receiptHeaders.map(function(key){return receiptRecord[key]!==undefined?receiptRecord[key]:'';}));
+  const user=sessionUser_(token)||'',now=now_();
+  sh.getRange(rowNo,h.indexOf('Status')+1).setValue('APPROVED');
+  sh.getRange(rowNo,h.indexOf('ApprovedBy')+1).setValue(user);
+  sh.getRange(rowNo,h.indexOf('ApprovedAt')+1).setValue(now);
+  sh.getRange(rowNo,h.indexOf('ReceiptID')+1).setValue(receiptId);
+  SpreadsheetApp.flush();
+  notifyOnlinePayment_({StudentID:row.StudentID,Name:paymentRecord.Name,Amount:amount,Method:row.Method,Reference:row.Reference,Month:row.Month,Category:row.Category,PayerMobile:row.PayerMobile,PayerEmail:row.PayerEmail},'PAID',receiptId);
+  log_(user,'approve','ONLINE_PAYMENT',requestId+' / '+receiptId+' / '+owner.tenantKey);
+  return {ok:true,receiptId:receiptId,receipt:receiptData,message:'পেমেন্ট অনুমোদিত। PAYMENTS ও RECEIPTS সংশ্লিষ্ট প্রতিষ্ঠানের Database-এ সংরক্ষিত হয়েছে।'};
 }
+
 function rejectOnlinePayment(token,requestId,reason){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin Reject করতে পারবেন।'};
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
