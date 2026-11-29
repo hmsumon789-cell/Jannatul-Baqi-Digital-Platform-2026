@@ -1418,7 +1418,7 @@ function searchAll(token,signal,query) {
   // Include the identifiers entered on the original admission form in All Search,
   // even when the application is still only an ADMISSIONS draft.
   if(signal==='std'){
-    const admissionSheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.ADMISSIONS);
+    const admissionSheet=ss.getSheetByName(SHEETS.ADMISSIONS);
     if(admissionSheet && admissionSheet.getLastRow()>1){
       const admissionValues=admissionSheet.getDataRange().getValues();
       const admissionHeaders=admissionValues[0].map(String);
@@ -2307,10 +2307,14 @@ function saveRecordUnlocked_(token,sheetName,data) {
   auth_(token);
   const featureMap={STUDENTS:'student',TEACHERS:'teacher',DONORS:'donor',PAYMENTS:'payment',EXPENSES:'finance',RESULTS:'result',EXAM_REG:'exam',ATTENDANCE:'attendance',NOTICES:'notice',SALARY:'salary',CERTIFICATES:'certificate',ID_CARDS:'idcard',ADMIT_CARDS:'admit',RECEIPTS:'receipt',ADMISSIONS:'admission'}; if(featureMap[sheetName]) requireFeature_(token,featureMap[sheetName]);
   if(!HEADERS[sheetName]) throw new Error('Invalid sheet');
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
-  if(['STUDENTS','TEACHERS'].includes(sheetName)) {
+  // Student and admission writes follow the authenticated account's isolated
+  // workbook when it is ACTIVE; PREPARED accounts safely retain master storage.
+  const ss=['STUDENTS','ADMISSIONS'].includes(sheetName)
+    ? mediaSpreadsheetForToken2026_(token)
+    : SpreadsheetApp.getActiveSpreadsheet();
+  if(['STUDENTS','TEACHERS','ADMISSIONS'].includes(sheetName)) {
     ensureSheet_(ss,sheetName,HEADERS[sheetName]);
-    if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_();
+    if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_(ss);
     if(sheetName==='TEACHERS') ensureTeacherApprovalColumns_();
   }
   const sh=ss.getSheetByName(sheetName);
@@ -2346,7 +2350,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
   if(headers.includes('StudentID') && sheetName==='STUDENTS') {
     const s=Number(row[0])||1;
     const sidCol=headers.indexOf('StudentID'), formCol=headers.indexOf('FormID'), mobileIdCol=headers.indexOf('MobileID'), emailIdCol=headers.indexOf('EmailID');
-    if(sidCol>=0) row[sidCol]=String(row[sidCol]||'').trim()||generateAdmissionStudentId2026_();
+    if(sidCol>=0) row[sidCol]=String(row[sidCol]||'').trim()||generateAdmissionStudentId2026_(ss);
     if(formCol>=0) row[formCol]=String(data.FormID||'').trim()||('F-'+String(s).padStart(4,'0'));
     if(mobileIdCol>=0) row[mobileIdCol]=data.MobileID||data.Mobile||'';
     if(emailIdCol>=0) row[emailIdCol]=data.EmailID||data.Email||'';
@@ -2354,7 +2358,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
   if(['STUDENTS','TEACHERS'].includes(sheetName)) {
     const formCol=headers.indexOf('FormID');
     const formId=formCol>=0?row[formCol]:data.FormID;
-    const uniqueFormId=checkUniqueHandwrittenFormId_(formId,'','',null,'');
+    const uniqueFormId=checkUniqueHandwrittenFormId_(formId,'','',null,'',ss);
     if(!uniqueFormId.ok) return uniqueFormId;
   }
   /* Missing person IDs are generated server-side so auto-document drafts always have a stable lookup ID. */
@@ -2376,7 +2380,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
     if(appStatus>=0)row[appStatus]=String(data.ApplicationStatus||'PENDING').toUpperCase();
   }
   if(sheetName==='STUDENTS'){
-    ensureStudentWorkflowColumns_();
+    ensureStudentWorkflowColumns_(ss);
     const info=studentSourceInfo_(token);
     const idxStatus=headers.indexOf('ApprovalStatus'), idxSource=headers.indexOf('SourceType'), idxAccount=headers.indexOf('SourceAccount');
     if(idxStatus>=0) row[idxStatus]=info.status;
@@ -2387,7 +2391,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
     const sid=String(row[headers.indexOf('StudentID')]||'').trim();
     const birth=String(row[headers.indexOf('BirthReg')]||'').trim();
     const nid=String(row[headers.indexOf('NID')]||'').trim();
-    const existing=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.STUDENTS);
+    const existing=ss.getSheetByName(SHEETS.STUDENTS);
     const ev=existing&&existing.getLastRow()>1?existing.getDataRange().getValues():[];
     const eh=ev.length?ev[0].map(String):[];
     for(let i=1;i<ev.length;i++){
@@ -2409,7 +2413,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
   sh.appendRow(row);
   let workflow=null;
   if(sheetName==='ADMISSIONS'){
-    workflow=syncAdmissionToStudent_(token,data);
+    workflow=syncAdmissionToStudent_(token,data,ss);
     if(!workflow || workflow.ok!==true){
       sh.deleteRow(sh.getLastRow());
       return {ok:false,message:(workflow&&workflow.message)||'ভর্তি আবেদন থেকে শিক্ষার্থী তৈরি/সমন্বয় করা যায়নি।',details:workflow||null};
@@ -2420,7 +2424,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
   if(['STUDENTS','TEACHERS','DONORS','EXECUTIVES','ADVISERS','FOUNDERS'].includes(sheetName)) {
     const idField={STUDENTS:'StudentID',TEACHERS:'TeacherID',DONORS:'DonorID',EXECUTIVES:'MemberID',ADVISERS:'MemberID',FOUNDERS:'MemberID'}[sheetName];
     if(idField) {
-      try{autoDocuments=ensureAutoPersonDocuments_(sheetName,savedPerson,savedPerson[idField])}
+      try{autoDocuments=ensureAutoPersonDocuments_(sheetName,savedPerson,savedPerson[idField],ss)}
       catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)}}
     }
   }
