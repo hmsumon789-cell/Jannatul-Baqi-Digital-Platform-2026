@@ -1261,8 +1261,7 @@ function getAccountControlData(token){
       const values=sh.getDataRange().getValues();if(values.length<2)return [];
       const headers=values[0].map(function(x){return String(x||'').trim();});
       return values.slice(1,Math.min(values.length,limit+1)).map(function(row){
-        const item={};
-        headers.forEach(function(key,i){if(key)item[key]=row[i];});
+        const item=objectFrom_(headers,row);
         const u=String(item.Username||'').trim().toLowerCase(),role=String(item.Role||'').trim().toUpperCase().replace(/\s+/g,'_');
         if(u==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN')return null;
         delete item.Password;delete item.PasswordHash;delete item.password;delete item.passwordHash;
@@ -1276,7 +1275,7 @@ function getAccountControlData(token){
       if(values.length>1){
         const headers=values[0].map(function(x){return String(x||'').trim();});
         admissions=values.slice(1).map(function(row){
-          const item={};headers.forEach(function(key,i){if(key)item[key]=row[i];});return item;
+          return objectFrom_(headers,row);
         }).filter(function(item){
           return ['PENDING','SUBMITTED','SUBMITTED_TO_SUPER_ADMIN','PENDING_PAYMENT'].indexOf(String(item.Status||item.ApprovalStatus||'').trim().toUpperCase())>=0;
         }).slice(0,500);
