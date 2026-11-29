@@ -2129,7 +2129,8 @@ function createAdmitCardFromCandidate(token,studentId,exam) {
   if(!student) return {ok:false,message:'আপনার প্রতিষ্ঠানের Student পাওয়া যায়নি।'};
   const reg=listRows_(SHEETS.EXAM_REG,token,10000).find(function(r){return String(r.StudentID)===id&&String(r.Exam)===ex;});
   if(!reg) return {ok:false,message:'আগে পরীক্ষার্থী হিসেবে যুক্ত করুন।'};
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.ADMIT_CARDS);
+  const ss=mediaSpreadsheetForToken2026_(token);
+  const sh=ss.getSheetByName(SHEETS.ADMIT_CARDS);
   ensureTenantSheetColumn_(sh);
   const existing=listRows_(SHEETS.ADMIT_CARDS,token,10000).find(function(r){return String(r.StudentID)===id&&String(r.Exam)===ex;});
   if(existing) return {ok:true,duplicate:true,admitId:existing.AdmitID,message:'Admit Card আগে থেকেই তৈরি আছে।'};
