@@ -609,7 +609,6 @@ function verifyLoginOtp(token,username,code) {
     const account=findAdminLogin_(user);
     if(!account||String(account.status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'অ্যাকাউন্টটি আর সক্রিয় নেই অথবা একাধিক Account পাওয়া গেছে।'};
     const session=Utilities.getUuid();
-    cache.put('SESSION:'+session,JSON.stringify({username:user,accountType:'admin',at:Date.now(),sessionVersion:getUserSessionVersion_('admin',user)}),21600);
     registerActiveSession_(session,user,'admin');
     cache.remove(otpKey);
     log_(user,'login','SESSION','Login successful');
@@ -759,7 +758,6 @@ function createDirectSession_(username,type){
   const role=String(account.Role||'').toUpperCase().replace(/ /g,'_');
   if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))return {ok:false,message:'Madrasa account-এর Super Admin Role গ্রহণযোগ্য নয়।'};
   const session=Utilities.getUuid();
-  CacheService.getScriptCache().put('SESSION:'+session,JSON.stringify({username:username,accountType:type,at:Date.now(),sessionVersion:getUserSessionVersion_(type,username)}),21600);
   registerActiveSession_(session,username,type);
   log_(username,'login','SESSION',type+' login successful');
   const user=type==='admin'?getAdminSafe_(username):Object.assign({},account);
@@ -3347,8 +3345,17 @@ function getUserSessionVersion_(type,username){
   return Number.isSafeInteger(version)&&version>=0?version:NaN;
 }
 function registerActiveSession_(token,username,type){
-  const props=PropertiesService.getScriptProperties();
-  props.setProperty('ACTIVE_SESSION:'+String(token),JSON.stringify({username:String(username||''),accountType:String(type||'admin'),createdAt:Date.now(),deviceInfo:{}}));
+  token=String(token||'').trim();username=String(username||'').trim();type=String(type||'').trim().toLowerCase();
+  if(!token||!username||!['admin','madrasa'].includes(type))throw new Error('SESSION_CREATE_INVALID');
+  const version=getUserSessionVersion_(type,username);
+  if(!Number.isSafeInteger(version)||version<0)throw new Error('SESSION_VERSION_INVALID');
+  const props=PropertiesService.getScriptProperties(),key='ACTIVE_SESSION:'+token,cache=CacheService.getScriptCache();
+  const record={username:username,accountType:type,createdAt:Date.now(),deviceInfo:{}};
+  try{
+    props.setProperty(key,JSON.stringify(record));
+    cache.put('SESSION:'+token,JSON.stringify({username:username,accountType:type,at:Date.now(),sessionVersion:version}),21600);
+    if(!cache.get('SESSION:'+token))throw new Error('SESSION_CACHE_WRITE_FAILED');
+  }catch(e){props.deleteProperty(key);cache.remove('SESSION:'+token);throw e;}
 }
 function updateSessionDeviceInfo(token,info){
   try{
