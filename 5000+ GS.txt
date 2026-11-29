@@ -2440,10 +2440,10 @@ function updateRecord(token,sheetName,serial,data) {
 function updateRecordUnlocked_(token,sheetName,serial,data) {
   auth_(token); const featureMap={STUDENTS:'student',TEACHERS:'teacher',DONORS:'donor',PAYMENTS:'payment',EXPENSES:'finance',RESULTS:'result',EXAM_REG:'exam',ATTENDANCE:'attendance',NOTICES:'notice',SALARY:'salary',CERTIFICATES:'certificate',ID_CARDS:'idcard',ADMIT_CARDS:'admit',RECEIPTS:'receipt',ADMISSIONS:'admission'}; if(featureMap[sheetName]) requireFeature_(token,featureMap[sheetName]);
   data=normalizeMobileFields_(data);
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const ss=['STUDENTS','ADMISSIONS'].includes(sheetName) ? mediaSpreadsheetForToken2026_(token) : SpreadsheetApp.getActiveSpreadsheet();
   if(['STUDENTS','TEACHERS'].includes(sheetName)) {
     ensureSheet_(ss,sheetName,HEADERS[sheetName]);
-    if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_();
+    if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_(ss);
   }
   const sh=ss.getSheetByName(sheetName);
   const values=sh.getDataRange().getValues();
@@ -2463,7 +2463,7 @@ function updateRecordUnlocked_(token,sheetName,serial,data) {
     const oldFormId=formCol>=0?String(values[idx][formCol]||'').trim():'';
     const newFormId=Object.prototype.hasOwnProperty.call(data,'FormID')?String(data.FormID||'').trim():oldFormId;
     if(newFormId.toLowerCase()!==oldFormId.toLowerCase()) {
-      const uniqueFormId=checkUniqueHandwrittenFormId_(newFormId,sheetName,values[idx][0],null,'');
+      const uniqueFormId=checkUniqueHandwrittenFormId_(newFormId,sheetName,values[idx][0],null,'',ss);
       if(!uniqueFormId.ok) return uniqueFormId;
     }
   }
@@ -2473,7 +2473,7 @@ function updateRecordUnlocked_(token,sheetName,serial,data) {
   let workflow=null;
   if(sheetName==='ADMISSIONS'){
     const updatedRow=objectFrom_(headers,sh.getRange(idx+1,1,1,headers.length).getValues()[0]);
-    workflow=syncAdmissionToStudent_(token,updatedRow);
+    workflow=syncAdmissionToStudent_(token,updatedRow,ss);
     if(!workflow || workflow.ok!==true){
       sh.getRange(idx+1,1,1,headers.length).setValues([originalRow]);
       SpreadsheetApp.flush();
@@ -2485,7 +2485,7 @@ function updateRecordUnlocked_(token,sheetName,serial,data) {
     const updatedPerson=objectFrom_(headers,sh.getRange(idx+1,1,1,headers.length).getValues()[0]);
     const idField={STUDENTS:'StudentID',TEACHERS:'TeacherID',DONORS:'DonorID',EXECUTIVES:'MemberID',ADVISERS:'MemberID',FOUNDERS:'MemberID'}[sheetName];
     if(idField){
-      try{autoDocuments=ensureAutoPersonDocuments_(sheetName,updatedPerson,updatedPerson[idField]);}
+      try{autoDocuments=ensureAutoPersonDocuments_(sheetName,updatedPerson,updatedPerson[idField],ss);}
       catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
     }
   }
@@ -2495,7 +2495,8 @@ function updateRecordUnlocked_(token,sheetName,serial,data) {
 
 function deleteRecord(token,sheetName,serial) {
   auth_(token); const featureMap={STUDENTS:'student',TEACHERS:'teacher',DONORS:'donor',PAYMENTS:'payment',EXPENSES:'finance',RESULTS:'result',EXAM_REG:'exam',ATTENDANCE:'attendance',NOTICES:'notice',SALARY:'salary',CERTIFICATES:'certificate',ID_CARDS:'idcard',ADMIT_CARDS:'admit',RECEIPTS:'receipt',ADMISSIONS:'admission'}; if(featureMap[sheetName]) requireFeature_(token,featureMap[sheetName]);
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+  const ss=['STUDENTS','ADMISSIONS'].includes(sheetName) ? mediaSpreadsheetForToken2026_(token) : SpreadsheetApp.getActiveSpreadsheet();
+  const sh=ss.getSheetByName(sheetName);
   const all=sh.getDataRange().getValues(), headers=all[0].map(String);
   const idx=all.findIndex((r,i)=>i>0 && String(r[0])===String(serial));
   if(idx<1) throw new Error('Record not found');
