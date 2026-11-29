@@ -2313,7 +2313,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
   if(!HEADERS[sheetName]) throw new Error('Invalid sheet');
   // Student and admission writes follow the authenticated account's isolated
   // workbook when it is ACTIVE; PREPARED accounts safely retain master storage.
-  const ss=['STUDENTS','ADMISSIONS'].includes(sheetName)
+  const ss=['STUDENTS','ADMISSIONS','PAYMENTS','RECEIPTS'].includes(sheetName)
     ? mediaSpreadsheetForToken2026_(token)
     : SpreadsheetApp.getActiveSpreadsheet();
   if(['STUDENTS','TEACHERS','ADMISSIONS'].includes(sheetName)) {
@@ -2325,13 +2325,13 @@ function saveRecordUnlocked_(token,sheetName,data) {
   if(isTenantScopedSheet_(sheetName)) ensureTenantSheetColumn_(sh);
   data=normalizeMobileFields_(data);
   if(sheetName==='PAYMENTS'&&String(data.StudentID||'').trim()){
-    const resolvedPaymentPerson=resolveAdmissionIdentifier_(data.StudentID);
+    const resolvedPaymentPerson=resolveAdmissionIdentifier_(data.StudentID,ss);
     if(resolvedPaymentPerson.studentId)data.StudentID=resolvedPaymentPerson.studentId;
     const person=Object.assign({},resolvedPaymentPerson.formData||{},resolvedPaymentPerson.student||{});
     if(!isSuperAdmin_(token)){
       const paymentStudentId=String(data.StudentID||'').trim();
-      const ownedStudent=listRows_(SHEETS.STUDENTS,token,10000).some(function(x){return String(x.StudentID||'').trim()===paymentStudentId;});
-      const ownedAdmission=listRows_(SHEETS.ADMISSIONS,token,10000).some(function(x){return String(x.StudentID||x.AdmissionID||'').trim()===paymentStudentId || String(x.AdmissionID||'').trim()===String(data.StudentID||'').trim();});
+      const ownedStudent=listRowsFromSpreadsheet_(ss,SHEETS.STUDENTS,10000).some(function(x){return String(x.StudentID||'').trim()===paymentStudentId;});
+      const ownedAdmission=listRowsFromSpreadsheet_(ss,SHEETS.ADMISSIONS,10000).some(function(x){return String(x.StudentID||x.AdmissionID||'').trim()===paymentStudentId || String(x.AdmissionID||'').trim()===String(data.StudentID||'').trim();});
       if(!ownedStudent&&!ownedAdmission)return {ok:false,message:'এই শিক্ষার্থী আপনার প্রতিষ্ঠানের নয়; পেমেন্ট সংরক্ষণ করা যাবে না।'};
     }
     if(!data.Name)data.Name=person.NameBN||person.NameEN||person.Name||'';
