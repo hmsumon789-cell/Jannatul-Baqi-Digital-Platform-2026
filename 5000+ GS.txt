@@ -3951,7 +3951,7 @@ function submitOnlinePayment(data,token){
       if(mode==='ADMISSION_DIRECT'){
         let tenantKey='';
         if(token){
-          const tenant=tenantIdentity_(token),ownedStudent=listRows_(SHEETS.STUDENTS,token,10000).some(function(x){return String(x.StudentID||'').trim()===id;}),ownedAdmission=listRows_(SHEETS.ADMISSIONS,token,10000).some(function(x){return String(x.StudentID||'').trim()===id;});
+          const tenant=tenantIdentity_(token),ownedStudent=listRowsFromSpreadsheet_(paymentSs,SHEETS.STUDENTS,10000).some(function(x){return String(x.StudentID||'').trim()===id;}),ownedAdmission=listRowsFromSpreadsheet_(paymentSs,SHEETS.ADMISSIONS,10000).some(function(x){return String(x.StudentID||'').trim()===id;});
           if(!tenant.root&&!ownedStudent&&!ownedAdmission)return {ok:false,message:'এই শিক্ষার্থী আপনার প্রতিষ্ঠানের নয়; পেমেন্ট সংরক্ষণ করা যাবে না।'};
           tenantKey=tenant.key;
         }else{
