@@ -2129,6 +2129,7 @@ function createAdmitCardFromCandidate(token,studentId,exam) {
   if(!student) return {ok:false,message:'আপনার প্রতিষ্ঠানের Student পাওয়া যায়নি।'};
   const reg=listRows_(SHEETS.EXAM_REG,token,10000).find(function(r){return String(r.StudentID)===id&&String(r.Exam)===ex;});
   if(!reg) return {ok:false,message:'আগে পরীক্ষার্থী হিসেবে যুক্ত করুন।'};
+  return withExamRegistrationLock_(function(){
   const ss=mediaSpreadsheetForToken2026_(token);
   const sh=ss.getSheetByName(SHEETS.ADMIT_CARDS);
   ensureTenantSheetColumn_(sh);
@@ -2140,6 +2141,7 @@ function createAdmitCardFromCandidate(token,studentId,exam) {
   const rowData={Serial:serial,AdmitID:aid,StudentID:id,Exam:ex,IssueDate:now_(),Data:JSON.stringify(data),TenantAccount:tenantIdentity_(token).key};
   sh.appendRow(h.map(function(k){return rowData[k]===undefined?'':rowData[k];}));
   return {ok:true,admitId:aid,studentId:id,message:'Admit Card তৈরি হয়েছে।'};
+  });
 }
 function getStudent360(token,studentId) {
   auth_(token); ensureStudentWorkflowColumns_();
