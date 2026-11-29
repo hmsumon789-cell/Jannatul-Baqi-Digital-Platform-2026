@@ -713,7 +713,7 @@ function registerNewAdmin(data){
   data=data||{};
   const name=String(data.name||'').trim(), mobile=String(data.mobile||'').trim(), username=String(data.username||'').trim(), password=String(data.password||''), address=String(data.address||'').trim(), photo=String(data.photo||'');
   if(!name||!mobile||!username||!password||!address||!photo) return {ok:false,message:'নাম, ঠিকানা, ফটো, মোবাইল, Username ও Password বাধ্যতামূলক।'};
-  if(findBy_(SHEETS.ADMINS,'Username',username)||findBy_(SHEETS.MADRASAS,'Username',username)) return {ok:false,message:'এই Username আগে থেকেই ব্যবহার হচ্ছে।'};
+  if(hasMasterUsername2026_(username)) return {ok:false,message:'এই Username আগে থেকেই ব্যবহার হচ্ছে।'};
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.ADMINS), n=nextSerial_(sh), id='M-1/'+String(n).padStart(4,'0');
   const headers=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').trim();});
   const rowData={Serial:n,AdminID:id,NameBN:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),Username:username,PasswordHash:hash_(password),Email:String(data.email||''),Mobile:mobile,Address:address,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),Role:'ADMIN',Status:'PENDING',CreatedAt:now_(),Password:'',Permissions:'',ApprovedBy:'',ApprovedAt:''};
@@ -768,7 +768,7 @@ function registerMadrasa(data){
   if(!year)missing.push('প্রতিষ্ঠা সন');
   if(!address)missing.push('ঠিকানা');
   if(missing.length)return {ok:false,message:'নিচের বাধ্যতামূলক ঘরগুলো পূরণ করুন: '+missing.join(', ')};
-  if(findBy_(SHEETS.MADRASAS,'Username',username)||findBy_(SHEETS.ADMINS,'Username',username)) return {ok:false,message:'এই Username আগে থেকেই ব্যবহার হচ্ছে।'};
+  if(hasMasterUsername2026_(username)) return {ok:false,message:'এই Username আগে থেকেই ব্যবহার হচ্ছে।'};
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.MADRASAS), n=nextSerial_(sh), id='MR-'+String(n).padStart(4,'0');
   let hdr=sh.getRange(1,1,1,Math.max(sh.getLastColumn(),1)).getValues()[0];
   ['BoardRegistration','GenderType','Founder','Muhtamim','NameAR','NameEN','HeaderPhoto','Wallpaper','HeaderTextColor','HeaderBackgroundColor'].forEach(function(k){if(hdr.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);hdr.push(k);}});
@@ -2930,7 +2930,7 @@ function registerAdmin(data) {
   const photo=String(data.Photo||'');
   if(!name||!username||!password||!mobile||!photo||!address)
     return {ok:false,message:'নাম, ইউজার নেম, পাসওয়ার্ড, মোবাইল, ছবি ও ঠিকানা বাধ্যতামূলক।'};
-  if(findBy_(SHEETS.ADMINS,'Username',username)||findBy_(SHEETS.MADRASAS,'Username',username))
+  if(hasMasterUsername2026_(username))
     return {ok:false,message:'এই ইউজার নেম আগে থেকেই আছে।'};
   ensureAccountReviewColumns_();
   ensureAccountAppearanceColumns_();
@@ -2962,7 +2962,7 @@ function createAdmin(token,data) {
   auth_(token); requireFeature_(token,'admin'); data=data||{};
   if(!data.NameBN || !data.Username || !data.Password || !data.Mobile || !data.Photo || !data.Address)
     return {ok:false,message:'নাম, ইউজার নেম, পাসওয়ার্ড, মোবাইল, ছবি ও ঠিকানা বাধ্যতামূলক।'};
-  if(findBy_(SHEETS.ADMINS,'Username',data.Username)||findBy_(SHEETS.MADRASAS,'Username',data.Username)) return {ok:false,message:'এই ইউজার নেম আগে থেকেই আছে।'};
+  if(hasMasterUsername2026_(data.Username)) return {ok:false,message:'এই ইউজার নেম আগে থেকেই আছে।'};
   ensureAccountAppearanceColumns_();
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.ADMINS), n=nextSerial_(sh), id='M-1/'+String(n).padStart(4,'0');
   const headers=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').trim();});
@@ -3332,6 +3332,18 @@ function findAdminLogin_(username){
   return {status:String(row[si]||''),role:ri==null?'':String(row[ri]||''),passwordHash:String(row[pi]||''),email:ei==null?'':String(row[ei]||'')};
 }
 
+function hasMasterUsername2026_(username){
+  const target=String(username||'').trim().toLowerCase();
+  if(!target)return false;
+  const master=masterSpreadsheet_();
+  return [SHEETS.ADMINS,SHEETS.MADRASAS].some(function(sheetName){
+    const sh=master.getSheetByName(sheetName);
+    if(!sh||sh.getLastRow()<2)return false;
+    const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),userCol=headers.indexOf('Username');
+    if(userCol<0)return false;
+    return values.slice(1).some(function(row){return String(row[userCol]||'').trim().toLowerCase()===target;});
+  });
+}
 function findBy_(sheet,key,value){
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheet); if(!sh||sh.getLastRow()<2)return null;
   const v=sh.getDataRange().getValues(), h=v[0], j=h.indexOf(key); if(j<0)return null;
