@@ -792,6 +792,7 @@ function listTenantAwareRows2026_(token,sheet,limit) {
   if(status!=='ACTIVE') return listRows_(sheet,token,limit);
   const ss=tenantSpreadsheetForToken_(token);
   ensureSheet_(ss,sheet,HEADERS[sheet]);
+  if(sheet===SHEETS.STUDENTS) ensureStudentWorkflowColumns_(ss);
   return listRowsFromSpreadsheet_(ss,sheet,limit);
 }
 function getModuleList(token,key){
@@ -1495,14 +1496,16 @@ function listSignalRecords(token,signal,className) {
 
 
 /* ===== STUDENT MASTER WORKFLOW — AUTO LIST / PENDING APPROVAL — 2026-10-08 ===== */
-function ensureStudentWorkflowColumns_() {
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.STUDENTS);
-  if(!sh) return;
+function ensureStudentWorkflowColumns_(spreadsheet) {
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
+  const sh=ss.getSheetByName(SHEETS.STUDENTS);
+  if(!sh) return null;
   ['ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'].forEach(function(h){
     if(sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].indexOf(h)<0){
       sh.getRange(1,sh.getLastColumn()+1).setValue(h);
     }
   });
+  return sh;
 }
 function isSuperAdminSession_(token) {
   try { return isSuperAdmin_(token); } catch(e) { return false; }
