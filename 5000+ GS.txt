@@ -3321,13 +3321,17 @@ function auth_(token){
   if(!token)throw new Error('SESSION_EXPIRED');
   const cache=CacheService.getScriptCache(),raw=cache.get('SESSION:'+token);
   if(!raw){removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
-  const s=JSON.parse(raw),type=String(s.accountType||'admin'),username=String(s.username||'');
+  const s=JSON.parse(raw),type=String(s.accountType||'admin').trim().toLowerCase(),username=String(s.username||'').trim();
+  if(!username||!['admin','madrasa'].includes(type)){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
   if(Number(s.sessionVersion||0)!==getUserSessionVersion_(type,username)){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
-  const account=type==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',username):findBy_(SHEETS.ADMINS,'Username',username);
-  if(!account){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
-  const role=String(account.Role||'').toUpperCase().replace(/\s+/g,'_');
-  const root=type!=='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'||username.toLowerCase()==='superadmin');
-  if(!root&&String(account.Status||'').toUpperCase()!=='ACTIVE'){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  const master=masterSpreadsheet_(),sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,sh=master.getSheetByName(sheetName);
+  if(!sh||sh.getLastRow()<2){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),userCol=headers.indexOf('Username'),statusCol=headers.indexOf('Status'),roleCol=headers.indexOf('Role');
+  if(userCol<0||statusCol<0){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  const matches=values.slice(1).filter(function(row){return String(row[userCol]||'').trim().toLowerCase()===username.toLowerCase();});
+  if(matches.length!==1||String(matches[0][statusCol]||'').trim().toUpperCase()!=='ACTIVE'){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  const role=roleCol<0?'':String(matches[0][roleCol]||'').toUpperCase().replace(/\\s+/g,'_');
+  if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN')){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
   return s;
 }
 function authAccountBranding_(token){if(!token)throw new Error('SESSION_EXPIRED');const raw=CacheService.getScriptCache().get('SESSION:'+token);if(!raw)throw new Error('SESSION_EXPIRED');const s=JSON.parse(raw),type=String(s.accountType||'admin'),username=String(s.username||'');if(Number(s.sessionVersion||0)!==getUserSessionVersion_(type,username))throw new Error('SESSION_EXPIRED');const a=type==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',username):findBy_(SHEETS.ADMINS,'Username',username),role=String(a&&a.Role||'').toUpperCase().replace(/\s+/g,'_'),root=type!=='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'||username.toLowerCase()==='superadmin');if(!a)throw new Error('SESSION_EXPIRED');return s;}function getUserSessionVersion_(type,username){return Number(PropertiesService.getScriptProperties().getProperty('SESSION_VERSION:'+String(type||'admin')+':'+String(username||''))||0);}
