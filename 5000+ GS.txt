@@ -4029,6 +4029,10 @@ function submitOnlinePayment(data,token){
   if(!payerMobile&&!payerEmail)return {ok:false,message:'পেমেন্টের সময় বর্তমান মোবাইল অথবা ইমেইল দিন।'};
   if(payerEmail && (payerEmail.indexOf('@')<1 || payerEmail.indexOf('.')<3))return {ok:false,message:'সঠিক ইমেইল ঠিকানা দিন।'};
   data.PayerMobile=payerMobile;data.PayerEmail=payerEmail;data.Name=st.NameBN||st.NameEN||data.Name||'';
+  // Serialize reference validation with the corresponding payment/request write.
+  const referenceLock=ref?LockService.getScriptLock():null;
+  if(referenceLock){try{referenceLock.waitLock(30000);}catch(lockError){return {ok:false,message:'Reference ID যাচাইয়ের সার্ভার লক পাওয়া যায়নি; পেমেন্ট গ্রহণ করা হয়নি।'};}}
+  try{
   if(ref){
     const referenceCheck=findOnlinePaymentReference2026_(ref,master);
     if(referenceCheck.error)return {ok:false,message:'Reference ID যাচাই করা যায়নি; নিরাপত্তার জন্য পেমেন্ট গ্রহণ করা হয়নি। '+referenceCheck.error};
@@ -4091,7 +4095,8 @@ function submitOnlinePayment(data,token){
   sh.appendRow(reqHeaders.map(function(h){return paymentReq[h]!==undefined?paymentReq[h]:'';}));
   notifyOnlinePayment_(data,'PENDING','');
   log_('ONLINE','submit','ONLINE_PAYMENT',req+' / '+id+' / '+amount+' / '+mode);
-  return {ok:true,requestId:req,status:'PENDING',message:'পেমেন্ট গ্রহণ হয়েছে। আপনার ভর্তি-সময়কার মোবাইল ও ইমেইলে তথ্য পাঠানো হয়েছে এবং Super Admin-কে জানানো হয়েছে। অনুমোদনের পর পেমেন্ট সম্পন্ন হবে।'};
+  return {ok:true,requestId:req,status:'PENDING',message:'পেমেন্ট গ্রহণ হয়েছে। আপনার ভর্তি-সময়কার মোবাইল ও ইমেইলে তথ্য পাঠানো হয়েছে এবং Super Admin-কে জানানো হয়েছে।'};
+  }finally{if(referenceLock){try{referenceLock.releaseLock();}catch(releaseError){}}}
 }
 function getPendingOnlinePayments(token){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই তালিকা দেখতে পারবেন।'};
