@@ -2171,7 +2171,7 @@ function getStudentLinkedLists(token,studentId) {
 
 
 /* ===== AUTO DOCUMENT DRAFTS + UNIVERSAL PERSON ID — 2026-10-09 ===== */
-function ensureAutoPersonDocuments_(personSheet, person, personId) {
+function ensureAutoPersonDocuments_(personSheet, person, personId, spreadsheet) {
   person = person || {};
   const idField = {STUDENTS:'StudentID',TEACHERS:'TeacherID',DONORS:'DonorID',EXECUTIVES:'MemberID',ADVISERS:'MemberID',FOUNDERS:'MemberID'}[personSheet];
   const id = String(personId || (idField && person[idField]) || '').trim();
@@ -2185,7 +2185,7 @@ function ensureAutoPersonDocuments_(personSheet, person, personId) {
     FOUNDERS:['id_cards','certificates']
   }[personSheet] || [];
   if (!docKeys.length) return {ok:true, skipped:true};
-  const sh = documentBuilderGenericSheet_();
+  const sh = documentBuilderGenericSheet_(spreadsheet);
   const vals = sh.getDataRange().getValues();
   const heads = (vals[0] || []).map(String);
   const ix = key => heads.indexOf(key);
@@ -3375,8 +3375,9 @@ function getStudentDocumentData(token, studentId) {
 
 /* ===== CENTRAL DOCUMENT BUILDER — SAVE + HISTORY — 2026-10-06 ===== */
 
-function documentBuilderGenericSheet_() {
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+function documentBuilderGenericSheet_(spreadsheet) {
+  // Optional explicit workbook keeps generated documents inside the owning tenant DB.
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   let sh=ss.getSheetByName('DOCUMENT_BUILDER_HISTORY');
   if(!sh) sh=ss.insertSheet('DOCUMENT_BUILDER_HISTORY');
   if(sh.getLastRow()===0) sh.appendRow(['DocumentID','DocKey','StudentID','IssueDate','Data']);
