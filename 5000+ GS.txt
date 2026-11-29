@@ -4105,26 +4105,41 @@ function getPendingOnlinePayments(token){
   return {ok:true,rows:rows.slice().reverse()};
 }
 
-function findOnlinePaymentOwner2026_(studentId) {
+function findOnlinePaymentOwner2026_(studentId,expectedTenantKey) {
+  studentId=String(studentId||'').trim();
+  expectedTenantKey=String(expectedTenantKey||'').trim();
+  if(!studentId||!expectedTenantKey)throw new Error('PAYMENT_OWNER_IDENTITY_REQUIRED');
   const master=masterSpreadsheet_();
-  const masterStudent=findByInSpreadsheet_(master,SHEETS.STUDENTS,'StudentID',studentId);
-  if(masterStudent)return {spreadsheet:master,student:masterStudent,tenantKey:String(masterStudent.TenantAccount||'').trim()||'PUBLIC_LOGIN'};
+  if(expectedTenantKey==='PUBLIC_LOGIN'){
+    const publicStudent=findByInSpreadsheet_(master,SHEETS.STUDENTS,'StudentID',studentId);
+    if(!publicStudent)return null;
+    const storedTenant=String(publicStudent.TenantAccount||'').trim();
+    if(storedTenant&&storedTenant!=='PUBLIC_LOGIN')throw new Error('PAYMENT_OWNER_TENANT_MISMATCH');
+    return {spreadsheet:master,student:publicStudent,tenantKey:'PUBLIC_LOGIN'};
+  }
   const matches=[];
   [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(registryName){
     const registry=master.getSheetByName(registryName);
     if(!registry||registry.getLastRow()<2)return;
     const values=registry.getDataRange().getValues(),headers=values[0].map(function(v){return String(v||'').trim();});
     const dbCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus'),userCol=headers.indexOf('Username');
+    if(dbCol<0||statusCol<0||userCol<0)return;
     for(let i=1;i<values.length;i++){
-      const dbId=dbCol>=0?String(values[i][dbCol]||'').trim():'';
+      const registryUser=String(values[i][userCol]||'').trim();
+      const registryKey=(registryName===SHEETS.MADRASAS?'madrasa:':'admin:')+registryUser;
+      if(registryKey!==expectedTenantKey)continue;
+      const dbId=String(values[i][dbCol]||'').trim();
       if(!dbId||String(values[i][statusCol]||'').trim().toUpperCase()!=='ACTIVE')continue;
-      const tenantSs=SpreadsheetApp.openById(dbId);
-      const student=findByInSpreadsheet_(tenantSs,SHEETS.STUDENTS,'StudentID',studentId);
-      if(student)matches.push({spreadsheet:tenantSs,student:student,tenantKey:(registryName===SHEETS.MADRASAS?'madrasa:':'admin:')+String(values[i][userCol]||'').trim()});
+      matches.push({spreadsheetId:dbId,tenantKey:registryKey});
     }
   });
-  if(matches.length>1)throw new Error('PAYMENT_STUDENT_ID_AMBIGUOUS_ACROSS_TENANTS');
-  return matches.length?matches[0]:null;
+  if(matches.length!==1)throw new Error(matches.length?'PAYMENT_OWNER_REGISTRY_AMBIGUOUS':'PAYMENT_OWNER_TENANT_NOT_ACTIVE');
+  const tenantSs=SpreadsheetApp.openById(matches[0].spreadsheetId);
+  const tenantStudent=findByInSpreadsheet_(tenantSs,SHEETS.STUDENTS,'StudentID',studentId);
+  if(!tenantStudent)return null;
+  const storedTenant=String(tenantStudent.TenantAccount||'').trim();
+  if(storedTenant&&storedTenant!==expectedTenantKey)throw new Error('PAYMENT_OWNER_TENANT_MISMATCH');
+  return {spreadsheet:tenantSs,student:tenantStudent,tenantKey:expectedTenantKey};
 }
 
 function approveOnlinePayment(token,requestId){
@@ -4140,7 +4155,7 @@ function approveOnlinePayment(token,requestId){
   if(String(row.Status).toUpperCase()!=='PENDING')return {ok:false,message:'এই payment ইতিমধ্যে processed হয়েছে।'};
   const amount=Number(row.Amount||0);if(!isFinite(amount)||amount<=0)return {ok:false,message:'পেমেন্টের Amount সঠিক নয়।'};
   let owner=null;
-  try{owner=findOnlinePaymentOwner2026_(String(row.StudentID||'').trim());}
+  try{owner=findOnlinePaymentOwner2026_(String(row.StudentID||'').trim(),String(row.TenantAccount||'').trim());}
   catch(e){return {ok:false,message:'শিক্ষার্থীর নিজস্ব Database নির্ধারণ করা যায়নি। '+String(e&&e.message||e)};}
   if(!owner)return {ok:false,message:'Master বা ACTIVE Tenant Database-এ শিক্ষার্থী পাওয়া যায়নি।'};
   const ss=owner.spreadsheet,student=owner.student;
@@ -4238,7 +4253,7 @@ function getAdmissionPaymentStatus2026(token,requestId) {
   const receiptId=String(req.ReceiptID||'').trim();
   let owner=null;
   try{
-    owner=findOnlinePaymentOwner2026_(String(req.StudentID||'').trim());
+    owner=findOnlinePaymentOwner2026_(String(req.StudentID||'').trim(),String(req.TenantAccount||'').trim());
   }catch(e){
     return {ok:true,status:'APPROVED',requestId:requestId,receiptId:receiptId,message:'পেমেন্ট অনুমোদিত, তবে শিক্ষার্থীর নিজস্ব Database যাচাই করা যায়নি।'};
   }
