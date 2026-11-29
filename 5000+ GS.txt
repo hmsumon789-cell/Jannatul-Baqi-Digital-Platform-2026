@@ -3317,19 +3317,23 @@ function countMadrasa_(g,token){ return listRows_(SHEETS.MADRASAS,token,10000).f
 function attendanceToday_(token){ const today=Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd'); let p=0,a=0; listRows_(SHEETS.ATTENDANCE,token,10000).forEach(function(r){if(String(r.Date||'').slice(0,10)===today){if(String(r.Status||'').toLowerCase().includes('present')||String(r.Status||'').includes('উপস্থিত'))p++;if(String(r.Status||'').toLowerCase().includes('absent')||String(r.Status||'').includes('অনুপস্থিত'))a++;}}); return {present:p,absent:a}; }
 function auth_(token){
   if(!token)throw new Error('SESSION_EXPIRED');
-  const cache=CacheService.getScriptCache(),raw=cache.get('SESSION:'+token);
-  if(!raw){removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
-  const s=JSON.parse(raw),type=String(s.accountType||'admin').trim().toLowerCase(),username=String(s.username||'').trim();
-  if(!username||!['admin','madrasa'].includes(type)){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
-  if(Number(s.sessionVersion||0)!==getUserSessionVersion_(type,username)){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties(),sessionKey='SESSION:'+token,activeKey='ACTIVE_SESSION:'+token,raw=cache.get(sessionKey);
+  const reject=function(){cache.remove(sessionKey);props.deleteProperty(activeKey);throw new Error('SESSION_EXPIRED');};
+  if(!raw)reject();
+  let s,active;
+  try{s=JSON.parse(raw);active=JSON.parse(props.getProperty(activeKey)||'null');}catch(e){reject();}
+  const type=String(s.accountType||'admin').trim().toLowerCase(),username=String(s.username||'').trim();
+  if(!username||!['admin','madrasa'].includes(type)||!active)reject();
+  if(String(active.accountType||'admin').trim().toLowerCase()!==type||String(active.username||'').trim().toLowerCase()!==username.toLowerCase())reject();
+  if(Number(s.sessionVersion||0)!==getUserSessionVersion_(type,username))reject();
   const master=masterSpreadsheet_(),sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,sh=master.getSheetByName(sheetName);
-  if(!sh||sh.getLastRow()<2){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  if(!sh||sh.getLastRow()<2)reject();
   const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),userCol=headers.indexOf('Username'),statusCol=headers.indexOf('Status'),roleCol=headers.indexOf('Role');
-  if(userCol<0||statusCol<0){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  if(userCol<0||statusCol<0)reject();
   const matches=values.slice(1).filter(function(row){return String(row[userCol]||'').trim().toLowerCase()===username.toLowerCase();});
-  if(matches.length!==1||String(matches[0][statusCol]||'').trim().toUpperCase()!=='ACTIVE'){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
-  const role=roleCol<0?'':String(matches[0][roleCol]||'').toUpperCase().replace(/\s+/g,'_');
-  if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN')){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  if(matches.length!==1||String(matches[0][statusCol]||'').trim().toUpperCase()!=='ACTIVE')reject();
+  const role=roleCol<0?'':String(matches[0][roleCol]||'').toUpperCase().replace(/\\s+/g,'_');
+  if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))reject();
   return s;
 }
 function authAccountBranding_(token){return auth_(token);}
