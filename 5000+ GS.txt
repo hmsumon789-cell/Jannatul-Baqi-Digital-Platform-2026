@@ -1514,12 +1514,23 @@ function resetAccountPassword(token,type,id,newPassword){
 function checkSession(token){try{auth_(token);return {ok:true};}catch(e){var m=String(e&&e.message||e||'');if(m.indexOf('SESSION_EXPIRED')!==-1)return {ok:false,message:'SESSION_EXPIRED'};throw e;}}
 
 function logout(token) {
-  if(token){
-    const cache=CacheService.getScriptCache(),raw=cache.get('SESSION:'+token);
-    if(raw){try{const s=JSON.parse(raw);log_(s.username||'','logout',s.accountType||'admin','Logout successful');}catch(e){}}
-    cache.remove('SESSION:'+token);removeActiveSession_(token);
-  }
-  return {ok:true};
+  token=String(token||'').trim();
+  if(!token)return {ok:true};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'Logout প্রক্রিয়া ব্যস্ত আছে; আবার চেষ্টা করুন।'};
+  try{
+    const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties(),key='SESSION:'+token,raw=cache.get(key);
+    if(raw){
+      try{
+        const s=JSON.parse(raw);
+        log_(String(s.username||''),'logout',String(s.accountType||''),'Logout successful');
+      }catch(e){}
+    }
+    cache.remove(key);
+    props.deleteProperty('ACTIVE_SESSION:'+token);
+    return {ok:true};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
 
 function getBootstrap(token) {
