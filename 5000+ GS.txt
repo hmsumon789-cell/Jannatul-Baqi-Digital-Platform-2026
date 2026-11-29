@@ -415,8 +415,8 @@ function login(username,password) {
     const isSuperAdmin = role === 'SUPER_ADMIN' || role === 'SUPERADMIN' || username.toLowerCase() === 'superadmin';
     // মূল superadmin অ্যাকাউন্টে পুরোনো/ভুল Status থাকলেও অনুমোদনের লুপে আটকে যাবে না;
     // কেবল স্পষ্ট নিরাপত্তা-অবরোধ থাকলে লগইন বন্ধ থাকবে।
-    if (isSuperAdmin ? ['SUSPENDED','DISABLED','BLOCKED'].includes(status) : status !== 'ACTIVE') {
-      return {ok:false,message:'এই অ্যাডমিন একাউন্ট সক্রিয় নয়। Super Admin অনুমোদন প্রয়োজন।'};
+    if (['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(status)) {
+      return {ok:false,message:'এই অ্যাকাউন্টটি স্থগিত/বাতিল করা হয়েছে। Super Admin-এর সঙ্গে যোগাযোগ করুন।'};
     }
     if (row.passwordHash !== hash_(password)) return {ok:false,message:'পাসওয়ার্ড সঠিক নয়।'};
 
@@ -481,7 +481,7 @@ function registerNewAdmin(data){
   const rowData={Serial:n,AdminID:id,NameBN:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),Username:username,PasswordHash:hash_(password),Email:String(data.email||''),Mobile:mobile,Address:address,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),Role:'ADMIN',Status:'PENDING',CreatedAt:now_(),Password:'',Permissions:'',ApprovedBy:'',ApprovedAt:''};
   sh.getRange(sh.getLastRow()+1,1,1,headers.length).setValues([headers.map(function(k){return rowData[k]!==undefined?rowData[k]:'';})]);
   log_('PUBLIC','register','ADMIN',id);
-  return {ok:true,adminId:id,message:'নতুন অ্যাডমিন নিবন্ধন হয়েছে। অনুমোদনের পর Username + Password দিয়ে OTP ছাড়া লগইন করতে পারবেন।'};
+  return {ok:true,adminId:id,message:'নতুন অ্যাডমিন নিবন্ধন হয়েছে। Username + Password দিয়ে এখনই লগইন করতে পারবেন; মডিউল ব্যবহারে Super Admin-এর অনুমতি প্রয়োজন।'};
 }
 
 function getNextMadrasaRegistrationId(){
@@ -544,7 +544,7 @@ function registerMadrasa(data){
   const row=finalHeaders.map(function(k){return rowData[k]!==undefined?rowData[k]:''});
   sh.getRange(sh.getLastRow()+1,1,1,row.length).setValues([row]);
   log_('PUBLIC','register','MADRASA',id);
-  return {ok:true,madrasaId:id,message:'নতুন মাদ্রাসা নিবন্ধন হয়েছে। প্রশাসন/সুপার অ্যাডমিন অনুমোদনের পর Username + Password দিয়ে OTP ছাড়া লগইন করতে পারবেন।'};
+  return {ok:true,madrasaId:id,message:'নতুন মাদ্রাসা নিবন্ধন হয়েছে। Username + Password দিয়ে এখনই লগইন করতে পারবেন; মডিউল ব্যবহারে Super Admin-এর অনুমতি প্রয়োজন।'};
 }
 
 function loginNewAdmin(username,password){
@@ -570,7 +570,7 @@ function createDirectSession_(username,type){
   if(!account)return {ok:false,message:'Account পাওয়া যায়নি।'};
   const role=String(account.Role||'').toUpperCase().replace(/\s+/g,'_');
   const root=type==='admin'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'||String(username).toLowerCase()==='superadmin');
-  if(!root&&String(account.Status||'').toUpperCase()!=='ACTIVE')return {ok:false,message:'এই account সক্রিয় নয়। Super Admin অনুমোদন প্রয়োজন।'};
+  if(!root&&['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(account.Status||'PENDING').toUpperCase()))return {ok:false,message:'এই account স্থগিত/বাতিল করা হয়েছে। Super Admin-এর সঙ্গে যোগাযোগ করুন।'};
   const session=Utilities.getUuid();
   CacheService.getScriptCache().put('SESSION:'+session,JSON.stringify({username:String(username),accountType:type,at:Date.now(),sessionVersion:getUserSessionVersion_(type,username)}),21600);
   registerActiveSession_(session,username,type);
@@ -593,14 +593,14 @@ function getModulesForSession_(token){
   const all = getModules_();
   if(s.accountType==='madrasa'){
     const m=findBy_(SHEETS.MADRASAS,'Username',s.username)||{};
-    if(String(m.Status||'PENDING').toUpperCase()!=='ACTIVE') return all;
+    if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(m.Status||'PENDING').toUpperCase())) return [];
     const allowed=String(m.Permissions||'').split(',').map(x=>x.trim()).filter(Boolean);
-    return all.filter(x=>allowed.includes(x[0]) || x[0]==='institution' || x[0]==='help');
+    return all.filter(x=>allowed.includes(x[0]));
   }
   const a=findBy_(SHEETS.ADMINS,'Username',s.username)||{};
-  if(String(a.Status||'PENDING').toUpperCase()!=='ACTIVE') return all;
+  if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(a.Status||'PENDING').toUpperCase())) return [];
   const allowed=String(a.Permissions||'').split(',').map(x=>x.trim()).filter(Boolean);
-  return all.filter(x=>allowed.includes(x[0]) || x[0]==='institution' || x[0]==='help');
+  return all.filter(x=>allowed.includes(x[0]));
 }
 function getModuleList(token,key){
   auth_(token);
@@ -682,9 +682,9 @@ function requireFeature_(token,feature){
   const s=auth_(token); const a=findBy_(SHEETS.ADMINS,'Username',s.username)||{};
   const role=String(a.Role||'').toUpperCase(); if(role==='SUPER_ADMIN'||role==='SUPERADMIN') return true;
   const source=s.accountType==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',s.username):a;
-  if(String(source.Status||'PENDING').toUpperCase()!=='ACTIVE') throw new Error('দ্রুত জান্নাতুল বাক্বী মহিলা মাদ্রাসার প্রশাসনিক বিভাগ/মহাপরিচালক কর্তৃক অনুমোদন নিন। এরপর কার্যক্রম পরিচালনা করুন।');
+  if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(source.Status||'PENDING').toUpperCase())) throw new Error('এই অ্যাকাউন্টটি স্থগিত/বাতিল করা হয়েছে। Super Admin-এর সঙ্গে যোগাযোগ করুন।');
   const allowed=String(source.Permissions||'').split(',').map(x=>x.trim());
-  if(!allowed.includes(feature)) throw new Error('এই ফিচারে আপনার অনুমোদন নেই।');
+  if(!allowed.includes(feature)) throw new Error('এই মডিউল ব্যবহারের অনুমতি এখনো দেওয়া হয়নি। Super Admin-এর অনুমোদন প্রয়োজন।');
   return true;
 }
 
