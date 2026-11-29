@@ -1304,7 +1304,7 @@ function getActiveLoginControlData(token){
     });
     const safe=function(sheet,type,idKey){
       return listRows_(sheet,token,500).map(function(r){
-        const username=String(r.Username||'').trim(),role=String(r.Role||'').trim().toUpperCase().replace(/\\s+/g,'_');
+        const username=String(r.Username||'').trim(),role=String(r.Role||'').trim().toUpperCase().replace(/\s+/g,'_');
         const isRoot=type==='admin'&&(username.toLowerCase()==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN');
         const sessions=sessionMap[type+':'+username.toLowerCase()]||[];
         const email=String(r.Email||r.EmailAddress||r.email||r.EmailID||'');
@@ -3434,7 +3434,7 @@ function auth_(token){
   if(userCol<0||statusCol<0)reject();
   const matches=values.slice(1).filter(function(row){return String(row[userCol]||'').trim().toLowerCase()===username.toLowerCase();});
   if(matches.length!==1||String(matches[0][statusCol]||'').trim().toUpperCase()!=='ACTIVE')reject();
-  const role=roleCol<0?'':String(matches[0][roleCol]||'').toUpperCase().replace(/\\s+/g,'_');
+  const role=roleCol<0?'':String(matches[0][roleCol]||'').toUpperCase().replace(/\s+/g,'_');
   if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))reject();
   return s;
 }
