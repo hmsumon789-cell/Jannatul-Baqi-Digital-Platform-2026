@@ -4226,18 +4226,22 @@ function getAdmissionPaymentStatus2026(token,requestId) {
   if(status==='REJECTED')return {ok:true,status:status,message:'পেমেন্ট অনুরোধ প্রত্যাখ্যাত হয়েছে: '+String(req.FailureReason||'অনুগ্রহ করে প্রশাসনের সঙ্গে যোগাযোগ করুন।')};
   if(status!=='APPROVED')return {ok:true,status:'PENDING',requestId:requestId,message:'পেমেন্ট অনুরোধ গৃহীত হয়েছে, Super Admin যাচাই/অনুমোদন এখনও বাকি।'};
   const receiptId=String(req.ReceiptID||'').trim();
-  let receiptSpreadsheet=master;
+  let owner=null;
   try{
-    const owner=findOnlinePaymentOwner2026_(String(req.StudentID||'').trim());
-    if(owner)receiptSpreadsheet=owner.spreadsheet;
+    owner=findOnlinePaymentOwner2026_(String(req.StudentID||'').trim());
   }catch(e){
     return {ok:true,status:'APPROVED',requestId:requestId,receiptId:receiptId,message:'পেমেন্ট অনুমোদিত, তবে শিক্ষার্থীর নিজস্ব Database যাচাই করা যায়নি।'};
   }
-  const receiptSheet=receiptSpreadsheet.getSheetByName(SHEETS.RECEIPTS);
+  const requestTenantKey=String(req.TenantAccount||'').trim();
+  if(!owner||!requestTenantKey||String(owner.tenantKey||'').trim()!==requestTenantKey){
+    return {ok:true,status:'APPROVED',requestId:requestId,receiptId:receiptId,message:'পেমেন্ট অনুমোদিত, তবে সংশ্লিষ্ট প্রতিষ্ঠানের রসিদ যাচাই করা যায়নি।'};
+  }
+  const receiptSheet=owner.spreadsheet.getSheetByName(SHEETS.RECEIPTS);
   if(receiptId&&receiptSheet){
     const rv=receiptSheet.getDataRange().getValues(),rh=rv[0].map(String),rid=rh.indexOf('ReceiptID'),dataCol=rh.indexOf('Data');
     for(let i=1;i<rv.length;i++)if(rid>=0&&String(rv[i][rid]||'').trim()===receiptId){
       let receipt={};try{receipt=JSON.parse(String(dataCol>=0?rv[i][dataCol]:'{}')||'{}')}catch(e){}
+      if(String(receipt.StudentID||'').trim()!==String(req.StudentID||'').trim())continue;
       return {ok:true,status:'PAID',requestId:requestId,receipt:receipt,message:'পেমেন্ট অনুমোদিত হয়েছে; মানি রসিদ তৈরি হয়েছে।'};
     }
   }
