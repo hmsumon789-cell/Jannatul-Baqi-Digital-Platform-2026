@@ -1069,19 +1069,16 @@ function logout(token) {
 }
 
 function getBootstrap(token) {
-  auth_(token);
-  // Return only the data required to show the dashboard shell immediately.
-  // Large optional dashboard datasets are loaded by getDashboardExtras().
-  return {
-    ok:true,
-    institution:getInstitutionForSession_(token),
-    modules:getModulesForSession_(token),
-    classes:getClasses_()
-  };
+  const session=auth_(token),account=session.accountType==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',session.username)||{}:findBy_(SHEETS.ADMINS,'Username',session.username)||{};
+  const role=String(account.Role||'').toUpperCase().replace(/\s+/g,'_'),root=session.accountType!=='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'||String(session.username||'').toLowerCase()==='superadmin');
+  const active=root||String(account.Status||'').toUpperCase()==='ACTIVE';
+  return {ok:true,institution:active?getInstitutionForSession_(token):null,modules:active?getModulesForSession_(token):[],classes:active?getClasses_():[]};
 }
 
 function getDashboardExtras(token) {
-  auth_(token);
+  const session=auth_(token),account=session.accountType==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',session.username)||{}:findBy_(SHEETS.ADMINS,'Username',session.username)||{};
+  const role=String(account.Role||'').toUpperCase().replace(/\s+/g,'_'),root=session.accountType!=='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN');
+  if(!root&&String(account.Status||'').toUpperCase()!=='ACTIVE')return {ok:true,stats:{},media:[],notices:[]};
   let stats = {income:0,expense:0,cash:0,due:0,students:0,teachers:0,executives:0,femaleMadrasa:0,maleMadrasa:0,attendanceToday:{present:0,absent:0}};
   let media = [];
   let notices = [];
@@ -2771,7 +2768,7 @@ function auth_(token){
   if(!account){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
   const role=String(account.Role||'').toUpperCase().replace(/\s+/g,'_');
   const root=type!=='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'||username.toLowerCase()==='superadmin');
-  if(!root&&String(account.Status||'').toUpperCase()!=='ACTIVE'){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
+  if(!root&&['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(account.Status||'PENDING').toUpperCase())){cache.remove('SESSION:'+token);removeActiveSession_(token);throw new Error('SESSION_EXPIRED');}
   return s;
 }
 function getUserSessionVersion_(type,username){return Number(PropertiesService.getScriptProperties().getProperty('SESSION_VERSION:'+String(type||'admin')+':'+String(username||''))||0);}
@@ -2831,7 +2828,9 @@ function getAccountBranding20261104(token){
     logo:accountImageUrl_(account.Photo||account.photo||account.Logo||account.logo||''),
     address:String(account.Address||''),
     mobile:String(account.Mobile||account.Hotline||''),
-    email:String(account.Email||'')
+    email:String(account.Email||''),
+    accountId:String(account.AdminID||account.MadrasaID||''),
+    status:String(account.Status||'PENDING')
   };
 }
 
