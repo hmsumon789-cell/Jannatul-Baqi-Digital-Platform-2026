@@ -1259,30 +1259,36 @@ function setAccountStatus(token,type,id,status){
   type=String(type||'').toLowerCase(); id=String(id||'').trim(); status=String(status||'').trim().toUpperCase();
   if(type!=='admin'&&type!=='madrasa') return {ok:false,message:'Account type সঠিক নয়।'};
   if(!['ACTIVE','PENDING','SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(status)) return {ok:false,message:'Account Status গ্রহণযোগ্য নয়।'};
-  const sheet=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS, key=type==='admin'?'AdminID':'MadrasaID', sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheet);
-  if(!sh) return {ok:false,message:'Account sheet পাওয়া যায়নি।'};
-  const vals=sh.getDataRange().getValues(); if(!vals.length) return {ok:false,message:'Account sheet খালি।'};
-  const h=vals[0].map(x=>String(x||'').trim()), keyCol=h.indexOf(key), statusCol=h.indexOf('Status');
-  if(keyCol<0||statusCol<0) return {ok:false,message:'Account ID/Status কলাম পাওয়া যায়নি।'};
-  const idx=vals.findIndex((r,i)=>i>0&&String(r[keyCol]||'').trim()===id);
-  if(idx<1) return {ok:false,message:'Account পাওয়া যায়নি।'};
-  if(type==='admin'){
-    const username=h.indexOf('Username')>=0?String(vals[idx][h.indexOf('Username')]||'').trim().toLowerCase():'';
-    const role=h.indexOf('Role')>=0?String(vals[idx][h.indexOf('Role')]||'').trim().toUpperCase().replace(/\s+/g,'_'):'';
-    if(username==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN'){
-      notifySuperAdminSecurity_(sessionUser_(token),'Blocked Status change attempt',username||id,'Attempted Status: '+status+'; change was blocked.');
-      log_(sessionUser_(token),'security-blocked-status-change','admin',id+' | attempted '+status);
-      return {ok:false,message:'নিরাপত্তার জন্য মূল Super Admin অ্যাকাউন্টের Status এই তালিকা থেকে পরিবর্তন করা যাবে না।'};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Account Control কাজ চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+  try{
+    if(!isSuperAdmin_(token))return {ok:false,message:'Super Admin Session যাচাই করা যায়নি।'};
+    const sheet=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS,key=type==='admin'?'AdminID':'MadrasaID',sh=masterSpreadsheet_().getSheetByName(sheet);
+    if(!sh)return {ok:false,message:'Account sheet পাওয়া যায়নি।'};
+    const vals=sh.getDataRange().getValues();if(!vals.length)return {ok:false,message:'Account sheet খালি।'};
+    const h=vals[0].map(function(x){return String(x||'').trim();}),keyCol=h.indexOf(key),statusCol=h.indexOf('Status');
+    if(keyCol<0||statusCol<0)return {ok:false,message:'Account ID/Status কলাম পাওয়া যায়নি।'};
+    const idx=vals.findIndex(function(row,i){return i>0&&String(row[keyCol]||'').trim()===id;});
+    if(idx<1)return {ok:false,message:'Account পাওয়া যায়নি।'};
+    if(type==='admin'){
+      const username=h.indexOf('Username')>=0?String(vals[idx][h.indexOf('Username')]||'').trim().toLowerCase():'';
+      const role=h.indexOf('Role')>=0?String(vals[idx][h.indexOf('Role')]||'').trim().toUpperCase().replace(/\\s+/g,'_'):'';
+      if(username==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN'){
+        notifySuperAdminSecurity_(sessionUser_(token),'Blocked Status change attempt',username||id,'Attempted Status: '+status+'; change was blocked.');
+        log_(sessionUser_(token),'security-blocked-status-change','admin',id+' | attempted '+status);
+        return {ok:false,message:'নিরাপত্তার জন্য মূল Super Admin অ্যাকাউন্টের Status এই তালিকা থেকে পরিবর্তন করা যাবে না।'};
+      }
     }
-  }
-  const previous=String(vals[idx][statusCol]||'').trim().toUpperCase();
-  if(previous===status) return {ok:true,message:'Account Status আগে থেকেই '+status+' আছে।'};
-  sh.getRange(idx+1,statusCol+1).setValue(status); SpreadsheetApp.flush();
-  const usernameCol=h.indexOf('Username'),targetUsername=usernameCol>=0?String(vals[idx][usernameCol]||'').trim():'';
-  invalidateUserSessions_(type==='admin'?'admin':'madrasa',targetUsername);
-  log_(sessionUser_(token),'status',type,id+' | '+previous+' → '+status);
-  notifySuperAdminSecurity_(sessionUser_(token),'Account status changed',type+':'+id,'Previous='+previous+'; new='+status+'; target username='+targetUsername);
-  return {ok:true,message:'Account status '+status+' করা হয়েছে।'};
+    const previous=String(vals[idx][statusCol]||'').trim().toUpperCase();
+    if(previous===status)return {ok:true,message:'Account Status আগে থেকেই '+status+' আছে।'};
+    sh.getRange(idx+1,statusCol+1).setValue(status);SpreadsheetApp.flush();
+    const usernameCol=h.indexOf('Username'),targetUsername=usernameCol>=0?String(vals[idx][usernameCol]||'').trim():'';
+    invalidateUserSessions_(type==='admin'?'admin':'madrasa',targetUsername);
+    log_(sessionUser_(token),'status',type,id+' | '+previous+' → '+status);
+    notifySuperAdminSecurity_(sessionUser_(token),'Account status changed',type+':'+id,'Previous='+previous+'; new='+status+'; target username='+targetUsername);
+    return {ok:true,message:'Account status '+status+' করা হয়েছে।'};
+  }catch(e){return {ok:false,message:'Account Status পরিবর্তনে ত্রুটি: '+String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
 function resetAccountPassword(token,type,id,newPassword){
   if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin Password reset করতে পারবেন।'};
