@@ -3366,7 +3366,7 @@ function updateSessionDeviceInfo(token,info){
     const rec=JSON.parse(raw),type=String(s.accountType||'').trim().toLowerCase(),username=String(s.username||'').trim();
     if(!username||String(rec.username||'').trim().toLowerCase()!==username.toLowerCase()||String(rec.accountType||'').trim().toLowerCase()!==type)return {ok:false,message:'Session পরিচয় মিলছে না।'};
     info=info&&typeof info==='object'?info:{};
-    const clean=function(v,n){return String(v===undefined||v===null?'':v).replace(/[\\u0000-\\u001f\\u007f]/g,'').slice(0,n);};
+    const clean=function(v,n){return String(v===undefined||v===null?'':v).replace(/[\x00-\x1F\x7F]/g,'').slice(0,n);};
     const num=function(v,min,max){if(v===undefined||v===null||v==='')return null;v=Number(v);return isFinite(v)&&v>=min&&v<=max?v:null;};
     rec.deviceInfo={
       deviceName:clean(info.deviceName,120),deviceType:clean(info.deviceType,40),
