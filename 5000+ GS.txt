@@ -2525,6 +2525,9 @@ function createAdmin(token,data) {
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.ADMINS), n=nextSerial_(sh), id='M-1/'+String(n).padStart(4,'0');
   const headers=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').trim();});
   const rowData={Serial:n,AdminID:id,NameBN:data.NameBN||'',NameAR:data.NameAR||'',NameEN:data.NameEN||'',Username:data.Username,PasswordHash:hash_(data.Password),Email:data.Email||'',Mobile:data.Mobile,WhatsApp:data.WhatsApp||'',Address:data.Address,Photo:storeAccountImage_(data.Photo,data.Username,'logo'),HeaderPhoto:storeAccountImage_(data.HeaderPhoto,data.Username,'header'),Wallpaper:storeAccountImage_(data.Wallpaper,data.Username,'wallpaper'),HeaderTextColor:String(data.HeaderTextColor||'#ffffff'),BirthReg:data.BirthReg||'',NID:data.NID||'',ApprovalID:data.ApprovalID||'',Role:data.Role||'ADMIN',Status:'ACTIVE',CreatedAt:now_(),Password:data.Password,Permissions:'',ApprovedBy:'',ApprovedAt:''};
+  const tenant=provisionNewAccountTenant2026_('admin',rowData);
+  if(!tenant.ok)return {ok:false,message:'অ্যাডমিনের আলাদা ডেটাবেস তৈরি করা যায়নি: '+tenant.message};
+  rowData.TenantSpreadsheetId=tenant.id; rowData.TenantDatabaseStatus=tenant.status;
   sh.getRange(sh.getLastRow()+1,1,1,headers.length).setValues([headers.map(function(k){return rowData[k]!==undefined?rowData[k]:'';})]);
   log_(sessionUser_(token),'create','ADMIN',id);
   return {ok:true,adminId:id};
