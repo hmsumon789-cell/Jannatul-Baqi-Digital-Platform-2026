@@ -3527,7 +3527,17 @@ function getAccountBranding20261104(token){
     status:String(account.Status||'PENDING')
   };
 }
-function getAdminSafe_(u){ const x=findBy_(SHEETS.ADMINS,'Username',u)||{}; delete x.Password;delete x.PasswordHash;delete x.password;delete x.passwordHash;return x; }
+function getAdminSafe_(u){
+  const sh=masterSpreadsheet_().getSheetByName(SHEETS.ADMINS);
+  if(!sh||sh.getLastRow()<2)return {};
+  const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),ui=headers.findIndex(function(x){return x.toLowerCase()==='username';});
+  if(ui<0)return {};
+  const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===String(u||'').trim().toLowerCase();});
+  if(matches.length!==1)return {};
+  const safe=objectFrom_(headers,matches[0]);
+  Object.keys(safe).forEach(function(k){if(/^(password|passwordhash|otp|secret|token)$/i.test(k))delete safe[k];});
+  return safe;
+}
 function log_(u,a,t,d){ const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.AUDIT); if(sh)sh.appendRow([nextSerial_(sh),now_(),u,a,t,d]); }
 
 // Security alert: never include or email anyone's password.
