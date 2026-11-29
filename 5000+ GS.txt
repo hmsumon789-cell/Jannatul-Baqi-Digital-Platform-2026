@@ -1224,22 +1224,48 @@ function getDashboardLiveStats(){
 }
 
 function forceLogoutAccount(token,type,username){
+  let lock=null;
   try{
-    if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin Force Logout করতে পারবেন।'};
+    const session=auth_(token),actor=String(session.username||'').trim().toLowerCase();
+    const verifyMasterSuperAdmin=function(){
+      if(!actor||String(session.accountType||'admin').toLowerCase()==='madrasa')return false;
+      const master=masterSpreadsheet_(),sh=master.getSheetByName(SHEETS.ADMINS);
+      if(!sh)return false;
+      const rows=sh.getDataRange().getValues();if(!rows.length)return false;
+      const h=rows[0].map(function(x){return String(x||'').trim();});
+      const uc=h.indexOf('Username'),rc=h.indexOf('Role');
+      if(uc<0||rc<0)return false;
+      const matches=rows.slice(1).filter(function(row){return String(row[uc]||'').trim().toLowerCase()===actor;});
+      if(matches.length!==1)return false;
+      const role=String(matches[0][rc]||'').trim().toUpperCase().replace(/\s+/g,'_');
+      return role==='SUPER_ADMIN'||role==='SUPERADMIN';
+    };
+    if(!verifyMasterSuperAdmin())return {ok:false,message:'শুধু Super Admin Force Logout করতে পারবেন।'};
     type=String(type||'').toLowerCase();username=String(username||'').trim();
     if((type!=='admin'&&type!=='madrasa')||!username)return {ok:false,message:'Account তথ্য সঠিক নয়।'};
-    const account=type==='admin'?findBy_(SHEETS.ADMINS,'Username',username):findBy_(SHEETS.MADRASAS,'Username',username);
-    if(!account)return {ok:false,message:'Account পাওয়া যায়নি।'};
-    const role=String(account.Role||'').toUpperCase().replace(/\s+/g,'_');
+    lock=LockService.getScriptLock();
+    if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Account Control কাজ চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+    auth_(token);
+    if(!verifyMasterSuperAdmin())return {ok:false,message:'Master Registry-তে Super Admin Session যাচাই করা যায়নি।'};
+    const sheetName=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS,sh=masterSpreadsheet_().getSheetByName(sheetName);
+    if(!sh)return {ok:false,message:'Master Account sheet পাওয়া যায়নি।'};
+    const rows=sh.getDataRange().getValues();if(!rows.length)return {ok:false,message:'Account sheet খালি।'};
+    const h=rows[0].map(function(x){return String(x||'').trim();}),uc=h.indexOf('Username');
+    if(uc<0)return {ok:false,message:'Username কলাম পাওয়া যায়নি।'};
+    const matches=[];
+    for(let i=1;i<rows.length;i++)if(String(rows[i][uc]||'').trim().toLowerCase()===username.toLowerCase())matches.push(i);
+    if(matches.length!==1)return {ok:false,message:matches.length?'একই Username একাধিকবার পাওয়া গেছে; Force Logout বন্ধ করা হয়েছে।':'Account পাওয়া যায়নি।'};
+    const idx=matches[0],rc=h.indexOf('Role'),role=rc>=0?String(rows[idx][rc]||'').trim().toUpperCase().replace(/\s+/g,'_'):'';
     if(type==='admin'&&(username.toLowerCase()==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN')){
       log_(sessionUser_(token),'force-logout-blocked','admin','Primary Super Admin protection');
       return {ok:false,message:'নিরাপত্তার জন্য মূল Super Admin-কে Force Logout করা যাবে না।'};
     }
     invalidateUserSessions_(type,username);
-    const actor=sessionUser_(token);
-    log_(actor,'force-logout',type,username+' | all sessions revoked');
+    const actorName=sessionUser_(token);
+    log_(actorName,'force-logout',type,username+' | all sessions revoked');
     return {ok:true,message:username+' Account-এর সব Login Session Force Logout করা হয়েছে।'};
   }catch(e){return {ok:false,message:'Force Logout ব্যর্থ: '+String(e&&e.message||e)};}
+  finally{if(lock)try{lock.releaseLock();}catch(e){}}
 }
 function approveAccount(token,type,id,status,permissions){
   let lock=null;
