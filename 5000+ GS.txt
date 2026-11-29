@@ -2612,10 +2612,22 @@ function getMediaRules_(){
   // Media limits: 100 photos, 20 videos, 50 audio files.
   return {video:{maxMB:50,maxCount:20},audio:{maxMB:50,maxCount:50},image:{maxMB:20,maxCount:100}};
 }
-function mediaDriveFolder_(){
-  const name='Jannatul Baqi Digital Platform - Media 2026';
-  const it=DriveApp.getFoldersByName(name);
-  return it.hasNext()?it.next():DriveApp.createFolder(name);
+function mediaTenantDriveFolder_(token,kind) {
+  const identity=tenantIdentity_(token),tenantKey=String(identity&&identity.key||'').trim();
+  if(!tenantKey)throw new Error('মিডিয়া ফোল্ডার তৈরির জন্য Tenant পরিচয় পাওয়া যায়নি।');
+  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,tenantKey);
+  const folderKey=digest.map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('').slice(0,24);
+  const type=String(kind||'media').toLowerCase()==='temp'?'TEMP':'MEDIA';
+  const props=PropertiesService.getScriptProperties(),propertyKey='TENANT_'+type+'_FOLDER_2026_'+folderKey;
+  let folder=null,folderId=props.getProperty(propertyKey);
+  if(folderId){try{folder=DriveApp.getFolderById(folderId);}catch(folderLookupError){folder=null;}}
+  if(!folder){
+    const folderName='Jannatul Baqi '+type+' - '+folderKey;
+    const existing=DriveApp.getFoldersByName(folderName);
+    folder=existing.hasNext()?existing.next():DriveApp.createFolder(folderName);
+    props.setProperty(propertyKey,folder.getId());
+  }
+  return folder;
 }
 function mediaDriveUrl_(fileId,resourceKey){
   const id=encodeURIComponent(String(fileId||''));
@@ -2627,11 +2639,7 @@ function mediaPreviewUrl_(fileId,resourceKey){
   const rk=String(resourceKey||'').trim();
   return 'https://drive.google.com/file/d/'+id+'/preview'+(rk?'?resourcekey='+encodeURIComponent(rk):'');
 }
-function mediaTempFolder_(){
-  const name='Jannatul Baqi Digital Platform - Media Upload Temp 2026';
-  const it=DriveApp.getFoldersByName(name);
-  return it.hasNext()?it.next():DriveApp.createFolder(name);
-}
+
 function startMediaUpload(token,meta){
   auth_(token); requireFeature_(token,'gallery');
   meta=meta||{};
@@ -2644,7 +2652,7 @@ function startMediaUpload(token,meta){
   const rows=mediaRowsForToken2026_(token,mediaSS).filter(x=>String(x.Status).toUpperCase()==='ACTIVE'&&String(x.Type).toLowerCase()===type);
   if(rows.length>=rules.maxCount)return {ok:false,message:type==='image'?'সর্বোচ্চ 100টি ফটো রাখা যাবে।':'সর্বোচ্চ 50টি '+(type==='video'?'ভিডিও':'অডিও')+' রাখা যাবে।'};
   const uploadId=Utilities.getUuid();
-  const folder=mediaTempFolder_();
+  const folder=mediaTenantDriveFolder_(token,'temp');
   folder.createFile(Utilities.newBlob(JSON.stringify({uploadId,type,name:String(meta.name||'media'),mimeType:String(meta.mimeType||'application/octet-stream'),size:size,created:Date.now()}),'application/json','META-'+uploadId+'.json'));
   return {ok:true,uploadId:uploadId};
 }
@@ -2653,14 +2661,14 @@ function uploadMediaChunk(token,uploadId,index,base64){
   uploadId=String(uploadId||''); index=Number(index);
   if(!uploadId||!isFinite(index)||index<0)return {ok:false,message:'Chunk তথ্য সঠিক নয়।'};
   const raw=String(base64||''); if(!raw)return {ok:false,message:'Chunk ডাটা পাওয়া যায়নি।'};
-  const folder=mediaTempFolder_();
+  const folder=mediaTenantDriveFolder_(token,'temp');
   folder.createFile(Utilities.newBlob(Utilities.base64Decode(raw),'application/octet-stream','CHUNK-'+uploadId+'-'+String(index).padStart(6,'0')));
   return {ok:true,index:index};
 }
 function finishMediaUpload(token,uploadId){
   auth_(token); requireFeature_(token,'gallery');
   uploadId=String(uploadId||''); if(!uploadId)return {ok:false,message:'Upload ID পাওয়া যায়নি।'};
-  const folder=mediaTempFolder_(), files=folder.getFiles(), chunks=[], metas=[];
+  const folder=mediaTenantDriveFolder_(token,'temp'), files=folder.getFiles(), chunks=[], metas=[];
   while(files.hasNext()){
     const f=files.next(), n=f.getName();
     if(n==='META-'+uploadId+'.json')metas.push(f);
@@ -2680,7 +2688,7 @@ function finishMediaUpload(token,uploadId){
   const sh=ensureSheet_(mediaSS,SHEETS.MEDIA,HEADERS[SHEETS.MEDIA]);
   const rows=mediaRowsForToken2026_(token,mediaSS).filter(x=>String(x.Status).toUpperCase()==='ACTIVE'&&String(x.Type).toLowerCase()===type);
   if(rows.length>=rules.maxCount)return {ok:false,message:type==='image'?'সর্বোচ্চ 100টি ফটো রাখা যাবে।':'সর্বোচ্চ 50টি '+(type==='video'?'ভিডিও':'অডিও')+' রাখা যাবে।'};
-  const file=mediaDriveFolder_().createFile(Utilities.newBlob(bytes,meta.mimeType||'application/octet-stream',meta.name||('media-'+Date.now())));
+  const file=mediaTenantDriveFolder_(token,'media').createFile(Utilities.newBlob(bytes,meta.mimeType||'application/octet-stream',meta.name||('media-'+Date.now())));
   try{file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);}catch(e){}
   const serial=nextSerial_(sh),mediaId='MED-'+Date.now();
   sh.appendRow([serial,mediaId,type,meta.name||'','DRIVE:'+file.getId(),meta.mimeType||'',total,0,'ACTIVE',now_()]);
@@ -2717,7 +2725,7 @@ function saveMediaForm(form){
   const rows=mediaRowsForToken2026_(token,mediaSS).filter(x=>String(x.Status).toUpperCase()==='ACTIVE'&&String(x.Type).toLowerCase()===type);
   if(rows.length>=rules.maxCount)return {ok:false,message:type==='image'?'সর্বোচ্চ 100টি ফটো রাখা যাবে।':'সর্বোচ্চ 50টি '+(type==='video'?'ভিডিও':'অডিও')+' রাখা যাবে।'};
   const name=String(blob.getName()||('media-'+Date.now()));
-  const file=mediaDriveFolder_().createFile(blob.setName(name));
+  const file=mediaTenantDriveFolder_(token,'media').createFile(blob.setName(name));
   try{file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);}catch(e){}
   const serial=nextSerial_(sh),mediaId='MED-'+Date.now();
   ensureTenantSheetColumn_(sh);
@@ -2737,7 +2745,7 @@ function saveMedia(token,item) {
   if(rows.length>=rules.maxCount) return {ok:false,message:type==='image'?'সর্বোচ্চ 100টি ফটো রাখা যাবে।':'সর্বোচ্চ 50টি '+(type==='video'?'ভিডিও':'অডিও')+' রাখা যাবে।'};
   const raw=String(item.dataUrl).split(',')[1]||''; if(!raw)return {ok:false,message:'ফাইল ডাটা পাওয়া যায়নি।'};
   const blob=Utilities.newBlob(Utilities.base64Decode(raw),item.mimeType||'application/octet-stream',item.name||('media-'+Date.now()));
-  const file=mediaDriveFolder_().createFile(blob);
+  const file=mediaTenantDriveFolder_(token,'media').createFile(blob);
   try{file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);}catch(e){}
   const serial=nextSerial_(sh), mediaId='MED-'+Date.now();
   ensureTenantSheetColumn_(sh);
