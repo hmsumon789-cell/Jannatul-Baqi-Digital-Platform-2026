@@ -5393,7 +5393,7 @@ function saveAdmissionPdfArchive2026(token, kind, recordId, data, html) {
   data=data||{};
   const markup=String(html||'').trim();
   if(!markup) return {ok:false,message:'PDF তৈরির জন্য নথির বিষয়বস্তু পাওয়া যায়নি।'};
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const ss=mediaSpreadsheetForToken2026_(token);
   const headers=['Serial','ArchiveID','DocType','RefID','StudentID','Name','Class','PdfFileId','PdfUrl','Data','CreatedAt','UpdatedAt','Status'];
   const sh=ensureSheet_(ss,'SAVED_PDFS',headers);
   const all=sh.getDataRange().getValues();
@@ -5429,7 +5429,7 @@ function saveAdmissionPdfArchive2026(token, kind, recordId, data, html) {
 }
 function listSavedPdfArchive2026(token, query) {
   auth_(token);
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const ss=mediaSpreadsheetForToken2026_(token);
   const sh=ss.getSheetByName('SAVED_PDFS');
   if(!sh||sh.getLastRow()<2) return {ok:true,rows:[]};
   const values=sh.getDataRange().getValues(), headers=values[0].map(String);
