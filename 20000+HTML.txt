@@ -10412,8 +10412,8 @@ window.saveResult=async function(k){
     if(typeof call!=='function'||!token){document.getElementById('moduleListBody2026').innerHTML='<p>লগইন সেশন পাওয়া যায়নি।</p>';return;}
     call('getModuleList',token,backend).then(function(r){
       currentRows=Array.isArray(r&&r.rows)?r.rows:(Array.isArray(r&&r.data)?r.data:[]);
-      if(key==='femaleMadrasas')currentRows=currentRows.filter(function(x){return /female|মহিলা|নারী/i.test(String(x.Gender||x.gender||x.Type||x.type||x.Category||x.category||''));});
-      if(key==='maleMadrasas')currentRows=currentRows.filter(function(x){return /male|পুরুষ/i.test(String(x.Gender||x.gender||x.Type||x.type||x.Category||x.category||''));});
+      if(key==='femaleMadrasas')currentRows=currentRows.filter(function(x){return /female|মহিলা|নারী/i.test(String(x.GenderType||x.genderType||x.Gender||x.gender||x.Type||x.type||x.Category||x.category||''));});
+      if(key==='maleMadrasas')currentRows=currentRows.filter(function(x){return /male|পুরুষ/i.test(String(x.GenderType||x.genderType||x.Gender||x.gender||x.Type||x.type||x.Category||x.category||''));});
       if(key==='mobileNumbers')currentRows=currentRows.filter(function(x){return x.Mobile||x.mobile||x.Phone||x.phone;});
       renderRows(currentRows,backend);
     }).catch(function(e){document.getElementById('moduleListBody2026').innerHTML='<p>সার্ভার ত্রুটি: '+esc(e&&e.message||e)+'</p>';});
