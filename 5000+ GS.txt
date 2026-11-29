@@ -372,6 +372,74 @@ function createTenantDatabase2026_(accountType, account) {
   }
 }
 
+/* ===== VERIFIED TENANT DATABASE RESOLUTION — 2026-11-29 =====
+ * Master registry is always read from the bound master workbook.
+ * A tenant workbook is selected only from the authenticated account row;
+ * browser-supplied spreadsheet IDs are never accepted.
+ */
+function masterSpreadsheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('MASTER_DATABASE_UNAVAILABLE');
+  return ss;
+}
+function isRootSession_(session, account) {
+  const role = String(account && account.Role || '').toUpperCase().replace(/\\s+/g,'_');
+  return String(session && session.accountType || 'admin') !== 'madrasa' &&
+    (role === 'SUPER_ADMIN' || role === 'SUPERADMIN' ||
+     String(session && session.username || '').toLowerCase() === 'superadmin');
+}
+function tenantSpreadsheetForToken_(token) {
+  const session = auth_(token);
+  const type = String(session.accountType || 'admin');
+  const username = String(session.username || '').trim();
+  const registrySheet = type === 'madrasa' ? SHEETS.MADRASAS : SHEETS.ADMINS;
+  const account = findBy_(registrySheet, 'Username', username);
+  if (!account) throw new Error('TENANT_ACCOUNT_NOT_FOUND');
+  if (isRootSession_(session, account)) return masterSpreadsheet_();
+  const databaseId = String(account.TenantSpreadsheetId || '').trim();
+  const databaseStatus = String(account.TenantDatabaseStatus || '').trim().toUpperCase();
+  if (!databaseId || databaseStatus !== 'ACTIVE') {
+    throw new Error('TENANT_DATABASE_NOT_READY');
+  }
+  // The ID comes only from the authenticated account's master-registry row.
+  return SpreadsheetApp.openById(databaseId);
+}
+function accountSpreadsheetForToken_(token) {
+  const session = auth_(token);
+  const type = String(session.accountType || 'admin');
+  const username = String(session.username || '').trim();
+  const registrySheet = type === 'madrasa' ? SHEETS.MADRASAS : SHEETS.ADMINS;
+  const account = findBy_(registrySheet, 'Username', username);
+  if (!account) throw new Error('TENANT_ACCOUNT_NOT_FOUND');
+  return isRootSession_(session, account) ? masterSpreadsheet_() : tenantSpreadsheetForToken_(token);
+}
+function findByInSpreadsheet_(ss, sheet, key, value) {
+  if (!ss) throw new Error('DATABASE_CONTEXT_REQUIRED');
+  const sh = ss.getSheetByName(sheet);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const values = sh.getDataRange().getValues(), headers = values[0], index = headers.indexOf(key);
+  if (index < 0) return null;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][index]).trim() === String(value).trim()) return objectFrom_(headers, values[i]);
+  }
+  return null;
+}
+function appendToSpreadsheet_(ss, sheet, row) {
+  if (!ss) throw new Error('DATABASE_CONTEXT_REQUIRED');
+  const sh = ss.getSheetByName(sheet);
+  if (!sh) throw new Error('SHEET_NOT_FOUND: ' + sheet);
+  sh.appendRow(row);
+  return sh.getLastRow();
+}
+function listRowsFromSpreadsheet_(ss, sheet, limit) {
+  if (!ss) throw new Error('DATABASE_CONTEXT_REQUIRED');
+  const sh = ss.getSheetByName(sheet);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const values = sh.getDataRange().getValues(), headers = values[0].map(String);
+  return values.slice(1).map(row => objectFrom_(headers, row)).slice(0, limit || 1000);
+}
+/* ===== END VERIFIED TENANT DATABASE RESOLUTION ===== */
+
 function setupSystem() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   Object.keys(SHEETS).forEach(k => ensureSheet_(ss, SHEETS[k], HEADERS[SHEETS[k]] || ['Value']));
