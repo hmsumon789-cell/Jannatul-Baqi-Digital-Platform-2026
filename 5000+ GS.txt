@@ -2065,7 +2065,13 @@ function approveStudentAdmissionUnlocked_(token,admissionOrStudentId) {
   } else if(!studentId) {
     return {ok:false,message:'Tenant Database-এ ভর্তি আবেদনের StudentID নেই। নিরাপত্তার জন্য Super Admin অনুমোদনের সময় নতুন ID তৈরি করা হয়নি।'};
   }
-  const student=findByInSpreadsheet_(ss,SHEETS.STUDENTS,'StudentID',studentId);
+  let student=findByInSpreadsheet_(ss,SHEETS.STUDENTS,'StudentID',studentId);
+  if(!student && target && target.source==='MASTER' && admissionData) {
+    const synced=syncAdmissionToStudent_(token,admissionData,ss);
+    if(!synced||synced.ok!==true)return {ok:false,message:(synced&&synced.message)||'মাস্টার ভর্তি আবেদন থেকে Student সমন্বয় করা যায়নি।',details:synced||null};
+    studentId=String(synced.studentId||studentId).trim();
+    student=findByInSpreadsheet_(ss,SHEETS.STUDENTS,'StudentID',studentId);
+  }
   if(!student)return {ok:false,message:'একই প্রতিষ্ঠানের STUDENTS শিটে StudentID পাওয়া যায়নি: '+studentId};
   const result=approveStudent(token,studentId,'ACTIVE',ss);
   if(result&&result.ok&&admissionRow>0){
