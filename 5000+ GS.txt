@@ -465,6 +465,38 @@ function inspectTenantDatabase2026_(token, accountType, username) {
   const ready=missingSheets.length===0&&headerIssues.length===0;
   return {ok:true,ready:ready,status:status,username:user,spreadsheetId:databaseId,spreadsheetName:tenant.getName(),sheetCount:Object.keys(SHEETS).length,missingSheets:missingSheets,headerIssues:headerIssues,message:ready?'Tenant database-এর সব নির্ধারিত sheet ও header পাওয়া গেছে।':'Tenant database-এ sheet/header ঘাটতি আছে; ACTIVE করার আগে সংশোধন প্রয়োজন।'};
 }
+
+function repairTenantDatabaseStructure2026_(token, accountType, username) {
+  if (!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin tenant database-এর কাঠামো মেরামত করতে পারবেন।'};
+  const type=String(accountType||'').trim().toLowerCase();
+  const user=String(username||'').trim();
+  if (!user || (type!=='admin' && type!=='madrasa')) return {ok:false,message:'সঠিক account type ও username দিন।'};
+  const registryName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
+  const account=findBy_(registryName,'Username',user);
+  if(!account)return {ok:false,message:'Master registry-তে account পাওয়া যায়নি।'};
+  const databaseId=String(account.TenantSpreadsheetId||'').trim();
+  if(!databaseId)return {ok:false,message:'এই account-এর Tenant Spreadsheet ID নেই; কোনো পরিবর্তন করা হয়নি।'};
+  let tenant;
+  try { tenant=SpreadsheetApp.openById(databaseId); }
+  catch(e) { return {ok:false,message:'Tenant database খোলা যায়নি: '+String(e&&e.message||e)}; }
+  const repairedSheets=[], repairedHeaders=[];
+  try {
+    Object.keys(SHEETS).forEach(function(k){
+      const name=SHEETS[k], expected=HEADERS[name]||['Value'];
+      const existed=!!tenant.getSheetByName(name);
+      const sh=ensureSheet_(tenant,name,expected);
+      if(!existed)repairedSheets.push(name);
+      const actual=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(v){return String(v||'').trim();});
+      const added=expected.filter(function(h){return actual.indexOf(h)<0;});
+      if(added.length)repairedHeaders.push({sheet:name,headers:added});
+    });
+    const verification=inspectTenantDatabase2026_(token,type,user);
+    return {ok:true,ready:!!verification.ready,status:String(account.TenantDatabaseStatus||'').toUpperCase(),username:user,repairedSheets:repairedSheets,repairedHeaders:repairedHeaders,verification:verification,message:verification.ready?'Tenant database কাঠামো মেরামত ও পুনরায় যাচাই সম্পন্ন। Account status পরিবর্তন করা হয়নি।':'কিছু ঘাটতি রয়ে গেছে; verification ফলাফল দেখুন। Account status পরিবর্তন করা হয়নি।'};
+  } catch(e) {
+    return {ok:false,message:'কাঠামো মেরামতের সময় ত্রুটি: '+String(e&&e.message||e),repairedSheets:repairedSheets,repairedHeaders:repairedHeaders};
+  }
+}
+
 /* ===== END VERIFIED TENANT DATABASE RESOLUTION ===== */
 
 function setupSystem() {
