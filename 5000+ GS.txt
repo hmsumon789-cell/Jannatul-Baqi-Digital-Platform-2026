@@ -1060,22 +1060,38 @@ function submitOwnAccountForApproval(token,note){
 function getAccountReviewQueue(token){
   try{
     const session=auth_(token);
-    if(session.accountType==='madrasa')return {ok:false,message:'প্রাথমিক যাচাইয়ের জন্য Admin অ্যাকাউন্ট প্রয়োজন।'};
-    const actor=findBy_(SHEETS.ADMINS,'Username',session.username)||{};
-    const role=String(actor.Role||'').toUpperCase().replace(/\s+/g,'_');
+    if(!session||String(session.accountType||'').toLowerCase()!=='admin')return {ok:false,message:'প্রাথমিক যাচাইয়ের জন্য Admin অ্যাকাউন্ট প্রয়োজন।'};
+    const ss=masterSpreadsheet_(),adminSheet=ss.getSheetByName(SHEETS.ADMINS);
+    if(!adminSheet||adminSheet.getLastRow()<2)return {ok:false,message:'Admin Registry পাওয়া যায়নি।'};
+    const av=adminSheet.getDataRange().getValues(),ah=av[0].map(function(x){return String(x||'').trim();});
+    const au=ah.indexOf('Username'),ar=ah.indexOf('Role'),as=ah.indexOf('Status'),aid=ah.indexOf('AdminID');
+    if([au,ar,as,aid].some(function(c){return c<0;}))return {ok:false,message:'Admin Registry-এর প্রয়োজনীয় কলাম পাওয়া যায়নি।'};
+    const username=String(session.username||'').trim();
+    let actor=null,actorCount=0;
+    for(let i=1;i<av.length;i++)if(String(av[i][au]||'').trim()===username){actor=av[i];actorCount++;}
+    if(actorCount!==1||!actor)return {ok:false,message:'Admin পরিচয় অনন্য নয় বা পাওয়া যায়নি।'};
+    const role=String(actor[ar]||'').toUpperCase().replace(/\s+/g,'_');
     if(role==='SUPER_ADMIN'||role==='SUPERADMIN')return {ok:false,message:'প্রাথমিক যাচাই অন্য Admin করবেন; চূড়ান্ত অনুমোদন Super Admin দেবেন।'};
-    if(String(actor.Status||'PENDING').toUpperCase()!=='ACTIVE')return {ok:false,message:'আপনার Admin অ্যাকাউন্ট এখনো সক্রিয় নয়।'};
+    if(String(actor[as]||'PENDING').toUpperCase()!=='ACTIVE')return {ok:false,message:'আপনার Admin অ্যাকাউন্ট এখনো সক্রিয় নয়।'};
     ensureAccountReviewColumns_();
-    const admins=listRows_(SHEETS.ADMINS,token,1000).filter(function(x){
-      return ['PENDING','REVIEW_PENDING'].includes(String(x.Status||'PENDING').toUpperCase()) &&
-        String(x.ReviewStatus||'').toUpperCase()!=='SUBMITTED_TO_SUPER_ADMIN' &&
-        String(x.AdminID||'')!==String(actor.AdminID||'');
-    }).map(function(x){return Object.assign({_type:'admin'},x)});
-    const madrasas=listRows_(SHEETS.MADRASAS,token,1000).filter(function(x){
-      return ['PENDING','REVIEW_PENDING'].includes(String(x.Status||'PENDING').toUpperCase()) &&
-        String(x.ReviewStatus||'').toUpperCase()!=='SUBMITTED_TO_SUPER_ADMIN';
-    }).map(function(x){return Object.assign({_type:'madrasa'},x)});
-    return {ok:true,rows:admins.concat(madrasas)};
+    const rows=[];
+    [{name:SHEETS.ADMINS,type:'admin',id:'AdminID'},{name:SHEETS.MADRASAS,type:'madrasa',id:'MadrasaID'}].forEach(function(source){
+      const sh=ss.getSheetByName(source.name);
+      if(!sh||sh.getLastRow()<2)return;
+      const values=sh.getDataRange().getValues(),heads=values[0].map(function(x){return String(x||'').trim();});
+      const idCol=heads.indexOf(source.id),statusCol=heads.indexOf('Status'),reviewCol=heads.indexOf('ReviewStatus'),userCol=heads.indexOf('Username');
+      if([idCol,statusCol,reviewCol].some(function(c){return c<0;}))return;
+      const counts={};
+      for(let i=1;i<values.length;i++){const id=String(values[i][idCol]||'').trim();if(id)counts[id]=(counts[id]||0)+1;}
+      for(let i=1;i<values.length;i++){
+        const row=values[i],id=String(row[idCol]||'').trim(),status=String(row[statusCol]||'PENDING').toUpperCase(),review=String(row[reviewCol]||'').toUpperCase();
+        if(!id||counts[id]!==1||!['PENDING','REVIEW_PENDING'].includes(status)||review==='SUBMITTED_TO_SUPER_ADMIN')continue;
+        if(source.type==='admin'&&userCol>=0&&String(row[userCol]||'').trim()===username)continue;
+        const item={_type:source.type};heads.forEach(function(k,j){item[k]=row[j] instanceof Date?Utilities.formatDate(row[j],APP.timezone,'yyyy-MM-dd HH:mm:ss'):row[j];});
+        rows.push(item);
+      }
+    });
+    return {ok:true,rows:rows};
   }catch(e){return {ok:false,message:'প্রাথমিক যাচাইয়ের তালিকা পাওয়া যায়নি: '+String(e&&e.message||e)};}
 }
 function submitAccountReview(token,type,id,note){
