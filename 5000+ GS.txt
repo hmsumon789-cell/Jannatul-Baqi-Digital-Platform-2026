@@ -4105,7 +4105,8 @@ function getAdmissionPaymentStatus2026(token,requestId) {
   requireFeature_(token,'admission');
   requestId=String(requestId||'').trim();
   if(!requestId)return {ok:false,message:'পেমেন্ট অনুরোধ ID পাওয়া যায়নি।'};
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);
+  const master=masterSpreadsheet_();
+  const sh=master.getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);
   if(!sh)return {ok:false,message:'পেমেন্ট অনুরোধের তালিকা পাওয়া যায়নি।'};
   const values=sh.getDataRange().getValues(),headers=values[0].map(String),idCol=headers.indexOf('RequestID');
   let req=null;
@@ -4115,7 +4116,14 @@ function getAdmissionPaymentStatus2026(token,requestId) {
   if(status==='REJECTED')return {ok:true,status:status,message:'পেমেন্ট অনুরোধ প্রত্যাখ্যাত হয়েছে: '+String(req.FailureReason||'অনুগ্রহ করে প্রশাসনের সঙ্গে যোগাযোগ করুন।')};
   if(status!=='APPROVED')return {ok:true,status:'PENDING',requestId:requestId,message:'পেমেন্ট অনুরোধ গৃহীত হয়েছে, Super Admin যাচাই/অনুমোদন এখনও বাকি।'};
   const receiptId=String(req.ReceiptID||'').trim();
-  const receiptSheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.RECEIPTS);
+  let receiptSpreadsheet=master;
+  try{
+    const owner=findOnlinePaymentOwner2026_(String(req.StudentID||'').trim());
+    if(owner)receiptSpreadsheet=owner.spreadsheet;
+  }catch(e){
+    return {ok:true,status:'APPROVED',requestId:requestId,receiptId:receiptId,message:'পেমেন্ট অনুমোদিত, তবে শিক্ষার্থীর নিজস্ব Database যাচাই করা যায়নি।'};
+  }
+  const receiptSheet=receiptSpreadsheet.getSheetByName(SHEETS.RECEIPTS);
   if(receiptId&&receiptSheet){
     const rv=receiptSheet.getDataRange().getValues(),rh=rv[0].map(String),rid=rh.indexOf('ReceiptID'),dataCol=rh.indexOf('Data');
     for(let i=1;i<rv.length;i++)if(rid>=0&&String(rv[i][rid]||'').trim()===receiptId){
