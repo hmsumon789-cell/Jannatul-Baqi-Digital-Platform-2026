@@ -2400,7 +2400,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
       const sameNid=nid&&eh.indexOf('NID')>=0&&String(ev[i][eh.indexOf('NID')]).trim()===nid;
       if(sameId||sameBirth||sameNid) return {ok:false,duplicate:true,message:'এই Student-এর তথ্য আগে থেকেই Master Student তালিকায় আছে। Duplicate Student তৈরি করা যাবে না।'};
     }
-    const admissionSheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.ADMISSIONS);
+    const admissionSheet=ss.getSheetByName(SHEETS.ADMISSIONS);
     if(admissionSheet&&admissionSheet.getLastRow()>1){
       const av=admissionSheet.getDataRange().getValues(), ah=av[0].map(String), ac=ah.indexOf('StudentID'), af=ah.indexOf('FormData');
       for(let i=1;i<av.length;i++){
