@@ -1051,29 +1051,33 @@ function getAccountReviewQueue(token){
   }catch(e){return {ok:false,message:'প্রাথমিক যাচাইয়ের তালিকা পাওয়া যায়নি: '+String(e&&e.message||e)};}
 }
 function submitAccountReview(token,type,id,note){
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Account Review কাজ চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
   try{
     const session=auth_(token);
     if(session.accountType==='madrasa')return {ok:false,message:'প্রাথমিক যাচাইয়ের জন্য Admin অ্যাকাউন্ট প্রয়োজন।'};
-    const actor=findBy_(SHEETS.ADMINS,'Username',session.username)||{};
-    const role=String(actor.Role||'').toUpperCase().replace(/\s+/g,'_');
+    const actor=findBy_(SHEETS.ADMINS,'Username',session.username)||{},role=String(actor.Role||'').toUpperCase().replace(/\\s+/g,'_');
     if(role==='SUPER_ADMIN'||role==='SUPERADMIN')return {ok:false,message:'চূড়ান্ত অনুমোদন Super Admin দেবেন; প্রাথমিক যাচাই অন্য Admin করবেন।'};
     if(String(actor.Status||'PENDING').toUpperCase()!=='ACTIVE')return {ok:false,message:'আপনার Admin অ্যাকাউন্ট সক্রিয় নয়।'};
     type=String(type||'').toLowerCase();id=String(id||'').trim();
     if(type!=='admin'&&type!=='madrasa')return {ok:false,message:'Account type সঠিক নয়।'};
     if(!id)return {ok:false,message:'Account ID প্রয়োজন।'};
     ensureAccountReviewColumns_();
-    const sheetName=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS;
-    const idField=type==='admin'?'AdminID':'MadrasaID';
-    const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
-    const values=sh.getDataRange().getValues(),heads=values[0].map(function(x){return String(x||'').trim()});
-    const idCol=heads.indexOf(idField),statusCol=heads.indexOf('Status'),reviewCol=heads.indexOf('ReviewStatus');
-    let rowNo=-1,row=null;
-    for(let i=1;i<values.length;i++){if(idCol>=0&&String(values[i][idCol]||'').trim()===id){rowNo=i+1;row=values[i];break;}}
-    if(rowNo<2)return {ok:false,message:'এই Account পাওয়া যায়নি।'};
-    if(String(row[statusCol]||'PENDING').toUpperCase()==='ACTIVE')return {ok:false,message:'এই Account ইতিমধ্যে চূড়ান্তভাবে সক্রিয়।'};
+    const sheetName=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS,idField=type==='admin'?'AdminID':'MadrasaID',sh=masterSpreadsheet_().getSheetByName(sheetName);
+    if(!sh)return {ok:false,message:'Account sheet পাওয়া যায়নি।'};
+    const values=sh.getDataRange().getValues();
+    if(!values.length)return {ok:false,message:'Account sheet খালি।'};
+    const heads=values[0].map(function(x){return String(x||'').trim();}),idCol=heads.indexOf(idField),statusCol=heads.indexOf('Status'),reviewCol=heads.indexOf('ReviewStatus');
+    if(idCol<0||statusCol<0||reviewCol<0)return {ok:false,message:'Account ID/Status/ReviewStatus কলাম পাওয়া যায়নি।'};
+    const matches=[];
+    for(let i=1;i<values.length;i++)if(String(values[i][idCol]||'').trim()===id)matches.push(i);
+    if(matches.length!==1)return {ok:false,message:matches.length?'একই Account ID একাধিকবার পাওয়া গেছে; যাচাই জমা বন্ধ করা হয়েছে।':'এই Account পাওয়া যায়নি।'};
+    const index=matches[0],row=values[index],rowNo=index+1;
+    if(type==='admin'&&String(row[heads.indexOf('Username')]||'').trim().toLowerCase()===String(session.username||'').trim().toLowerCase())return {ok:false,message:'নিজের Admin Account নিজে যাচাই করতে পারবেন না।'};
+    if(!['PENDING','REVIEW_PENDING'].includes(String(row[statusCol]||'PENDING').toUpperCase()))return {ok:false,message:'এই Account প্রাথমিক যাচাইয়ের উপযুক্ত Pending অবস্থায় নেই।'};
     if(String(row[reviewCol]||'').toUpperCase()==='SUBMITTED_TO_SUPER_ADMIN')return {ok:false,message:'এই Account ইতিমধ্যে Super Admin-এর কাছে পাঠানো হয়েছে।'};
     const by=heads.indexOf('ReviewedBy'),at=heads.indexOf('ReviewedAt'),nc=heads.indexOf('ReviewNote');
-    if(reviewCol>=0)sh.getRange(rowNo,reviewCol+1).setValue('SUBMITTED_TO_SUPER_ADMIN');
+    sh.getRange(rowNo,reviewCol+1).setValue('SUBMITTED_TO_SUPER_ADMIN');
     if(by>=0)sh.getRange(rowNo,by+1).setValue(String(session.username||''));
     if(at>=0)sh.getRange(rowNo,at+1).setValue(now_());
     if(nc>=0)sh.getRange(rowNo,nc+1).setValue(String(note||'').trim().slice(0,1000));
@@ -1081,6 +1085,7 @@ function submitAccountReview(token,type,id,note){
     log_(session.username,'submit-account-review',type,id+' → SUPER_ADMIN');
     return {ok:true,id:id,status:'PENDING',reviewStatus:'SUBMITTED_TO_SUPER_ADMIN',message:'প্রাথমিক যাচাই সম্পন্ন। চূড়ান্ত অনুমোদনের জন্য Super Admin-এর কাছে পাঠানো হয়েছে। অ্যাকাউন্ট এখনো সক্রিয় হয়নি।'};
   }catch(e){return {ok:false,message:'প্রাথমিক যাচাইয়ে ত্রুটি: '+String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
 /* ===== END TWO-STAGE ACCOUNT REVIEW ===== */
 
