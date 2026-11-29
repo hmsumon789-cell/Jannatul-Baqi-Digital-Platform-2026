@@ -5446,7 +5446,7 @@ function listSavedPdfArchive2026(token, query) {
 
 /* ===== UNIFIED ALL DOCUMENTS SERVER STORAGE — 2026-10-23 ===== */
 function archiveExistingDocumentBuilderHistory2026_(token){
-  const ss=SpreadsheetApp.getActiveSpreadsheet(),history=ss.getSheetByName('DOCUMENT_BUILDER_HISTORY');
+  const ss=mediaSpreadsheetForToken2026_(token),history=ss.getSheetByName('DOCUMENT_BUILDER_HISTORY');
   if(!history||history.getLastRow()<2)return;
   const pdf=ensureSheet_(ss,'SAVED_PDFS',['Serial','ArchiveID','DocType','RefID','StudentID','Name','Class','PdfFileId','PdfUrl','Data','CreatedAt','UpdatedAt','Status']);
   const pv=pdf.getDataRange().getValues(),ph=pv[0].map(String),seen={};
@@ -5489,7 +5489,7 @@ function archiveExistingDocumentBuilderHistory2026_(token){
 function listAllDocuments2026(token,query){
   auth_(token);setupSystem();
   try{archiveExistingDocumentBuilderHistory2026_(token);}catch(archiveHistoryError){}
-  const ss=SpreadsheetApp.getActiveSpreadsheet(),q=String(query||'').trim().toLowerCase(),out=[],seen={};
+  const ss=mediaSpreadsheetForToken2026_(token),q=String(query||'').trim().toLowerCase(),out=[],seen={};
   const push=function(o){
     o=o||{};const url=String(o.PdfUrl||o.DriveUrl||o.Url||'').trim();if(!url)return;
     const key=String(o.PdfFileId||o.DriveFileId||url);if(seen[key])return;seen[key]=true;
