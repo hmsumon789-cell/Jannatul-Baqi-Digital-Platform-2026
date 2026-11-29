@@ -611,20 +611,30 @@ function login(username,password) {
   }
 }
 function verifyLoginOtp(token,username,code) {
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'লগইন যাচাই ব্যস্ত আছে। আবার চেষ্টা করুন।'};
   try {
-    const raw = CacheService.getScriptCache().get('OTP:'+token);
-    if (!raw) return {ok:false,message:'OTP-এর সময় শেষ হয়েছে। আবার লগইন করুন।'};
-    const d = JSON.parse(raw);
-    if (d.username !== username || Date.now() > d.expires) return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
-    if (hash_(String(code).replace(/\D/g,'')) !== d.otpHash) return {ok:false,message:'OTP সঠিক নয়।'};
-    const session = Utilities.getUuid();
-    CacheService.getScriptCache().put('SESSION:'+session, JSON.stringify({username,accountType:'admin',at:Date.now(),sessionVersion:getUserSessionVersion_('admin',username)}), 21600);
-    registerActiveSession_(session,username,'admin');
-    CacheService.getScriptCache().remove('OTP:'+token);
-    log_(username,'login','SESSION','Login successful');
-    return {ok:true,token:session,user:getAdminSafe_(username)};
+    const cache=CacheService.getScriptCache(),otpKey='OTP:'+String(token||''),raw=cache.get(otpKey);
+    if(!raw)return {ok:false,message:'OTP-এর সময় শেষ হয়েছে। আবার লগইন করুন।'};
+    const d=JSON.parse(raw),user=String(username||'').trim();
+    if(String(d.username||'').trim().toLowerCase()!==user.toLowerCase()||Date.now()>Number(d.expires||0))return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
+    if(hash_(String(code).replace(/\\D/g,''))!==d.otpHash)return {ok:false,message:'OTP সঠিক নয়।'};
+    const sh=masterSpreadsheet_().getSheetByName(SHEETS.ADMINS);
+    if(!sh||sh.getLastRow()<2)return {ok:false,message:'Admin Account যাচাই করা যাচ্ছে না।'};
+    const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),ui=headers.indexOf('Username'),si=headers.indexOf('Status');
+    if(ui<0||si<0)return {ok:false,message:'Admin Registry অসম্পূর্ণ।'};
+    const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===user.toLowerCase();});
+    if(matches.length!==1||String(matches[0][si]||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'অ্যাকাউন্টটি আর সক্রিয় নেই অথবা একাধিক Account পাওয়া গেছে।'};
+    const session=Utilities.getUuid();
+    cache.put('SESSION:'+session,JSON.stringify({username:user,accountType:'admin',at:Date.now(),sessionVersion:getUserSessionVersion_('admin',user)}),21600);
+    registerActiveSession_(session,user,'admin');
+    cache.remove(otpKey);
+    log_(user,'login','SESSION','Login successful');
+    return {ok:true,token:session,user:getAdminSafe_(user)};
   } catch(e) {
     return {ok:false,message:e.message};
+  } finally {
+    lock.releaseLock();
   }
 }
 
