@@ -819,13 +819,22 @@ function getModuleList(token,key){
 }
 
 function isSuperAdmin_(token){
-  const s=auth_(token);
-  if(String(s.accountType||'admin')==='madrasa')return false;
-  const a=findBy_(SHEETS.ADMINS,'Username',s.username)||{};
-  const role=String(a.Role||'').toUpperCase().replace(/\s+/g,'_');
-  return role==='SUPER_ADMIN'||role==='SUPERADMIN'||String(s.username||'').toLowerCase()==='superadmin';
+  const session=auth_(token);
+  if(String(session.accountType||'admin').trim().toLowerCase()==='madrasa')return false;
+  const username=String(session.username||'').trim().toLowerCase();
+  if(!username)return false;
+  const master=masterSpreadsheet_(),sh=master.getSheetByName(SHEETS.ADMINS);
+  if(!sh)return false;
+  const rows=sh.getDataRange().getValues();
+  if(!rows.length)return false;
+  const headers=rows[0].map(function(x){return String(x||'').trim();});
+  const userCol=headers.indexOf('Username'),roleCol=headers.indexOf('Role');
+  if(userCol<0||roleCol<0)return false;
+  const matches=rows.slice(1).filter(function(row){return String(row[userCol]||'').trim().toLowerCase()===username;});
+  if(matches.length!==1)return false;
+  const role=String(matches[0][roleCol]||'').trim().toUpperCase().replace(/\s+/g,'_');
+  return role==='SUPER_ADMIN'||role==='SUPERADMIN';
 }
-/* ===== TEACHER / STAFF APPLICATION APPROVAL — 2026-11-22 ===== */
 function ensureTeacherApprovalColumns_(spreadsheet){
   const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   const sh=ss.getSheetByName(SHEETS.TEACHERS)||ensureSheet_(ss,SHEETS.TEACHERS,HEADERS.TEACHERS);
