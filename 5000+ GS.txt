@@ -4156,7 +4156,11 @@ function approveOnlinePayment(token,requestId){
       }
     }
   }
-  if(existingPayment){paymentId=String(existingPayment.PaymentID||'').trim();if(!paymentId)return {ok:false,message:'আগের পেমেন্ট রেকর্ড পাওয়া গেছে, কিন্তু PaymentID নেই; স্বয়ংক্রিয় অনুমোদন বন্ধ রাখা হয়েছে।'};}
+  if(existingPayment){
+    if(String(existingPayment.TenantAccount||'').trim()&&String(existingPayment.TenantAccount).trim()!==String(owner.tenantKey||'').trim())return {ok:false,message:'আগের Payment রেকর্ডের TenantAccount মেলেনি; নিরাপত্তার জন্য অনুমোদন বন্ধ রাখা হয়েছে।'};
+    paymentId=String(existingPayment.PaymentID||'').trim();
+    if(!paymentId)return {ok:false,message:'আগের পেমেন্ট রেকর্ড পাওয়া গেছে, কিন্তু PaymentID নেই; স্বয়ংক্রিয় অনুমোদন বন্ধ রাখা হয়েছে।'};
+  }
   else{
     if(String(row.Reference||'').trim()){
       const referenceCheck=findOnlinePaymentReference2026_(row.Reference,master,requestId);
@@ -4168,12 +4172,17 @@ function approveOnlinePayment(token,requestId){
     paySheet.appendRow(paymentHeaders.map(function(key){return paymentRecord[key]!==undefined?paymentRecord[key]:'';}));
   }
   const paymentRecord=Object.assign({},existingPayment||{},{PaymentID:paymentId,StudentID:String(row.StudentID||''),Name:row.Name||student.NameBN||student.NameEN||'',Month:row.Month||'',Category:row.Category||'',Amount:amount,Method:row.Method||'',Reference:row.Reference||'',TenantAccount:owner.tenantKey});
-  let receiptId='RCT-OP-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();let receiptData={ReceiptID:receiptId,TransactionID:paymentId,PaymentID:paymentId,Type:'ONLINE_PAYMENT',StudentID:row.StudentID,Name:paymentRecord.Name,Class:row.Class||student.Class||'',Month:row.Month||'',Category:row.Category||'',Amount:amount,Method:row.Method||'',Reference:row.Reference||'',Mobile:row.PayerMobile||student.Mobile||student.WhatsApp||'',PayerMobile:row.PayerMobile||'',Note:String(row.Note||'').trim(),Date:paymentDate,Institution:APP.nameBn||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা',Address:APP.address||'',Hotline:APP.hotline1||'01823316630',CreatedAt:paymentDate};
+  let receiptId='RCT-OP-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();let receiptData={ReceiptID:receiptId,TransactionID:paymentId,PaymentID:paymentId,Type:'ONLINE_PAYMENT',StudentID:row.StudentID,TenantAccount:owner.tenantKey,Name:paymentRecord.Name,Class:row.Class||student.Class||'',Month:row.Month||'',Category:row.Category||'',Amount:amount,Method:row.Method||'',Reference:row.Reference||'',Mobile:row.PayerMobile||student.Mobile||student.WhatsApp||'',PayerMobile:row.PayerMobile||'',Note:String(row.Note||'').trim(),Date:paymentDate,Institution:APP.nameBn||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা',Address:APP.address||'',Hotline:APP.hotline1||'01823316630',CreatedAt:paymentDate};
   const receiptSheet=ensureSheet_(ss,SHEETS.RECEIPTS,HEADERS[SHEETS.RECEIPTS]);ensureTenantSheetColumn_(receiptSheet);
   const receiptHeaders=receiptSheet.getRange(1,1,1,receiptSheet.getLastColumn()).getValues()[0].map(String);
   let existingReceipt=null;
-  if(receiptSheet.getLastRow()>1){const receiptValues=receiptSheet.getDataRange().getValues(),refCol=receiptHeaders.indexOf('RefID'),typeCol=receiptHeaders.indexOf('Type'),receiptIdCol=receiptHeaders.indexOf('ReceiptID');for(let ri=1;ri<receiptValues.length;ri++){const rv=receiptValues[ri];if(refCol>=0&&String(rv[refCol]||'').trim()===paymentId&&typeCol>=0&&String(rv[typeCol]||'').trim()==='ONLINE_PAYMENT'){existingReceipt={id:receiptIdCol>=0?String(rv[receiptIdCol]||'').trim():'',data:receiptHeaders.indexOf('Data')>=0?String(rv[receiptHeaders.indexOf('Data')]||''):''};break;}}}
-  if(existingReceipt){if(!existingReceipt.id)return {ok:false,message:'আগের রসিদ রেকর্ড পাওয়া গেছে, কিন্তু ReceiptID নেই; অনুমোদন সম্পন্ন করা যায়নি।'};receiptId=existingReceipt.id;try{receiptData=JSON.parse(existingReceipt.data||'{}');}catch(receiptParseError){}}
+  if(receiptSheet.getLastRow()>1){const receiptValues=receiptSheet.getDataRange().getValues(),refCol=receiptHeaders.indexOf('RefID'),typeCol=receiptHeaders.indexOf('Type'),receiptIdCol=receiptHeaders.indexOf('ReceiptID'),receiptDataCol=receiptHeaders.indexOf('Data'),tenantCol=receiptHeaders.indexOf('TenantAccount');for(let ri=1;ri<receiptValues.length;ri++){const rv=receiptValues[ri];if(refCol>=0&&String(rv[refCol]||'').trim()===paymentId&&typeCol>=0&&String(rv[typeCol]||'').trim()==='ONLINE_PAYMENT'){
+    let savedReceipt={};try{savedReceipt=JSON.parse(String(receiptDataCol>=0?rv[receiptDataCol]:'{}')||'{}');}catch(receiptParseError){}
+    const savedTenant=String((tenantCol>=0?rv[tenantCol]:'')||savedReceipt.TenantAccount||'').trim();
+    if(String(savedReceipt.StudentID||'').trim()!==String(row.StudentID||'').trim()||(savedTenant&&savedTenant!==String(owner.tenantKey||'').trim()))return {ok:false,message:'আগের রসিদের StudentID/TenantAccount মেলেনি; নিরাপত্তার জন্য অনুমোদন বন্ধ রাখা হয়েছে।'};
+    existingReceipt={id:receiptIdCol>=0?String(rv[receiptIdCol]||'').trim():'',data:receiptDataCol>=0?String(rv[receiptDataCol]||''):''};break;
+  }}}
+  if(existingReceipt){if(!existingReceipt.id)return {ok:false,message:'আগের রসিদ রেকর্ড পাওয়া গেছে, কিন্তু ReceiptID নেই; অনুমোদন সম্পন্ন করা যায়নি।'};receiptId=existingReceipt.id;try{receiptData=JSON.parse(existingReceipt.data||'{}');}catch(receiptParseError){}receiptData.TenantAccount=owner.tenantKey;}
   else{const receiptRecord={Serial:nextSerial_(receiptSheet),ReceiptID:receiptId,RefID:paymentId,Type:'ONLINE_PAYMENT',Amount:amount,Date:paymentDate,Data:JSON.stringify(receiptData),TenantAccount:owner.tenantKey};receiptSheet.appendRow(receiptHeaders.map(function(key){return receiptRecord[key]!==undefined?receiptRecord[key]:'';}));}
   const user=sessionUser_(token)||'',now=now_();
   sh.getRange(rowNo,h.indexOf('Status')+1).setValue('APPROVED');
