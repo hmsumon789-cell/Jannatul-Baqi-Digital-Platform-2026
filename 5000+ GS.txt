@@ -438,6 +438,33 @@ function listRowsFromSpreadsheet_(ss, sheet, limit) {
   const values = sh.getDataRange().getValues(), headers = values[0].map(String);
   return values.slice(1).map(row => objectFrom_(headers, row)).slice(0, limit || 1000);
 }
+
+function inspectTenantDatabase2026_(token, accountType, username) {
+  if (!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin tenant database যাচাই করতে পারবেন।'};
+  const type=String(accountType||'').trim().toLowerCase();
+  const user=String(username||'').trim();
+  if (!user || (type!=='admin' && type!=='madrasa')) return {ok:false,message:'সঠিক account type ও username দিন।'};
+  const registryName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
+  const account=findBy_(registryName,'Username',user);
+  if(!account)return {ok:false,message:'Master registry-তে account পাওয়া যায়নি।'};
+  const databaseId=String(account.TenantSpreadsheetId||'').trim();
+  const status=String(account.TenantDatabaseStatus||'NOT_CREATED').trim().toUpperCase();
+  if(!databaseId)return {ok:true,ready:false,status:status,username:user,missingDatabase:true,missingSheets:Object.keys(SHEETS).map(function(k){return SHEETS[k];}),message:'এই account-এর জন্য tenant database ID সংরক্ষিত নেই।'};
+  let tenant;
+  try{tenant=SpreadsheetApp.openById(databaseId);}
+  catch(e){return {ok:false,ready:false,status:status,username:user,message:'Tenant database খোলা যায়নি: '+String(e&&e.message||e)};}
+  const missingSheets=[], headerIssues=[];
+  Object.keys(SHEETS).forEach(function(k){
+    const name=SHEETS[k], expected=HEADERS[name]||['Value'], sh=tenant.getSheetByName(name);
+    if(!sh){missingSheets.push(name);return;}
+    if(sh.getLastRow()<1){headerIssues.push({sheet:name,issue:'HEADER_MISSING'});return;}
+    const actual=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(v){return String(v||'').trim();});
+    const missing=expected.filter(function(h){return actual.indexOf(h)<0;});
+    if(missing.length)headerIssues.push({sheet:name,missingHeaders:missing});
+  });
+  const ready=missingSheets.length===0&&headerIssues.length===0;
+  return {ok:true,ready:ready,status:status,username:user,spreadsheetId:databaseId,spreadsheetName:tenant.getName(),sheetCount:Object.keys(SHEETS).length,missingSheets:missingSheets,headerIssues:headerIssues,message:ready?'Tenant database-এর সব নির্ধারিত sheet ও header পাওয়া গেছে।':'Tenant database-এ sheet/header ঘাটতি আছে; ACTIVE করার আগে সংশোধন প্রয়োজন।'};
+}
 /* ===== END VERIFIED TENANT DATABASE RESOLUTION ===== */
 
 function setupSystem() {
