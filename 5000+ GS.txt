@@ -2112,7 +2112,8 @@ function registerExamCandidateUnlocked_(token,studentId,exam,className,branch) {
   if(String(student.ApprovalStatus||'ACTIVE').toUpperCase()!=='ACTIVE') return {ok:false,message:'Student এখনো Super Admin অনুমোদন পায়নি।'};
   const old=listRows_(SHEETS.EXAM_REG,token,10000).find(function(r){return String(r.StudentID)===id&&String(r.Exam)===ex;});
   if(old) return {ok:true,duplicate:true,examRegId:old.ExamRegID,message:'এই Student ইতিমধ্যে পরীক্ষায় যুক্ত আছে।'};
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.EXAM_REG);
+  const ss=mediaSpreadsheetForToken2026_(token);
+  const sh=ss.getSheetByName(SHEETS.EXAM_REG);
   const serial=nextSerial_(sh), regId='EX-'+String(serial).padStart(4,'0');
   ensureTenantSheetColumn_(sh);
   const h=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
