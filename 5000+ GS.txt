@@ -3323,8 +3323,8 @@ function getStudentDocumentData(token, studentId) {
   auth_(token);
   const id = String(studentId || '').trim();
   if (!id) return {ok:false, message:'শিক্ষার্থীর ID দিন।'};
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const resolved=resolveAdmissionIdentifier_(id);
+  const ss = mediaSpreadsheetForToken2026_(token);
+  const resolved=resolveAdmissionIdentifier_(id,ss);
   let student=resolved.student||null;
   let admission=resolved.admission||null;
   const studentSh=ss.getSheetByName(SHEETS.STUDENTS);
