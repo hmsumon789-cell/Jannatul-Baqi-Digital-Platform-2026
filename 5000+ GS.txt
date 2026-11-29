@@ -3217,7 +3217,7 @@ function getModules_(){
 }
 /* ===== SMS PORTAL — MASTER CONTACT DIRECTORY + QUEUE — 2026-10-08 ===== */
 function getSmsPortalContacts(token){
-  auth_(token);
+  auth_(token); requireFeature_(token,'sms');
   const ss=mediaSpreadsheetForToken2026_(token);
   const out=[];
   const addSheet=function(sheetName,type,idKeys,nameKeys){
@@ -3251,7 +3251,7 @@ function getSmsPortalContacts(token){
   return {ok:true,rows:out.filter(function(x){const k=x.source+'|'+x.id;if(seen[k])return false;seen[k]=1;return true;})};
 }
 function sendSmsPortal(token,recipients,message){
-  auth_(token);
+  auth_(token); requireFeature_(token,'sms');
   if(!Array.isArray(recipients)||!recipients.length)return {ok:false,message:'কমপক্ষে একজন প্রাপক নির্বাচন করুন।'};
   const msg=String(message||'').trim();
   if(!msg)return {ok:false,message:'SMS মেসেজ লিখুন।'};
@@ -3272,7 +3272,7 @@ function sendSmsPortal(token,recipients,message){
   return {ok:true,queued:queued,skipped:skipped,message:queued+' জনের SMS আপনার প্রতিষ্ঠানের queue-তে যোগ হয়েছে।'+(skipped?' '+skipped+' জনের বৈধ মোবাইল পাওয়া যায়নি।':'')};
 }
 function getSmsQueueHistory(token,limit){
-  auth_(token);
+  auth_(token); requireFeature_(token,'sms');
   const ss=mediaSpreadsheetForToken2026_(token);
   const rows=ss.getId&&ss.getId()!==masterSpreadsheet_().getId()?listRowsFromSpreadsheet_(ss,SHEETS.SMS_QUEUE,Math.min(Number(limit)||500,1000)):listRows_(SHEETS.SMS_QUEUE,token,Math.min(Number(limit)||500,1000));
   return {ok:true,rows:rows.reverse()};
