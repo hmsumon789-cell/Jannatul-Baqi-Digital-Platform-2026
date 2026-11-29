@@ -996,12 +996,26 @@ function ensureAccountAppearanceColumns_(){
 function getOwnAccountReviewStatus(token){
   try{
     const session=auth_(token);
-    const type=session.accountType==='madrasa'?'madrasa':'admin';
+    if(!session||!session.username||!['admin','madrasa'].includes(String(session.accountType||'').toLowerCase()))return {ok:false,message:'সঠিক Account Session পাওয়া যায়নি।'};
+    const type=String(session.accountType).toLowerCase();
     const sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
-    const row=findBy_(sheetName,'Username',session.username)||{};
-    if(!row.Username)return {ok:false,message:'নিজের Account তথ্য পাওয়া যায়নি।'};
+    const key=type==='madrasa'?'MadrasaID':'AdminID';
     ensureAccountReviewColumns_();
-    return {ok:true,type:type,id:type==='madrasa'?row.MadrasaID:row.AdminID,name:row.Name||row.NameBN||'',status:String(row.Status||'PENDING').toUpperCase(),reviewStatus:String(row.ReviewStatus||''),reviewNote:String(row.ReviewNote||''),mobile:row.Mobile||'',address:row.Address||'',username:row.Username};
+    const sh=masterSpreadsheet_().getSheetByName(sheetName);
+    if(!sh||sh.getLastRow()<2)return {ok:false,message:'নিজের Account তথ্য পাওয়া যায়নি।'};
+    const vals=sh.getDataRange().getValues(),heads=vals[0].map(function(x){return String(x||'').trim();});
+    const usernameCol=heads.indexOf('Username'),idCol=heads.indexOf(key);
+    if(usernameCol<0||idCol<0)return {ok:false,message:'Account পরিচয় কলাম পাওয়া যায়নি।'};
+    const username=String(session.username).trim();
+    let row=null,matchCount=0;
+    for(let i=1;i<vals.length;i++)if(String(vals[i][usernameCol]||'').trim()===username){row=vals[i];matchCount++;}
+    if(matchCount!==1||!row)return {ok:false,message:matchCount>1?'একই Username একাধিক Account-এ আছে; অবস্থা দেখানো বন্ধ রাখা হয়েছে।':'নিজের Account তথ্য পাওয়া যায়নি।'};
+    const accountId=String(row[idCol]||'').trim();
+    let idCount=0;
+    for(let i=1;i<vals.length;i++)if(accountId&&String(vals[i][idCol]||'').trim()===accountId)idCount++;
+    if(!accountId||idCount!==1)return {ok:false,message:'Account ID অনুপস্থিত বা একাধিক; নিরাপত্তার জন্য অবস্থা দেখানো বন্ধ রাখা হয়েছে।'};
+    const value=function(name){const c=heads.indexOf(name);return c>=0?row[c]:'';};
+    return {ok:true,type:type,id:accountId,name:value('Name')||value('NameBN')||'',status:String(value('Status')||'PENDING').toUpperCase(),reviewStatus:String(value('ReviewStatus')||''),reviewNote:String(value('ReviewNote')||''),mobile:value('Mobile')||'',address:value('Address')||'',username:username};
   }catch(e){return {ok:false,message:'নিজের Account অবস্থা পাওয়া যায়নি: '+String(e&&e.message||e)};}
 }
 function submitOwnAccountForApproval(token,note){
