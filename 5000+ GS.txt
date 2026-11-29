@@ -636,10 +636,12 @@ function login(username,password) {
   }
 }
 function verifyLoginOtp(token,username,code) {
+  token=String(token||'').trim();username=String(username||'').trim();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)||!username||username.length>150)return {ok:false,message:'OTP অনুরোধটি সঠিক নয়। নতুন করে লগইন করুন।'};
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {ok:false,message:'লগইন যাচাই ব্যস্ত আছে। আবার চেষ্টা করুন।'};
   try {
-    const cache=CacheService.getScriptCache(),otpToken=String(token||''),otpKey='OTP:'+otpToken,failKey='OTP_FAIL:'+hash_(otpToken),currentKey='OTP_CURRENT:'+hash_(String(username||'').trim().toLowerCase()),raw=cache.get(otpKey);
+    const cache=CacheService.getScriptCache(),otpToken=token,otpKey='OTP:'+otpToken,failKey='OTP_FAIL:'+hash_(otpToken),currentKey='OTP_CURRENT:'+hash_(username.toLowerCase()),raw=cache.get(otpKey);
     if(!raw||cache.get(currentKey)!==otpToken)return {ok:false,message:'এই OTP বাতিল হয়েছে বা সময় শেষ। সর্বশেষ OTP ব্যবহার করুন।'};
     let d,user=String(username||'').trim();
     try{d=JSON.parse(raw);}catch(parseError){
