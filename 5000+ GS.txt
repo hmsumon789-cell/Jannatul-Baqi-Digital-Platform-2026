@@ -3256,8 +3256,9 @@ function sendSmsPortal(token,recipients,message){
   const msg=String(message||'').trim();
   if(!msg)return {ok:false,message:'SMS মেসেজ লিখুন।'};
   if(msg.length>1000)return {ok:false,message:'মেসেজ সর্বোচ্চ ১০০০ অক্ষরের মধ্যে রাখুন।'};
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.SMS_QUEUE);
-  if(!sh)return {ok:false,message:'SMS_QUEUE শিট পাওয়া যায়নি।'};
+  const ss=mediaSpreadsheetForToken2026_(token);
+  const sh=ensureSheet_(ss,SHEETS.SMS_QUEUE,HEADERS[SHEETS.SMS_QUEUE]);
+  if(!sh)return {ok:false,message:'আপনার প্রতিষ্ঠানের SMS_QUEUE শিট পাওয়া যায়নি।'};
   let queued=0,skipped=0,now=now_();
   const unique={};
   recipients.forEach(function(x){
@@ -3265,15 +3266,16 @@ function sendSmsPortal(token,recipients,message){
     const mobile=normalizeBdMobile_(x.mobile||x.Mobile||'');
     if(!mobile||unique[mobile]){if(!mobile)skipped++;return;}
     unique[mobile]=1;
-    const id=String(x.id||x.ID||'').trim(),name=String(x.name||x.Name||'').trim();
-    append_(SHEETS.SMS_QUEUE,[nextSerial_(sh),'SMS-'+Date.now()+'-'+Math.floor(Math.random()*100000),mobile,msg,'QUEUED','', '',now]);
+    sh.appendRow([nextSerial_(sh),'SMS-'+Date.now()+'-'+Math.floor(Math.random()*100000),mobile,msg,'QUEUED','', '',now]);
     queued++;
   });
-  return {ok:true,queued:queued,skipped:skipped,message:queued+' জনের SMS পাঠানোর queue-তে যোগ হয়েছে।'+(skipped?' '+skipped+' জনের বৈধ মোবাইল পাওয়া যায়নি।':'')};
+  return {ok:true,queued:queued,skipped:skipped,message:queued+' জনের SMS আপনার প্রতিষ্ঠানের queue-তে যোগ হয়েছে।'+(skipped?' '+skipped+' জনের বৈধ মোবাইল পাওয়া যায়নি।':'')};
 }
 function getSmsQueueHistory(token,limit){
   auth_(token);
-  return {ok:true,rows:listRows_(SHEETS.SMS_QUEUE,token,Math.min(Number(limit)||500,1000)).reverse()};
+  const ss=mediaSpreadsheetForToken2026_(token);
+  const rows=ss.getId&&ss.getId()!==masterSpreadsheet_().getId()?listRowsFromSpreadsheet_(ss,SHEETS.SMS_QUEUE,Math.min(Number(limit)||500,1000)):listRows_(SHEETS.SMS_QUEUE,token,Math.min(Number(limit)||500,1000));
+  return {ok:true,rows:rows.reverse()};
 }
 
 /* ===== CENTRAL DOCUMENT BUILDER — ADMISSION MASTER DATA — 2026-10-06 ===== */
