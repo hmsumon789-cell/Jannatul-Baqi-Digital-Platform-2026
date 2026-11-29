@@ -573,38 +573,25 @@ function seedLocation_(ss) {
 
 function login(username,password) {
   try {
-    // Avoid scanning/seeding every platform sheet on each login.
-    // Keep recovery only when the login-critical sheets are missing.
-    const loginSS = SpreadsheetApp.getActiveSpreadsheet();
-    if (!loginSS.getSheetByName(SHEETS.ADMINS) || !loginSS.getSheetByName(SHEETS.OTP_LOG)) setupSystem();
-    username = String(username || '').trim();
-    password = String(password || '');
-    if (!username || !password) return {ok:false,message:'ইউজার নেম ও পাসওয়ার্ড দিন।'};
-    const row = findAdminLogin_(username);
-    if (!row) return {ok:false,message:'ইউজার নেম পাওয়া যায়নি।'};
-    const role = String(row.role || (findBy_(SHEETS.ADMINS,'Username',username) || {}).Role || '').toUpperCase().replace(/\s+/g,'_');
-    const status = String(row.status || '').trim().toUpperCase();
-    const isSuperAdmin = role === 'SUPER_ADMIN' || role === 'SUPERADMIN' || username.toLowerCase() === 'superadmin';
-    // মূল superadmin অ্যাকাউন্টে পুরোনো/ভুল Status থাকলেও অনুমোদনের লুপে আটকে যাবে না;
-    // কেবল স্পষ্ট নিরাপত্তা-অবরোধ থাকলে লগইন বন্ধ থাকবে।
-    if (['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(status)) {
-      return {ok:false,message:'এই অ্যাকাউন্টটি স্থগিত/বাতিল করা হয়েছে। Super Admin-এর সঙ্গে যোগাযোগ করুন।'};
-    }
-    if (row.passwordHash !== hash_(password)) return {ok:false,message:'পাসওয়ার্ড সঠিক নয়।'};
-
-    // বিদ্যমান Super Admin-এর জন্য OTP অপরিবর্তিত থাকবে।
-    if (isSuperAdmin) {
-      const otp = generateOtp_();
-      const otpHash = hash_(otp);
-      const expires = new Date(Date.now()+APP.otpMinutes*60000);
+    const loginSS=masterSpreadsheet_();
+    if(!loginSS.getSheetByName(SHEETS.ADMINS)||!loginSS.getSheetByName(SHEETS.OTP_LOG))setupSystem();
+    username=String(username||'').trim();
+    password=String(password||'');
+    if(!username||!password)return {ok:false,message:'ইউজার নেম ও পাসওয়ার্ড দিন।'};
+    const row=findAdminLogin_(username);
+    if(!row)return {ok:false,message:'ইউজার নেম পাওয়া যায়নি অথবা Username একাধিকবার আছে।'};
+    const role=String(row.role||'').toUpperCase().replace(/\\s+/g,'_');
+    const status=String(row.status||'').trim().toUpperCase();
+    if(status!=='ACTIVE')return {ok:false,message:'এই অ্যাকাউন্টটি সক্রিয় নয়। Super Admin-এর অনুমোদন প্রয়োজন।'};
+    if(row.passwordHash!==hash_(password))return {ok:false,message:'পাসওয়ার্ড সঠিক নয়।'};
+    const isSuperAdmin=role==='SUPER_ADMIN'||role==='SUPERADMIN';
+    if(isSuperAdmin){
+      const otp=generateOtp_(),otpHash=hash_(otp),expires=new Date(Date.now()+APP.otpMinutes*60000),token=Utilities.getUuid();
       append_(SHEETS.OTP_LOG,[null,now_(),username,'EMAIL',otpHash,expires,'SENT']);
-      sendOtpEmail_(row.email || APP.email1,otp,username);
-      const token = Utilities.getUuid();
-      CacheService.getScriptCache().put('OTP:'+token, JSON.stringify({username,otpHash,expires:expires.getTime()}), APP.otpMinutes*60);
-      return {ok:true,requiresOtp:true,token:String(token),message:'OTP ইমেইলে পাঠানো হয়েছে।',emailMask:maskEmail_(row.email || APP.email1)};
+      sendOtpEmail_(row.email||APP.email1,otp,username);
+      CacheService.getScriptCache().put('OTP:'+token,JSON.stringify({username,otpHash,expires:expires.getTime()}),APP.otpMinutes*60);
+      return {ok:true,requiresOtp:true,token:String(token),message:'OTP ইমেইলে পাঠানো হয়েছে।',emailMask:maskEmail_(row.email||APP.email1)};
     }
-
-    // Super Admin অনুমোদিত নতুন Admin-দের জন্য OTP ছাড়া সরাসরি Session।
     return createDirectSession_(username,'admin');
   } catch(e) {
     return {ok:false,message:'সার্ভার ত্রুটি: '+e.message};
@@ -618,13 +605,9 @@ function verifyLoginOtp(token,username,code) {
     if(!raw)return {ok:false,message:'OTP-এর সময় শেষ হয়েছে। আবার লগইন করুন।'};
     const d=JSON.parse(raw),user=String(username||'').trim();
     if(String(d.username||'').trim().toLowerCase()!==user.toLowerCase()||Date.now()>Number(d.expires||0))return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
-    if(hash_(String(code).replace(/\\D/g,''))!==d.otpHash)return {ok:false,message:'OTP সঠিক নয়।'};
-    const sh=masterSpreadsheet_().getSheetByName(SHEETS.ADMINS);
-    if(!sh||sh.getLastRow()<2)return {ok:false,message:'Admin Account যাচাই করা যাচ্ছে না।'};
-    const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),ui=headers.indexOf('Username'),si=headers.indexOf('Status');
-    if(ui<0||si<0)return {ok:false,message:'Admin Registry অসম্পূর্ণ।'};
-    const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===user.toLowerCase();});
-    if(matches.length!==1||String(matches[0][si]||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'অ্যাকাউন্টটি আর সক্রিয় নেই অথবা একাধিক Account পাওয়া গেছে।'};
+    if(hash_(String(code).replace(new RegExp('[^0-9]','g'),''))!==d.otpHash)return {ok:false,message:'OTP সঠিক নয়।'};
+    const account=findAdminLogin_(user);
+    if(!account||String(account.status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'অ্যাকাউন্টটি আর সক্রিয় নেই অথবা একাধিক Account পাওয়া গেছে।'};
     const session=Utilities.getUuid();
     cache.put('SESSION:'+session,JSON.stringify({username:user,accountType:'admin',at:Date.now(),sessionVersion:getUserSessionVersion_('admin',user)}),21600);
     registerActiveSession_(session,user,'admin');
@@ -639,14 +622,16 @@ function verifyLoginOtp(token,username,code) {
 }
 
 function requestOtp(username) {
-  const row=findBy_(SHEETS.ADMINS,'Username',String(username||'').trim());
-  if(!row) return {ok:false,message:'ইউজার নেম পাওয়া যায়নি।'};
-  const otp=generateOtp_(), expires=new Date(Date.now()+APP.otpMinutes*60000);
-  const otpHash=hash_(otp), token=Utilities.getUuid();
+  username=String(username||'').trim();
+  const account=findAdminLogin_(username);
+  if(!account)return {ok:false,message:'ইউজার নেম পাওয়া যায়নি অথবা Username একাধিকবার আছে।'};
+  if(String(account.status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'এই অ্যাকাউন্টটি সক্রিয় নয়। OTP পাঠানো যাবে না।'};
+  const otp=generateOtp_(),expires=new Date(Date.now()+APP.otpMinutes*60000);
+  const otpHash=hash_(otp),token=Utilities.getUuid();
   append_(SHEETS.OTP_LOG,[null,now_(),username,'EMAIL',otpHash,expires,'RESENT']);
-  sendOtpEmail_(row.Email||APP.email1,otp,username);
-  CacheService.getScriptCache().put('OTP:'+token,JSON.stringify({username:String(username||'').trim(),otpHash:otpHash,expires:expires.getTime()}),APP.otpMinutes*60);
-  return {ok:true,requiresOtp:true,token:String(token),message:'নতুন OTP পাঠানো হয়েছে।',emailMask:maskEmail_(row.Email||APP.email1)};
+  sendOtpEmail_(account.email||APP.email1,otp,username);
+  CacheService.getScriptCache().put('OTP:'+token,JSON.stringify({username:username,otpHash:otpHash,expires:expires.getTime()}),APP.otpMinutes*60);
+  return {ok:true,requiresOtp:true,token:String(token),message:'নতুন OTP পাঠানো হয়েছে।',emailMask:maskEmail_(account.email||APP.email1)};
 }
 
 
