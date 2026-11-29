@@ -1293,17 +1293,16 @@ function forceLogoutAccount(token,type,username){
       const master=masterSpreadsheet_(),sh=master.getSheetByName(SHEETS.ADMINS);
       if(!sh)return false;
       const rows=sh.getDataRange().getValues();if(!rows.length)return false;
-      const h=rows[0].map(function(x){return String(x||'').trim();});
-      const uc=h.indexOf('Username'),rc=h.indexOf('Role');
+      const h=rows[0].map(function(x){return String(x||'').trim();}),uc=h.indexOf('Username'),rc=h.indexOf('Role');
       if(uc<0||rc<0)return false;
       const matches=rows.slice(1).filter(function(row){return String(row[uc]||'').trim().toLowerCase()===actor;});
       if(matches.length!==1)return false;
-      const role=String(matches[0][rc]||'').trim().toUpperCase().replace(/\s+/g,'_');
+      const role=String(matches[0][rc]||'').trim().toUpperCase().replace(/ /g,'_');
       return role==='SUPER_ADMIN'||role==='SUPERADMIN';
     };
     if(!verifyMasterSuperAdmin())return {ok:false,message:'শুধু Super Admin Force Logout করতে পারবেন।'};
-    type=String(type||'').toLowerCase();username=String(username||'').trim();
-    if((type!=='admin'&&type!=='madrasa')||!username)return {ok:false,message:'Account তথ্য সঠিক নয়।'};
+    type=String(type||'').trim().toLowerCase();username=String(username||'').trim();
+    if(!['admin','madrasa'].includes(type)||!username)return {ok:false,message:'Account তথ্য সঠিক নয়।'};
     lock=LockService.getScriptLock();
     if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Account Control কাজ চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
     auth_(token);
@@ -1316,15 +1315,15 @@ function forceLogoutAccount(token,type,username){
     const matches=[];
     for(let i=1;i<rows.length;i++)if(String(rows[i][uc]||'').trim().toLowerCase()===username.toLowerCase())matches.push(i);
     if(matches.length!==1)return {ok:false,message:matches.length?'একই Username একাধিকবার পাওয়া গেছে; Force Logout বন্ধ করা হয়েছে।':'Account পাওয়া যায়নি।'};
-    const idx=matches[0],rc=h.indexOf('Role'),role=rc>=0?String(rows[idx][rc]||'').trim().toUpperCase().replace(/\s+/g,'_'):'';
+    const idx=matches[0],rc=h.indexOf('Role'),role=rc>=0?String(rows[idx][rc]||'').trim().toUpperCase().replace(/ /g,'_'):'';
     if(type==='admin'&&(username.toLowerCase()==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN')){
       log_(sessionUser_(token),'force-logout-blocked','admin','Primary Super Admin protection');
       return {ok:false,message:'নিরাপত্তার জন্য মূল Super Admin-কে Force Logout করা যাবে না।'};
     }
-    invalidateUserSessions_(type,username);
-    const actorName=sessionUser_(token);
-    log_(actorName,'force-logout',type,username+' | all sessions revoked');
-    return {ok:true,message:username+' Account-এর সব Login Session Force Logout করা হয়েছে।'};
+    const canonicalUsername=String(rows[idx][uc]||'').trim();
+    invalidateUserSessions_(type,canonicalUsername);
+    log_(sessionUser_(token),'force-logout',type,canonicalUsername+' | all sessions revoked');
+    return {ok:true,message:canonicalUsername+' Account-এর সব Login Session Force Logout করা হয়েছে।'};
   }catch(e){return {ok:false,message:'Force Logout ব্যর্থ: '+String(e&&e.message||e)};}
   finally{if(lock)try{lock.releaseLock();}catch(e){}}
 }
@@ -3334,7 +3333,10 @@ function auth_(token){
   return s;
 }
 function authAccountBranding_(token){return auth_(token);}
-function getUserSessionVersion_(type,username){return Number(PropertiesService.getScriptProperties().getProperty('SESSION_VERSION:'+String(type||'admin')+':'+String(username||''))||0);}
+function getUserSessionVersion_(type,username){
+  const normalizedType=String(type||'admin').trim().toLowerCase(),normalizedUser=String(username||'').trim().toLowerCase();
+  return Number(PropertiesService.getScriptProperties().getProperty('SESSION_VERSION:'+normalizedType+':'+normalizedUser)||0);
+}
 function registerActiveSession_(token,username,type){
   const props=PropertiesService.getScriptProperties();
   props.setProperty('ACTIVE_SESSION:'+String(token),JSON.stringify({username:String(username||''),accountType:String(type||'admin'),createdAt:Date.now(),deviceInfo:{}}));
@@ -3363,14 +3365,17 @@ function updateSessionDeviceInfo(token,info){
 }
 function removeActiveSession_(token){if(token)PropertiesService.getScriptProperties().deleteProperty('ACTIVE_SESSION:'+String(token));}
 function invalidateUserSessions_(type,username){
-  if(!username)return;
-  type=String(type||'admin');username=String(username);
+  type=String(type||'admin').trim().toLowerCase();username=String(username||'').trim().toLowerCase();
+  if(!username||!['admin','madrasa'].includes(type))return;
   const props=PropertiesService.getScriptProperties(),key='SESSION_VERSION:'+type+':'+username;
   props.setProperty(key,String(getUserSessionVersion_(type,username)+1));
   const all=props.getProperties();
   Object.keys(all).forEach(function(k){
     if(k.indexOf('ACTIVE_SESSION:')!==0)return;
-    try{const s=JSON.parse(all[k]);if(String(s.accountType||'admin')===type&&String(s.username||'')===username)props.deleteProperty(k);}catch(e){props.deleteProperty(k);}
+    try{
+      const s=JSON.parse(all[k]);
+      if(String(s.accountType||'admin').trim().toLowerCase()===type&&String(s.username||'').trim().toLowerCase()===username)props.deleteProperty(k);
+    }catch(e){props.deleteProperty(k);}
   });
 }
 function sessionUser_(token){ return auth_(token).username; }
