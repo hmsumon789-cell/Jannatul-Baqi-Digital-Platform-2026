@@ -835,8 +835,7 @@ function createDirectSession_(username,type){
     const canonicalUsername=String(account.Username||'').trim(),session=Utilities.getUuid();
     registerActiveSession_(session,canonicalUsername,type);
     log_(canonicalUsername,'login','SESSION',type+' login successful');
-    const user=type==='admin'?getAdminSafe_(canonicalUsername):Object.assign({},account);
-    delete user.Password;delete user.PasswordHash;delete user.password;delete user.passwordHash;
+    const user=type==='admin'?getAdminSafe_(canonicalUsername):stripAccountSecrets2026_(account);
     user.accountType=type;
     return {ok:true,token:session,user:user,message:'লগইন সফল হয়েছে।'};
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
@@ -3527,6 +3526,15 @@ function getAccountBranding20261104(token){
     status:String(account.Status||'PENDING')
   };
 }
+function stripAccountSecrets2026_(account){
+  const safe=Object.assign({},account||{});
+  Object.keys(safe).forEach(function(k){
+    const key=String(k||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
+    if(/password|otp|secret|token|apikey|privatekey/.test(key))delete safe[k];
+  });
+  return safe;
+}
+
 function getAdminSafe_(u){
   const sh=masterSpreadsheet_().getSheetByName(SHEETS.ADMINS);
   if(!sh||sh.getLastRow()<2)return {};
@@ -3534,9 +3542,7 @@ function getAdminSafe_(u){
   if(ui<0)return {};
   const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===String(u||'').trim().toLowerCase();});
   if(matches.length!==1)return {};
-  const safe=objectFrom_(headers,matches[0]);
-  Object.keys(safe).forEach(function(k){if(/^(password|passwordhash|otp|secret|token)$/i.test(k))delete safe[k];});
-  return safe;
+  return stripAccountSecrets2026_(objectFrom_(headers,matches[0]));
 }
 function log_(u,a,t,d){ const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.AUDIT); if(sh)sh.appendRow([nextSerial_(sh),now_(),u,a,t,d]); }
 
