@@ -620,11 +620,13 @@ function verifyLoginOtp(token,username,code) {
   }
 }
 
-function requestOtp(username) {
-  username=String(username||'').trim();
+function requestOtp(username,password) {
+  username=String(username||'').trim();password=String(password||'');
+  if(!username||!password)return {ok:false,message:'Username ও Password দিন।'};
   const account=findAdminLogin_(username);
-  if(!account)return {ok:false,message:'ইউজার নেম পাওয়া যায়নি অথবা Username একাধিকবার আছে।'};
-  if(String(account.status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'এই অ্যাকাউন্টটি সক্রিয় নয়। OTP পাঠানো যাবে না।'};
+  if(!account||String(account.status||'').trim().toUpperCase()!=='ACTIVE'||String(account.passwordHash||'')!==hash_(password)){
+    return {ok:false,message:'Login তথ্য সঠিক নয় অথবা Account সক্রিয় নয়।'};
+  }
   const otp=generateOtp_(),expires=new Date(Date.now()+APP.otpMinutes*60000);
   const otpHash=hash_(otp),token=Utilities.getUuid();
   append_(SHEETS.OTP_LOG,[null,now_(),username,'EMAIL',otpHash,expires,'RESENT']);
