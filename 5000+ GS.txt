@@ -4176,9 +4176,10 @@ function approveOnlinePayment(token,requestId){
     if(String(existingPayment.TenantAccount||'').trim()&&String(existingPayment.TenantAccount).trim()!==String(owner.tenantKey||'').trim())return {ok:false,message:'আগের Payment রেকর্ডের TenantAccount মেলেনি; নিরাপত্তার জন্য অনুমোদন বন্ধ রাখা হয়েছে।'};
     paymentId=String(existingPayment.PaymentID||'').trim();
     if(!paymentId)return {ok:false,message:'আগের পেমেন্ট রেকর্ড পাওয়া গেছে, কিন্তু PaymentID নেই; স্বয়ংক্রিয় অনুমোদন বন্ধ রাখা হয়েছে।'};
-    const existingPaymentRow=paymentValues.findIndex(function(v,i){return i>0&&String(v[paymentHeaders.indexOf('PaymentID')]||'').trim()===paymentId;});
+    const currentPaymentValues=paySheet.getDataRange().getValues();
+    const existingPaymentRow=currentPaymentValues.findIndex(function(v,i){return i>0&&String(v[paymentHeaders.indexOf('PaymentID')]||'').trim()===paymentId;});
     const tenantPaymentCol=paymentHeaders.indexOf('TenantAccount');
-    if(existingPaymentRow>0&&tenantPaymentCol>=0&&!String(paymentValues[existingPaymentRow][tenantPaymentCol]||'').trim())paySheet.getRange(existingPaymentRow+1,tenantPaymentCol+1).setValue(owner.tenantKey);
+    if(existingPaymentRow>0&&tenantPaymentCol>=0&&!String(currentPaymentValues[existingPaymentRow][tenantPaymentCol]||'').trim())paySheet.getRange(existingPaymentRow+1,tenantPaymentCol+1).setValue(owner.tenantKey);
   }
   else{
     if(String(row.Reference||'').trim()){
@@ -4207,7 +4208,8 @@ function approveOnlinePayment(token,requestId){
     try{receiptData=JSON.parse(existingReceipt.data||'{}');}catch(receiptParseError){}
     if(String(receiptData.StudentID||'').trim()!==String(row.StudentID||'').trim())return {ok:false,message:'আগের রসিদের শিক্ষার্থী পরিচয় মেলেনি; অনুমোদন বন্ধ রাখা হয়েছে।'};
     receiptData.TenantAccount=owner.tenantKey;
-    const savedReceiptRow=receiptValues.findIndex(function(v,i){return i>0&&String(v[receiptIdCol]||'').trim()===receiptId;});
+    const currentReceiptValues=receiptSheet.getDataRange().getValues();
+    const savedReceiptRow=currentReceiptValues.findIndex(function(v,i){return i>0&&String(v[receiptIdCol]||'').trim()===receiptId;});
     if(savedReceiptRow>0){
       const savedTenantCol=receiptHeaders.indexOf('TenantAccount'),savedDataCol=receiptHeaders.indexOf('Data');
       if(savedTenantCol>=0)receiptSheet.getRange(savedReceiptRow+1,savedTenantCol+1).setValue(owner.tenantKey);
