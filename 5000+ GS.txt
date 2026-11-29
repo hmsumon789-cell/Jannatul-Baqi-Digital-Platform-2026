@@ -589,12 +589,22 @@ function reserveOtpSend2026_(username){
 
 function issueLoginOtp2026_(username,email,status,passwordHash){
   const otp=generateOtp_(),otpHash=hash_(otp),expires=new Date(Date.now()+APP.otpMinutes*60000),token=Utilities.getUuid();
-  const cache=CacheService.getScriptCache(),otpKey='OTP:'+token;
-  cache.put(otpKey,JSON.stringify({username:username,otpHash:otpHash,passwordHash:String(passwordHash||''),expires:expires.getTime()}),APP.otpMinutes*60);
+  const cache=CacheService.getScriptCache(),otpKey='OTP:'+token,currentKey='OTP_CURRENT:'+hash_(String(username||'').trim().toLowerCase());
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))throw new Error('OTP তৈরি ব্যস্ত আছে; আবার চেষ্টা করুন।');
+  try{
+    const previous=cache.get(currentKey);
+    if(previous){cache.remove('OTP:'+previous);cache.remove('OTP_FAIL:'+hash_(previous));}
+    cache.put(otpKey,JSON.stringify({username:username,otpHash:otpHash,passwordHash:String(passwordHash||''),expires:expires.getTime()}),APP.otpMinutes*60);
+    cache.put(currentKey,token,APP.otpMinutes*60);
+  }finally{lock.releaseLock();}
   try{
     sendOtpEmail_(email||APP.email1,otp,username);
   }catch(e){
-    cache.remove(otpKey);
+    const cleanupLock=LockService.getScriptLock();
+    if(cleanupLock.tryLock(10000)){
+      try{if(cache.get(currentKey)===token){cache.remove(otpKey);cache.remove(currentKey);}}finally{cleanupLock.releaseLock();}
+    }
     throw e;
   }
   try{append_(SHEETS.OTP_LOG,[null,now_(),username,'EMAIL',otpHash,expires,status]);}catch(logError){}
@@ -629,8 +639,8 @@ function verifyLoginOtp(token,username,code) {
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {ok:false,message:'লগইন যাচাই ব্যস্ত আছে। আবার চেষ্টা করুন।'};
   try {
-    const cache=CacheService.getScriptCache(),otpToken=String(token||''),otpKey='OTP:'+otpToken,failKey='OTP_FAIL:'+hash_(otpToken),raw=cache.get(otpKey);
-    if(!raw)return {ok:false,message:'OTP-এর সময় শেষ হয়েছে। আবার লগইন করুন।'};
+    const cache=CacheService.getScriptCache(),otpToken=String(token||''),otpKey='OTP:'+otpToken,failKey='OTP_FAIL:'+hash_(otpToken),currentKey='OTP_CURRENT:'+hash_(String(username||'').trim().toLowerCase()),raw=cache.get(otpKey);
+    if(!raw||cache.get(currentKey)!==otpToken)return {ok:false,message:'এই OTP বাতিল হয়েছে বা সময় শেষ। সর্বশেষ OTP ব্যবহার করুন।'};
     const d=JSON.parse(raw),user=String(username||'').trim();
     if(String(d.username||'').trim().toLowerCase()!==user.toLowerCase()||Date.now()>=Number(d.expires||0))return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
     const normalizedCode=normalizeOtpDigits2026_(code);
@@ -652,7 +662,7 @@ function verifyLoginOtp(token,username,code) {
     }
     const session=Utilities.getUuid();
     registerActiveSession_(session,user,'admin');
-    cache.remove(otpKey);cache.remove(failKey);
+    cache.remove(otpKey);cache.remove(failKey);cache.remove(currentKey);
     log_(user,'login','SESSION','Login successful');
     return {ok:true,token:session,user:getAdminSafe_(user)};
   } catch(e) {
