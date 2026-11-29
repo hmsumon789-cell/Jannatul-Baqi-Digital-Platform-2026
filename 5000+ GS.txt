@@ -630,7 +630,7 @@ function login(username,password) {
       if(!rate.ok)return {ok:false,message:rate.message};
       return issueLoginOtp2026_(username,row.email||APP.email1,'SENT',row.passwordHash);
     }
-    return createDirectSession_(username,'admin');
+    return createDirectSession_(username,'admin',row.passwordHash);
   } catch(e) {
     return {ok:false,message:'সার্ভার ত্রুটি: '+e.message};
   }
@@ -797,7 +797,7 @@ function loginNewAdmin(username,password){
   if(!row) return {ok:false,message:'এই Admin Username পাওয়া যায়নি।'};
 
   if(String(row.PasswordHash||'')!==hash_(password)) return {ok:false,message:'Password সঠিক নয়।'};
-  return createDirectSession_(username,'admin');
+  return createDirectSession_(username,'admin',row.PasswordHash);
 }
 
 function loginMadrasa(username,password){
@@ -812,10 +812,10 @@ function loginMadrasa(username,password){
   const account=objectFrom_(headers,matches[0]);
   if(String(account.Status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'এই Madrasa Account এখনো সক্রিয়/অনুমোদিত নয়।'};
   if(String(account.PasswordHash||'')!==hash_(password))return {ok:false,message:'Password সঠিক নয়।'};
-  return createDirectSession_(username,'madrasa');
+  return createDirectSession_(username,'madrasa',account.PasswordHash);
 }
 
-function createDirectSession_(username,type){
+function createDirectSession_(username,type,expectedPasswordHash){
   type=String(type||'admin').trim().toLowerCase();
   username=String(username||'').trim();
   if(!['admin','madrasa'].includes(type)||!username)return {ok:false,message:'Account type বা Username সঠিক নয়।'};
@@ -830,6 +830,7 @@ function createDirectSession_(username,type){
     if(matches.length!==1)return {ok:false,message:'একক Account পাওয়া যায়নি।'};
     const account=objectFrom_(headers,matches[0]);
     if(String(account.Status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'এই account এখনো সক্রিয়/অনুমোদিত নয়।'};
+    if(!expectedPasswordHash||String(account.PasswordHash||'')!==String(expectedPasswordHash))return {ok:false,message:'Password পরিবর্তিত হয়েছে; নতুন Password দিয়ে আবার লগইন করুন।'};
     const role=String(account.Role||'').toUpperCase().replace(/ /g,'_');
     if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))return {ok:false,message:'Madrasa account-এর Super Admin Role গ্রহণযোগ্য নয়।'};
     const canonicalUsername=String(account.Username||'').trim(),session=Utilities.getUuid();
