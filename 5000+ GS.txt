@@ -627,12 +627,25 @@ function requestOtp(username,password) {
   if(!account||String(account.status||'').trim().toUpperCase()!=='ACTIVE'||String(account.passwordHash||'')!==hash_(password)){
     return {ok:false,message:'Login তথ্য সঠিক নয় অথবা Account সক্রিয় নয়।'};
   }
-  const otp=generateOtp_(),expires=new Date(Date.now()+APP.otpMinutes*60000);
-  const otpHash=hash_(otp),token=Utilities.getUuid();
-  append_(SHEETS.OTP_LOG,[null,now_(),username,'EMAIL',otpHash,expires,'RESENT']);
-  sendOtpEmail_(account.email||APP.email1,otp,username);
-  CacheService.getScriptCache().put('OTP:'+token,JSON.stringify({username:username,otpHash:otpHash,expires:expires.getTime()}),APP.otpMinutes*60);
-  return {ok:true,requiresOtp:true,token:String(token),message:'নতুন OTP পাঠানো হয়েছে।',emailMask:maskEmail_(account.email||APP.email1)};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'OTP অনুরোধ যাচাই ব্যস্ত আছে; আবার চেষ্টা করুন।'};
+  try{
+    const props=PropertiesService.getScriptProperties(),rateKey='OTP_RESEND:'+hash_(username.toLowerCase()),now=Date.now();
+    let history=[];
+    try{history=JSON.parse(props.getProperty(rateKey)||'[]');}catch(e){history=[];}
+    if(!Array.isArray(history))history=[];
+    history=history.map(Number).filter(function(t){return Number.isFinite(t)&&t>now-900000&&t<=now;});
+    if(history.length&&now-history[history.length-1]<60000)return {ok:false,message:'নিরাপত্তার জন্য OTP পুনরায় পাঠাতে ১ মিনিট অপেক্ষা করুন।'};
+    if(history.length>=5)return {ok:false,message:'১৫ মিনিটে সর্বোচ্চ ৫ বার OTP পাঠানো যাবে। পরে আবার চেষ্টা করুন।'};
+    history.push(now);props.setProperty(rateKey,JSON.stringify(history));
+  }finally{lock.releaseLock();}
+  const otp=generateOtp_(),expires=new Date(Date.now()+APP.otpMinutes*60000),otpHash=hash_(otp),token=Utilities.getUuid();
+  try{
+    sendOtpEmail_(account.email||APP.email1,otp,username);
+    append_(SHEETS.OTP_LOG,[null,now_(),username,'EMAIL',otpHash,expires,'RESENT']);
+    CacheService.getScriptCache().put('OTP:'+token,JSON.stringify({username:username,otpHash:otpHash,expires:expires.getTime()}),APP.otpMinutes*60);
+    return {ok:true,requiresOtp:true,token:String(token),message:'নতুন OTP পাঠানো হয়েছে।',emailMask:maskEmail_(account.email||APP.email1)};
+  }catch(e){return {ok:false,message:'OTP পাঠানো যায়নি; কিছুক্ষণ পর আবার চেষ্টা করুন।'};}
 }
 
 
