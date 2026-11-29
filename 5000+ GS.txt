@@ -3181,7 +3181,7 @@ function getAllReports2026(token, kind, fromDate, toDate) {
   ];
   const chosen=requested==='all'?defs:defs.filter(function(x){return x.key===requested;});
   if(!chosen.length)return {ok:false,message:'রিপোর্টের ধরন সঠিক নয়।'};
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const ss=mediaSpreadsheetForToken2026_(token);
   const reports=chosen.map(function(def){
     const sh=ss.getSheetByName(def.sheet), rows=[];
     if(sh&&sh.getLastRow()>1){
