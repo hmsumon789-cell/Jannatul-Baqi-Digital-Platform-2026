@@ -1963,7 +1963,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   if(rowNum>1)sh.getRange(rowNum,1,1,headers.length).setValues([row]);else{sh.appendRow(row);rowNum=sh.getLastRow();}
   SpreadsheetApp.flush();
   if(!finalizing)return {ok:true,draft:true,admissionId:admissionId,status:'INCOMPLETE',message:'অসম্পূর্ণ আবেদন খসড়া হিসেবে সংরক্ষিত হয়েছে; পরে সম্পাদনা বা বাতিল করা যাবে।'};
-  const workflow=syncAdmissionToStudent_(token,data);
+  const workflow=syncAdmissionToStudent_(token,data,ss);
   if(!workflow || workflow.ok!==true){
     if(previousAdmissionRow) sh.getRange(rowNum,1,1,headers.length).setValues([previousAdmissionRow]);
     else sh.deleteRow(rowNum);
