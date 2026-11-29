@@ -580,7 +580,7 @@ function login(username,password) {
     if(!username||!password)return {ok:false,message:'ইউজার নেম ও পাসওয়ার্ড দিন।'};
     const row=findAdminLogin_(username);
     if(!row)return {ok:false,message:'ইউজার নেম পাওয়া যায়নি অথবা Username একাধিকবার আছে।'};
-    const role=String(row.role||'').toUpperCase().replace(/\\s+/g,'_');
+    const role=String(row.role||'').toUpperCase().replace(/ /g,'_');
     const status=String(row.status||'').trim().toUpperCase();
     if(status!=='ACTIVE')return {ok:false,message:'এই অ্যাকাউন্টটি সক্রিয় নয়। Super Admin-এর অনুমোদন প্রয়োজন।'};
     if(row.passwordHash!==hash_(password))return {ok:false,message:'পাসওয়ার্ড সঠিক নয়।'};
