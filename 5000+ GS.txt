@@ -1210,31 +1210,38 @@ function getAccountControlData(token){
 }
 function getActiveLoginControlData(token){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin All Account Control ব্যবহার করতে পারবেন।'};
-  const props=PropertiesService.getScriptProperties(),all=props.getProperties(),now=Date.now(),sessionMap={};
-  Object.keys(all).forEach(function(k){
-    if(k.indexOf('ACTIVE_SESSION:')!==0)return;
-    try{
-      const s=JSON.parse(all[k]),age=now-Number(s.createdAt||0);
-      if(age>21600000||!s.username){props.deleteProperty(k);return;}
-      const key=String(s.accountType||'admin')+':'+String(s.username||'');
-      if(!sessionMap[key])sessionMap[key]=[];
-      sessionMap[key].push({createdAt:Number(s.createdAt||0),deviceInfo:s.deviceInfo||{}});
-    }catch(e){props.deleteProperty(k);}
-  });
-  const safe=function(sheet,type,idKey){
-    return listRows_(sheet,token,500).map(function(r){
-      const username=String(r.Username||''),role=String(r.Role||'').trim().toUpperCase().replace(/\s+/g,'_');
-      const isRoot=type==='admin'&&(username.toLowerCase()==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN');
-      const sessions=sessionMap[type+':'+username]||[];
-      const email=String(r.Email||r.EmailAddress||r.email||r.EmailID||'');
-      return {type:type,id:String(r[idKey]||''),name:String(r.NameBN||r.Name||r.InstitutionName||username||'Super Admin'),
-        username:username,email:email,status:String(r.Status||(isRoot?'ACTIVE':'UNKNOWN')),
-        isRoot:isRoot,activeSessions:sessions.length,lastLogin:sessions.length?Math.max.apply(null,sessions.map(function(x){return x.createdAt;})):0,
-        sessions:sessions.map(function(x){return {createdAt:x.createdAt,deviceInfo:x.deviceInfo||{}};})};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'Session তালিকা আপডেট হচ্ছে; আবার চেষ্টা করুন।'};
+  try{
+    auth_(token);
+    if(!isSuperAdmin_(token))return {ok:false,message:'Super Admin অনুমোদন যাচাই করা যায়নি।'};
+    const props=PropertiesService.getScriptProperties(),all=props.getProperties(),now=Date.now(),sessionMap={};
+    Object.keys(all).forEach(function(k){
+      if(k.indexOf('ACTIVE_SESSION:')!==0)return;
+      try{
+        const s=JSON.parse(all[k]),type=String(s.accountType||'').trim().toLowerCase(),username=String(s.username||'').trim(),createdAt=Number(s.createdAt);
+        if(!username||!['admin','madrasa'].includes(type)||!Number.isFinite(createdAt)||createdAt<=0||createdAt>now||now-createdAt>21600000){props.deleteProperty(k);return;}
+        const key=type+':'+username.toLowerCase();
+        if(!sessionMap[key])sessionMap[key]=[];
+        sessionMap[key].push({createdAt:createdAt,deviceInfo:s.deviceInfo&&typeof s.deviceInfo==='object'?s.deviceInfo:{}});
+      }catch(e){props.deleteProperty(k);}
     });
-  };
-  const accounts=safe(SHEETS.ADMINS,'admin','AdminID').concat(safe(SHEETS.MADRASAS,'madrasa','MadrasaID'));
-  return {ok:true,accounts:accounts};
+    const safe=function(sheet,type,idKey){
+      return listRows_(sheet,token,500).map(function(r){
+        const username=String(r.Username||'').trim(),role=String(r.Role||'').trim().toUpperCase().replace(/\\s+/g,'_');
+        const isRoot=type==='admin'&&(username.toLowerCase()==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN');
+        const sessions=sessionMap[type+':'+username.toLowerCase()]||[];
+        const email=String(r.Email||r.EmailAddress||r.email||r.EmailID||'');
+        return {type:type,id:String(r[idKey]||''),name:String(r.NameBN||r.Name||r.InstitutionName||username||'Super Admin'),
+          username:username,email:email,status:String(r.Status||(isRoot?'ACTIVE':'UNKNOWN')),
+          isRoot:isRoot,activeSessions:sessions.length,lastLogin:sessions.length?Math.max.apply(null,sessions.map(function(x){return x.createdAt;})):0,
+          sessions:sessions.map(function(x){return {createdAt:x.createdAt,deviceInfo:x.deviceInfo};})};
+      });
+    };
+    const accounts=safe(SHEETS.ADMINS,'admin','AdminID').concat(safe(SHEETS.MADRASAS,'madrasa','MadrasaID'));
+    return {ok:true,accounts:accounts};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
 /**
  * Dashboard live totals. Returns aggregate counts only; never exposes account/session details.
