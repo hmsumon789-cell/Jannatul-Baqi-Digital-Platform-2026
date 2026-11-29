@@ -4003,8 +4003,9 @@ function submitOnlinePayment(data,token){
     studentSs=tenantSpreadsheetForToken_(token);
     resolved=resolveAdmissionIdentifier_(inputId,studentSs);
     ownerTenantKey=tenantIdentity_(token).key;
-  }else if(!token&&mode!=='ADMISSION_DIRECT'&&method!=='হ্যান্ড ক্যাশ'&&!(resolved.student||resolved.admission)){
+  }else if(!token&&mode!=='ADMISSION_DIRECT'&&method!=='হ্যান্ড ক্যাশ'){
     const matches=[];
+    if(resolved.student||resolved.admission)matches.push({spreadsheet:master,resolved:resolved,tenantKey:String((resolved.student&&resolved.student.TenantAccount)||(resolved.admission&&resolved.admission.TenantAccount)||'PUBLIC_LOGIN').trim()||'PUBLIC_LOGIN'});
     [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(registryName){
       const registry=master.getSheetByName(registryName);
       if(!registry||registry.getLastRow()<2)return;
