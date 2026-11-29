@@ -2628,7 +2628,8 @@ function mediaTenantDriveFolder_(token,kind) {
   if(!tenantKey)throw new Error('মিডিয়া ফোল্ডার তৈরির জন্য Tenant পরিচয় পাওয়া যায়নি।');
   const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,tenantKey);
   const folderKey=digest.map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('').slice(0,24);
-  const type=String(kind||'media').toLowerCase()==='temp'?'TEMP':'MEDIA';
+  const requestedType=String(kind||'media').toLowerCase();
+  const type=requestedType==='temp'?'TEMP':(requestedType==='documents'?'DOCUMENTS':'MEDIA');
   const props=PropertiesService.getScriptProperties(),propertyKey='TENANT_'+type+'_FOLDER_2026_'+folderKey;
   let folder=null,folderId=props.getProperty(propertyKey);
   if(folderId){try{folder=DriveApp.getFolderById(folderId);}catch(folderLookupError){folder=null;}}
@@ -2800,14 +2801,10 @@ function deleteMedia(token,serial) {
   sh.deleteRow(idx+2); return {ok:true};
 }
 
-function allDocumentsFileFolder2026_(){
-  const props=PropertiesService.getScriptProperties(),key='ALL_DOCUMENTS_FILE_FOLDER_ID_2026',saved=props.getProperty(key);
-  if(saved){try{return DriveApp.getFolderById(saved);}catch(e){}}
-  const it=DriveApp.getFoldersByName('Jannatul Baqi — All Documents Files');
-  const folder=it.hasNext()?it.next():DriveApp.createFolder('Jannatul Baqi — All Documents Files');
-  props.setProperty(key,folder.getId());return folder;
+function allDocumentsFileFolder2026_(token){
+  return mediaTenantDriveFolder_(token,'documents');
 }
-function allDocumentsStoreDriveFile2026_(dataUrl,name,mimeType){
+function allDocumentsStoreDriveFile2026_(token,dataUrl,name,mimeType){
   const raw=String(dataUrl||''),match=raw.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=\r\n]+)$/);
   if(!match)return {ok:false};
   try{
@@ -2815,16 +2812,16 @@ function allDocumentsStoreDriveFile2026_(dataUrl,name,mimeType){
     const bytes=Utilities.base64Decode(match[2].replace(/\s/g,''));
     if(!bytes.length||bytes.length>20*1024*1024)return {ok:false,message:'ফাইলটি 20 MB-এর বেশি; ছোট ফাইল নির্বাচন করুন।'};
     const safe=String(name||'document').replace(/[\\/:*?"<>|]/g,'_').slice(0,100)||'document';
-    const file=allDocumentsFileFolder2026_().createFile(Utilities.newBlob(bytes,mime,safe));
+    const file=allDocumentsFileFolder2026_(token).createFile(Utilities.newBlob(bytes,mime,safe));
     try{file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);}catch(e){}
     return {ok:true,fileId:file.getId(),url:file.getUrl(),downloadUrl:file.getDownloadUrl()};
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
 function uploadFile(token,item) {
   auth_(token); requireFeature_(token,'files'); item=item||{};
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const ss=mediaSpreadsheetForToken2026_(token);
   const sh=ensureSheet_(ss,SHEETS.FILES,HEADERS.FILES.concat(['DriveFileId','DriveUrl','DriveDownloadUrl']));
-  const dataUrl=String(item.dataUrl||''),stored=allDocumentsStoreDriveFile2026_(dataUrl,item.name||'document',item.mimeType||'');
+  const dataUrl=String(item.dataUrl||''),stored=allDocumentsStoreDriveFile2026_(token,dataUrl,item.name||'document',item.mimeType||'');
   if(dataUrl.indexOf('data:')===0&&!stored.ok)return {ok:false,message:stored.message||'ফাইলটি Drive-এ সংরক্ষণ করা যায়নি।'};
   const headers=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
   const rowData={Serial:nextSerial_(sh),FileID:'FIL-'+Date.now(),Name:item.name||'',Type:item.type||'',MimeType:item.mimeType||'',DataURL:dataUrl.length<=40000?dataUrl:'',Size:item.size||0,Folder:item.folder||'GENERAL',Status:'ACTIVE',CreatedAt:now_(),DriveFileId:stored.fileId||'',DriveUrl:stored.url||'',DriveDownloadUrl:stored.downloadUrl||'',TenantAccount:tenantIdentity_(token).key};
@@ -5575,7 +5572,7 @@ function listAllDocuments2026(token,query){
       const name=String(get('Name')||''),fid=String(get('FileID')||''),type=String(get('Type')||'ফাইল');
       let url=String(get('DriveUrl')||''),download=String(get('DriveDownloadUrl')||''),driveId=String(get('DriveFileId')||''),raw=String(get('DataURL')||'');
       if(!url&&/^https?:\/\//i.test(raw)){url=raw;download=raw;}
-      if(!url&&raw.indexOf('data:')===0){const stored=allDocumentsStoreDriveFile2026_(raw,name||fid,String(get('MimeType')||''));if(stored.ok){url=stored.url;download=stored.downloadUrl;driveId=stored.fileId;const rowNum=v.length-ri;if(idx.DriveFileId!=null)filesSh.getRange(rowNum,idx.DriveFileId+1).setValue(driveId);if(idx.DriveUrl!=null)filesSh.getRange(rowNum,idx.DriveUrl+1).setValue(url);if(idx.DriveDownloadUrl!=null)filesSh.getRange(rowNum,idx.DriveDownloadUrl+1).setValue(download);}}
+      if(!url&&raw.indexOf('data:')===0){const stored=allDocumentsStoreDriveFile2026_(token,raw,name||fid,String(get('MimeType')||''));if(stored.ok){url=stored.url;download=stored.downloadUrl;driveId=stored.fileId;const rowNum=v.length-ri;if(idx.DriveFileId!=null)filesSh.getRange(rowNum,idx.DriveFileId+1).setValue(driveId);if(idx.DriveUrl!=null)filesSh.getRange(rowNum,idx.DriveUrl+1).setValue(url);if(idx.DriveDownloadUrl!=null)filesSh.getRange(rowNum,idx.DriveDownloadUrl+1).setValue(download);}}
       push({ArchiveID:fid,DocType:type||'ফাইল',RefID:fid,Name:name,Class:String(get('Folder')||''),CreatedAt:get('CreatedAt'),UpdatedAt:get('CreatedAt'),DriveFileId:driveId,DriveUrl:url,DriveDownloadUrl:download,SourceType:'FILES'});
     });
   }
