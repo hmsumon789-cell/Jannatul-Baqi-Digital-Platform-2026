@@ -1357,7 +1357,7 @@ function approveAccount(token,type,id,status,permissions){
     if(matches.length!==1)return {ok:false,message:matches.length?'একই Account ID একাধিকবার পাওয়া গেছে; নিরাপত্তার জন্য অনুমোদন বন্ধ করা হয়েছে।':'Account পাওয়া যায়নি: '+id};
     const rowIndex=matches[0]+1,targetRow=vals[matches[0]],usernameCol=h.indexOf('Username'),roleCol=h.indexOf('Role');
     const targetUsername=usernameCol>=0?String(targetRow[usernameCol]||'').trim().toLowerCase():'';
-    const targetRole=roleCol>=0?String(targetRow[roleCol]||'').trim().toUpperCase().replace(/\\s+/g,'_'):'';
+    const targetRole=roleCol>=0?String(targetRow[roleCol]||'').trim().toUpperCase().replace(/\s+/g,'_'):'';
     if(type==='admin'&&(targetUsername==='superadmin'||targetRole==='SUPER_ADMIN'||targetRole==='SUPERADMIN')){
       notifySuperAdminSecurity_(actor,'Blocked approval/permission change attempt',targetUsername||id,'Attempt to change primary Super Admin status/permissions was blocked.');
       log_(actor,'security-blocked-approval-change','admin',id+' | primary Super Admin protected');
