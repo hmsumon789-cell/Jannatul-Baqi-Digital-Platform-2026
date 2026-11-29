@@ -780,6 +780,20 @@ function getModulesForSession_(token){
   const allowed=String(a.Permissions||'').split(',').map(x=>x.trim()).filter(Boolean);
   return all.filter(x=>allowed.includes(x[0]));
 }
+function listTenantAwareRows2026_(token,sheet,limit) {
+  const session=auth_(token);
+  const type=String(session.accountType||'admin');
+  const username=String(session.username||'').trim();
+  const registrySheet=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
+  const account=findBy_(registrySheet,'Username',username);
+  if(!account) throw new Error('TENANT_ACCOUNT_NOT_FOUND');
+  if(isRootSession_(session,account)) return listRows_(sheet,token,limit);
+  const status=String(account.TenantDatabaseStatus||'').trim().toUpperCase();
+  if(status!=='ACTIVE') return listRows_(sheet,token,limit);
+  const ss=tenantSpreadsheetForToken_(token);
+  ensureSheet_(ss,sheet,HEADERS[sheet]);
+  return listRowsFromSpreadsheet_(ss,sheet,limit);
+}
 function getModuleList(token,key){
   auth_(token);
   const map={
@@ -800,7 +814,7 @@ function getModuleList(token,key){
   const item=map[String(key||'')];
   if(!item) return {ok:false,message:'তালিকা ফিচার পাওয়া যায়নি।'};
   requireFeature_(token,item[1]);
-  return {ok:true,key:String(key),rows:listRows_(item[0],token,5000)};
+  return {ok:true,key:String(key),rows:(['students','mobileNumbers'].includes(String(key))?listTenantAwareRows2026_(token,item[0],5000):listRows_(item[0],token,5000))};
 }
 
 function isSuperAdmin_(token){
