@@ -3937,13 +3937,28 @@ function queueOnlinePaymentSms_(mobile,message,spreadsheet){
     if(sh)sh.appendRow([nextSerial_(sh),'SMS-OP-'+Date.now()+'-'+Math.floor(Math.random()*1000),m,message,'QUEUED','','',now_()]);
   }catch(e){}
 }
+function onlinePaymentInstitutionName2026_(spreadsheet){
+  try{
+    const sh=spreadsheet&&spreadsheet.getSheetByName(SHEETS.CONFIG);
+    if(sh&&sh.getLastRow()>1){
+      const rows=sh.getDataRange().getValues();
+      for(let i=1;i<rows.length;i++)if(String(rows[i][0]||'').trim()==='INSTITUTION_BN'&&String(rows[i][1]||'').trim())return String(rows[i][1]).trim();
+    }
+  }catch(e){}
+  return APP.nameBn;
+}
 function notifyOnlinePayment_(data,status,receiptId){
   data=data||{};const targets=getOnlinePaymentNotifyTargets_();
-  let tenantWorkbook=masterSpreadsheet_();
   const tenantKey=String(data.TenantAccount||'').trim();
+  let tenantWorkbook=tenantKey==='PUBLIC_LOGIN'||!tenantKey?masterSpreadsheet_():null;
+  let payerOwnerResolved=!tenantKey||tenantKey==='PUBLIC_LOGIN';
   if(tenantKey&&tenantKey!=='PUBLIC_LOGIN'){
-    try{const paymentOwner=findOnlinePaymentOwner2026_(String(data.StudentID||'').trim(),tenantKey);if(paymentOwner)tenantWorkbook=paymentOwner.spreadsheet;}catch(ownerError){}
+    try{
+      const paymentOwner=findOnlinePaymentOwner2026_(String(data.StudentID||'').trim(),tenantKey);
+      if(paymentOwner){tenantWorkbook=paymentOwner.spreadsheet;payerOwnerResolved=true;}
+    }catch(ownerError){payerOwnerResolved=false;}
   }
+  const institutionName=onlinePaymentInstitutionName2026_(tenantWorkbook||masterSpreadsheet_());
   const payerMobile=normalizeBdMobile_(data.PayerMobile||data.Mobile||'');
   const payerEmail=String(data.PayerEmail||data.Email||'').trim();
   const amount=Number(data.Amount||0).toLocaleString('bn-BD');
@@ -3951,11 +3966,13 @@ function notifyOnlinePayment_(data,status,receiptId){
   const ref=String(data.Reference||'').trim();
   const subject=status==='PAID'?'অনলাইন পেমেন্ট সফল — '+studentId:'অনলাইন পেমেন্ট অনুরোধ — '+studentId;
   const statusText=status==='PAID'?'পেমেন্ট অনুমোদিত/সফল হয়েছে।':'পেমেন্ট অনুরোধ গ্রহণ হয়েছে এবং Super Admin অনুমোদনের অপেক্ষায় আছে।';
-  const body='জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা\n\n'+statusText+'\nশিক্ষার্থী: '+name+'\nStudent ID: '+studentId+'\nপরিমাণ: '+amount+' টাকা\nমাধ্যম: '+String(data.Method||'')+'\nReference: '+ref+'\nমাস: '+String(data.Month||'')+'\nখাত: '+String(data.Category||'')+(receiptId?'\nReceipt ID: '+receiptId:'')+'\n\nJannatul Baqi Digital Platform 2026';
-  if(payerEmail)sendOnlinePaymentEmail_(payerEmail,subject,body);
-  if(payerMobile)queueOnlinePaymentSms_(payerMobile,statusText+' Student ID: '+studentId+' | Amount: '+amount+' টাকা'+(receiptId?' | Receipt: '+receiptId:''),tenantWorkbook);
+  const body=institutionName+'\\n\\n'+statusText+'\\nশিক্ষার্থী: '+name+'\\nStudent ID: '+studentId+'\\nপরিমাণ: '+amount+' টাকা\\nমাধ্যম: '+String(data.Method||'')+'\\nReference: '+ref+'\\nমাস: '+String(data.Month||'')+'\\nখাত: '+String(data.Category||'')+(receiptId?'\\nReceipt ID: '+receiptId:'')+'\\n\\nJannatul Baqi Digital Platform 2026';
+  if(payerOwnerResolved){
+    if(payerEmail)sendOnlinePaymentEmail_(payerEmail,subject,body);
+    if(payerMobile&&tenantWorkbook)queueOnlinePaymentSms_(payerMobile,statusText+' Student ID: '+studentId+' | Amount: '+amount+' টাকা'+(receiptId?' | Receipt: '+receiptId:''),tenantWorkbook);
+  }
   targets.admins.forEach(function(a){
-    if(a.email)sendOnlinePaymentEmail_(a.email,'[Super Admin] '+subject,body+'\n\nপ্রদানকারী: '+payerMobile+' | '+payerEmail);
+    if(a.email)sendOnlinePaymentEmail_(a.email,'[Super Admin] '+subject,body+'\\n\\nপ্রদানকারী: '+payerMobile+' | '+payerEmail);
     if(a.mobile)queueOnlinePaymentSms_(a.mobile,'[Super Admin] '+statusText+' Student ID: '+studentId+' | Amount: '+amount+' টাকা'+(receiptId?' | Receipt: '+receiptId:''),masterSpreadsheet_());
   });
 }
