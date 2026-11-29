@@ -2144,9 +2144,11 @@ function createAdmitCardFromCandidate(token,studentId,exam) {
   });
 }
 function getStudent360(token,studentId) {
-  auth_(token); ensureStudentWorkflowColumns_();
+  auth_(token);
+  const ss=mediaSpreadsheetForToken2026_(token);
+  ensureStudentWorkflowColumns_(ss);
   const inputId=String(studentId||'').trim();
-  const resolved=resolveAdmissionIdentifier_(inputId);
+  const resolved=resolveAdmissionIdentifier_(inputId,ss);
   const id=String(resolved.studentId||inputId).trim();
   const student=listRows_(SHEETS.STUDENTS,token,10000).find(function(r){return String(r.StudentID||'').trim()===id;})||null;
   if(!student) return {ok:false,message:'এই Student ID-তে আপনার প্রতিষ্ঠানের শিক্ষার্থী পাওয়া যায়নি।'};
