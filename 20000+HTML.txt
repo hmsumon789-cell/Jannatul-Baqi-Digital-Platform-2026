@@ -12298,7 +12298,8 @@ body.dark #jbDocumentBuilderEntry2026{background:#000;color:#ffe95c;border-color
     if(!app)return;
     var anchor=app.querySelector('.dashboard-nav')||app.querySelector('main')||app.firstElementChild;
     if(!anchor||!anchor.parentNode)return;
-    var row=document.getElementById('jbExamDocumentRow2026');
+    var row=document.getElementById('jbExamDocumentRow2026'),features=document.getElementById('featureSelect');
+    if(features){var first=features.options&&features.options[0];if(first)first.textContent='সকল ফিচার';features.style.width='120px';features.style.minWidth='120px';}
     if(!row){
       row=document.createElement('div');
       row.id='jbExamDocumentRow2026';
@@ -12307,21 +12308,20 @@ body.dark #jbDocumentBuilderEntry2026{background:#000;color:#ffe95c;border-color
       exam.type='button';exam.className='primary';exam.id='jbExamDashboardEntry2026';
       exam.textContent='📝 পরীক্ষা ড্যাশবোর্ড';
       exam.onclick=function(){if(typeof window.openExamDashboard==='function')window.openExamDashboard();};
-      var docs=document.createElement('button');
-      docs.type='button';docs.className='primary';docs.id='jbAllDocumentsEntry2026';
-      docs.textContent='📚 অল ডকুমেন্টস';docs.title='মার্কশিট, ফলাফল, আইডি কার্ড, অ্যাডমিট কার্ড, সনদপত্র ও মানি রিসিট';
-      docs.onclick=function(){if(typeof window.jbShowCardTypeList2026==='function')window.jbShowCardTypeList2026();else if(typeof window.openModule==='function')window.openModule('documents');};
-      row.appendChild(exam);row.appendChild(docs);
+      row.appendChild(exam);if(features)row.appendChild(features);
       var approval=document.getElementById('accountManagerBtn');
       if(approval){approval.title='Super Admin — Account Approval';row.appendChild(approval);}
       anchor.parentNode.insertBefore(row,anchor.nextSibling);
     }else{
+      if(features&&!row.contains(features))row.appendChild(features);
       var approval=document.getElementById('accountManagerBtn');
       if(approval&&!row.contains(approval))row.appendChild(approval);
     }
   }
   addEntry();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addEntry);
+  
+  
   
   
 })();
