@@ -1143,11 +1143,54 @@ function submitAccountReview(token,type,id,note){
 /* ===== END TWO-STAGE ACCOUNT REVIEW ===== */
 
 function getAccountControlData(token){
-  ensureAccountReviewColumns_();
-  if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin অনুমোদন ও পারমিশন পরিবর্তন করতে পারবেন।'};
-  // Never send stored password fields to the browser.
-  const safeAccounts=function(rows){return rows.filter(function(r){const u=String(r.Username||'').trim().toLowerCase(),role=String(r.Role||'').trim().toUpperCase().replace(/\s+/g,'_');return !(u==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN');}).map(function(r){delete r.Password;delete r.PasswordHash;delete r.password;delete r.passwordHash;return r;});};
-  return {ok:true,admins:safeAccounts(listRows_(SHEETS.ADMINS,token,500)),madrasas:safeAccounts(listRows_(SHEETS.MADRASAS,token,500)),admissions:listRows_(SHEETS.ADMISSIONS,token,500).filter(function(r){return ['PENDING','SUBMITTED','SUBMITTED_TO_SUPER_ADMIN','PENDING_PAYMENT'].indexOf(String(r.Status||r.ApprovalStatus||'').trim().toUpperCase())>=0;}),modules:getModules_()};
+  try{
+    const session=auth_(token),actor=String(session.username||'').trim().toLowerCase();
+    const verifyMasterSuperAdmin=function(){
+      if(!actor||String(session.accountType||'admin').toLowerCase()==='madrasa')return false;
+      const master=masterSpreadsheet_(),sh=master.getSheetByName(SHEETS.ADMINS);
+      if(!sh)return false;
+      const rows=sh.getDataRange().getValues();if(!rows.length)return false;
+      const h=rows[0].map(function(x){return String(x||'').trim();}),uc=h.indexOf('Username'),rc=h.indexOf('Role');
+      if(uc<0||rc<0)return false;
+      const matches=rows.slice(1).filter(function(row){return String(row[uc]||'').trim().toLowerCase()===actor;});
+      if(matches.length!==1)return false;
+      const role=String(matches[0][rc]||'').trim().toUpperCase().replace(/\s+/g,'_');
+      return role==='SUPER_ADMIN'||role==='SUPERADMIN';
+    };
+    if(!verifyMasterSuperAdmin())return {ok:false,message:'শুধু Super Admin অনুমোদন ও পারমিশন পরিবর্তন করতে পারবেন।'};
+    ensureAccountReviewColumns_();
+    auth_(token);
+    if(!verifyMasterSuperAdmin())return {ok:false,message:'Master Registry-তে Super Admin Session যাচাই করা যায়নি।'};
+    const master=masterSpreadsheet_();
+    const safeAccounts=function(sheetName,limit){
+      const sh=master.getSheetByName(sheetName);
+      if(!sh)return [];
+      const values=sh.getDataRange().getValues();if(values.length<2)return [];
+      const headers=values[0].map(function(x){return String(x||'').trim();});
+      return values.slice(1,Math.min(values.length,limit+1)).map(function(row){
+        const item={};
+        headers.forEach(function(key,i){if(key)item[key]=row[i];});
+        const u=String(item.Username||'').trim().toLowerCase(),role=String(item.Role||'').trim().toUpperCase().replace(/\s+/g,'_');
+        if(u==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN')return null;
+        delete item.Password;delete item.PasswordHash;delete item.password;delete item.passwordHash;
+        return item;
+      }).filter(Boolean);
+    };
+    const admissionSheet=master.getSheetByName(SHEETS.ADMISSIONS);
+    let admissions=[];
+    if(admissionSheet){
+      const values=admissionSheet.getDataRange().getValues();
+      if(values.length>1){
+        const headers=values[0].map(function(x){return String(x||'').trim();});
+        admissions=values.slice(1).map(function(row){
+          const item={};headers.forEach(function(key,i){if(key)item[key]=row[i];});return item;
+        }).filter(function(item){
+          return ['PENDING','SUBMITTED','SUBMITTED_TO_SUPER_ADMIN','PENDING_PAYMENT'].indexOf(String(item.Status||item.ApprovalStatus||'').trim().toUpperCase())>=0;
+        }).slice(0,500);
+      }
+    }
+    return {ok:true,admins:safeAccounts(SHEETS.ADMINS,500),madrasas:safeAccounts(SHEETS.MADRASAS,500),admissions:admissions,modules:getModules_()};
+  }catch(e){return {ok:false,message:'Account Control তথ্য আনতে ত্রুটি: '+String(e&&e.message||e)};}
 }
 function getActiveLoginControlData(token){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin All Account Control ব্যবহার করতে পারবেন।'};
