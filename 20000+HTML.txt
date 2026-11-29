@@ -1606,7 +1606,7 @@ body.gold #loginContactStrip20261013{background:#fff9e7!important;color:#4a3300!
         <select id="featureSelect" class="field features-select" onchange="openDashboardFeature2026(this.value)">
           <option value="">সকল ফিচার তালিকা</option>
         </select>
-        <button id="allListsButton2026" class="primary" type="button">📋 তালিকা</button>
+        <button id="allListsButton2026" class="primary" type="button">📋 অল তালিকা</button>
       </div>
       <h2>প্রশাসনিক ড্যাশবোর্ড</h2>
       <div class="dashboard-title-right">
@@ -3449,7 +3449,7 @@ async function approvedLoginSubmit(){var u=$('approvedLoginUser').value.trim(),p
 </script>
 <script id="account-approval-manager-js">
 (function(){
-const ACCOUNT_PERMS=[['institution','প্রতিষ্ঠান পরিচিতি'],['student','ছাত্র/ছাত্রী অ্যাড করুন'],['teacher','শিক্ষক/শিক্ষিকা অ্যাড করুন'],['donor','দাতা সদস্য অ্যাড করুন'],['exam','পরীক্ষার্থী নিবন্ধন করুন'],['fees','বেতন-ফি আদায়'],['salary','বেতন প্রদান'],['notice','অল নোটিশ'],['report','অল রিপোর্ট'],['finance','আয়+ব্যয়'],['marks','মার্কশিট'],['idcard','আইডি কার্ড'],['admit','অ্যাডমিট কার্ড'],['entry','প্রবেশ পত্র'],['result','রেজাল্ট কার্ড'],['contact','কন্টাক্ট+ইমেইল ম্যানেজ'],['tc','টিসি/ছাড়পত্র'],['admin','নতুন অ্যাডমিন একাউন্ট'],['madrasa','নতুন মাদ্রাসা নিবন্ধন'],['admission','অনলাইন ভর্তি'],['payment','অনলাইন পেমেন্ট'],['attendance','ডিজিটাল হাজিরা'],['gallery','ফটো গ্যালারি'],['files','অল ডকুমেন্টস/ফাইল'],['excel','Excel শীট'],['sms','SMS পোর্টাল'],['students','ছাত্র/ছাত্রী তালিকা'],['teachers','শিক্ষক/শিক্ষিকা তালিকা'],['exams','পরীক্ষার্থী তালিকা'],['admins','অ্যাডমিন তালিকা'],['madrasas','নতুন নিবন্ধনকৃত মাদ্রাসার তালিকা'],['certificate','সার্টিফিকেট'],['receipt','মানিরিসিট'],['accountControl','অনুমোদন + ফিচার পারমিশন'],['maleMadrasa','নিবন্ধনকৃত পুরুষ মাদ্রাসা'],['femaleMadrasa','নিবন্ধনকৃত মহিলা মাদ্রাসা'],['help','পরামর্শ+যোগ+অভিযোগ']];
+const ACCOUNT_PERMS=[['institution','প্রতিষ্ঠান পরিচিতি'],['student','ছাত্র/ছাত্রী অ্যাড করুন'],['teacher','শিক্ষক/শিক্ষিকা অ্যাড করুন'],['donor','দাতা সদস্য যুক্ত করুন'],['exam','পরীক্ষার্থী নিবন্ধন করুন'],['fees','বেতন-ফি আদায়'],['salary','বেতন প্রদান'],['notice','অল নোটিশ'],['report','অল রিপোর্ট'],['finance','আয়/ব্যয় ভাউচার লোড করুন'],['marks','মার্কশিট'],['idcard','আইডি কার্ড'],['admit','অ্যাডমিট কার্ড'],['entry','প্রবেশ পত্র'],['result','রেজাল্ট কার্ড'],['contact','কন্টাক্ট+ইমেইল ম্যানেজ'],['tc','টিসি/ছাড়পত্র'],['admin','অ্যাডমিন নিবন্ধন+পেজ তৈরি করুন'],['madrasa','মাদ্রাসা নিবন্ধন+পেজ তৈরি করুন'],['admission','অনলাইন ভর্তি+আবেদন প্যানেল'],['payment','অনলাইন পেমেন্ট'],['attendance','ডিজিটাল হাজিরা'],['gallery','ফটো গ্যালারি'],['files','অল ডকুমেন্টস/ফাইল'],['excel','Excel শীট'],['sms','SMS পোর্টাল'],['students','ছাত্র/ছাত্রী তালিকা'],['teachers','শিক্ষক/শিক্ষিকা তালিকা'],['exams','পরীক্ষার্থী তালিকা'],['admins','অ্যাডমিন তালিকা'],['madrasas','নতুন নিবন্ধনকৃত মাদ্রাসার তালিকা'],['certificate','সার্টিফিকেট'],['receipt','মানিরিসিট'],['accountControl','অনুমোদন + ফিচার পারমিশন'],['maleMadrasa','নিবন্ধনকৃত পুরুষ মাদ্রাসা'],['femaleMadrasa','নিবন্ধনকৃত মহিলা মাদ্রাসা'],['help','পরামর্শ+যোগ+অভিযোগ']];
 function superUser(){var u=window.currentUser||currentUser||{};var r=String(u.Role||u.role||'').toUpperCase().replace(/\s+/g,'_');return r==='SUPER_ADMIN'||r==='SUPERADMIN'||String(u.Username||u.username||'').toLowerCase()==='superadmin'}
 window.openAccountManager=async function(){if(!superUser())return toast('শুধু Super Admin এই অংশ ব্যবহার করতে পারবেন।');openWindow('accountManagerWin');await refreshAccountManager()};
 window.refreshAccountManager=async function(){
@@ -4223,7 +4223,7 @@ body{padding-top:0!important}
     var w=document.getElementById('moduleListSelectorWin');
     if(!w){
       w=document.createElement('div');w.id='moduleListSelectorWin';w.className='window';
-      w.innerHTML='<div class="win-head"><b>📋 তালিকা নির্বাচন</b><button class="secondary" type="button" onclick="closeWindow(\'moduleListSelectorWin\')">✕</button></div><div class="win-body"><label style="display:block;font-weight:900;margin-bottom:6px">তালিকা নির্বাচন করুন</label><select id="moduleListSelector" class="field" style="width:100%;margin-bottom:10px"><option value="">— নির্বাচন করুন —</option>'+Object.keys(LIST_LABELS).map(function(k){return '<option value="'+k+'">'+esc(LIST_LABELS[k])+'</option>'}).join('')+'</select><button class="primary" type="button" onclick="openSelectedModuleList()">📋 তালিকা দেখুন</button></div>';
+      w.innerHTML='<div class="win-head"><b>📋 অল তালিকা</b><button class="secondary" type="button" onclick="closeWindow(\'moduleListSelectorWin\')">✕</button></div><div class="win-body"><label style="display:block;font-weight:900;margin-bottom:6px">তালিকা নির্বাচন করুন</label><select id="moduleListSelector" class="field" style="width:100%;margin-bottom:10px"><option value="">— নির্বাচন করুন —</option>'+Object.keys(LIST_LABELS).map(function(k){return '<option value="'+k+'">'+esc(LIST_LABELS[k])+'</option>'}).join('')+'</select><button class="primary" type="button" onclick="openSelectedModuleList()">📋 তালিকা দেখুন</button></div>';
       document.body.appendChild(w);dragWindow(w);
     }
     baseOpenWindow('moduleListSelectorWin');
@@ -10290,7 +10290,7 @@ window.saveResult=async function(k){
     ['maleMadrasas','🏫 নিবন্ধনকৃত পুরুষ মাদ্রাসার তালিকা','madrasas'],
     ['onlineAdmission','📥 অনলাইন ভর্তি তালিকা','admissions'],
     ['marksheet','📊 মার্কশিট তালিকা','results'],
-    ['mobileNumbers','📱 মোবাইল নাম্বার তালিকা','students'],
+    ['mobileNumbers','📱 মোবাইল নম্বর তালিকা','students'],
     ['mms','📨 এমএমএস তালিকা','sms'],
     ['sms','✉️ এসএমএস তালিকা','sms']
   ];
@@ -10298,7 +10298,7 @@ window.saveResult=async function(k){
   function ensureSelector(){
     var w=document.getElementById('listSelectorWindow2026');if(w)return w;
     w=document.createElement('div');w.id='listSelectorWindow2026';w.className='window';
-    var h='<div class="win-head"><b>📋 তালিকা নির্বাচন</b><button class="secondary" type="button" onclick="closeWindow(\'listSelectorWindow2026\')">✕</button></div><div class="win-body"><div class="list-selector-grid">';
+    var h='<div class="win-head"><b>📋 অল তালিকা</b><button class="secondary" type="button" onclick="closeWindow(\'listSelectorWindow2026\')">✕</button></div><div class="win-body"><div class="list-selector-grid">';
     ITEMS.forEach(function(x){h+='<button class="secondary" type="button" data-list-key="'+x[0]+'" data-backend-key="'+x[2]+'">'+x[1]+'</button>';});
     h+='</div></div>';w.innerHTML=h;document.body.appendChild(w);dragWindow(w);
     w.querySelectorAll('[data-list-key]').forEach(function(b){b.onclick=function(){closeWindow('listSelectorWindow2026');openListWindow(b.dataset.listKey,b.dataset.backendKey,b.textContent);};});
