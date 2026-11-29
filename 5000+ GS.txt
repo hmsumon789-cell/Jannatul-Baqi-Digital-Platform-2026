@@ -31,7 +31,7 @@ const SHEETS = {
 };
 
 const HEADERS = {
-  ADMINS:['Serial','AdminID','NameBN','NameAR','NameEN','Username','PasswordHash','Email','Mobile','WhatsApp','Address','Photo','BirthReg','NID','ApprovalID','Role','Status','CreatedAt','Password','Permissions','ApprovedBy','ApprovedAt'],
+  ADMINS:['Serial','AdminID','NameBN','NameAR','NameEN','Username','PasswordHash','Email','Mobile','WhatsApp','Address','Photo','BirthReg','NID','ApprovalID','Role','Status','CreatedAt','Password','Permissions','ApprovedBy','ApprovedAt','TenantSpreadsheetId','TenantDatabaseStatus'],
   STUDENTS:['Serial','StudentID','FormID','MobileID','EmailID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','MotherBN','MotherAR','MotherEN','DOB','Gender','Class','Department','Branch','Residence','Mobile','WhatsApp','Email','Address','Photo','BirthReg','NID','Documents','CreatedAt','ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'],
   TEACHERS:['Serial','TeacherID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','Mobile','WhatsApp','Email','Department','Branch','Gender','Address','Photo','BirthReg','NID','Documents','CreatedAt','FormID','ApplicationType','ApplicationStatus','ReviewedBy','ReviewedAt','RejectionReason'],
   DONORS:['Serial','DonorID','NameBN','NameAR','NameEN','Mobile','WhatsApp','Email','Address','Amount','Fund','Photo','CreatedAt'],
@@ -54,7 +54,7 @@ const HEADERS = {
   ADVISERS:['Serial','MemberID','NameBN','NameAR','NameEN','Role','Mobile','Email','Photo'],
   FOUNDERS:['Serial','MemberID','NameBN','NameAR','NameEN','Role','Mobile','Email','Photo'],
   LOCATION_MASTER:['Division','District','Upazila','Union','Ward','Post','Village'],
-  MADRASAS:['Serial','MadrasaID','GenderType','Name','FoundedYear','Founder','Muhtamim','Address','Mobile','StaffCount','StudentCount','Level','Status','CreatedAt','Username','Password','PasswordHash','ActiveDepartments','OtherDepartment','Ownership','ApprovedBy','ApprovedAt','Permissions'],
+  MADRASAS:['Serial','MadrasaID','GenderType','Name','FoundedYear','Founder','Muhtamim','Address','Mobile','StaffCount','StudentCount','Level','Status','CreatedAt','Username','Password','PasswordHash','ActiveDepartments','OtherDepartment','Ownership','ApprovedBy','ApprovedAt','Permissions','TenantSpreadsheetId','TenantDatabaseStatus'],
   SALARY:['Serial','SalaryID','EmployeeID','Name','Month','Amount','Method','Date','Note','CreatedAt'],
   CERTIFICATES:['Serial','CertificateID','StudentID','Type','IssueDate','Data'],
   ID_CARDS:['Serial','CardID','StudentID','IssueDate','Data'],
@@ -333,6 +333,43 @@ function render28SignalRecords_(viewSheet,signalCode) {
   viewSheet.getRange(6,1,displayRows.length,displayHeaders.length).setValues(displayRows);
   viewSheet.setFrozenRows(5);
   viewSheet.getRange(5,1,displayRows.length+1,displayHeaders.length).setWrap(true);
+}
+
+/**
+ * Create a dedicated operational workbook for one account.
+ * The master workbook remains the only account registry.
+ * NOTE: data-routing is deliberately separate; do not mark this database active
+ * until every operational read/write path has been routed and verified.
+ */
+function createTenantDatabase2026_(accountType, account) {
+  account = account || {};
+  const label = String(account.NameBN || account.Name || account.Username || 'Account').trim();
+  const ss = SpreadsheetApp.create('Jannatul Baqi | ' + label + ' | ' + String(account.AdminID || account.MadrasaID || 'TENANT'));
+  try {
+    const sheets = ss.getSheets();
+    if (sheets.length) sheets[0].setName(SHEETS.ADMINS);
+    Object.keys(SHEETS).forEach(function(key) {
+      ensureSheet_(ss, SHEETS[key], HEADERS[SHEETS[key]] || ['Value']);
+    });
+    const config = ss.getSheetByName(SHEETS.CONFIG);
+    const values = [
+      ['ACCOUNT_TYPE', String(accountType || ''), now_()],
+      ['ACCOUNT_ID', String(account.AdminID || account.MadrasaID || ''), now_()],
+      ['ACCOUNT_USERNAME', String(account.Username || ''), now_()],
+      ['INSTITUTION_BN', label, now_()],
+      ['INSTITUTION_AR', String(account.NameAR || ''), now_()],
+      ['INSTITUTION_EN', String(account.NameEN || label), now_()],
+      ['ADDRESS', String(account.Address || ''), now_()],
+      ['HOTLINE1', String(account.Mobile || ''), now_()],
+      ['EMAIL1', String(account.Email || ''), now_()],
+      ['LOGO_DATA', String(account.Photo || ''), now_()]
+    ];
+    if (config.getLastRow() <= 1) config.getRange(2, 1, values.length, 3).setValues(values);
+    return {id:ss.getId(), url:ss.getUrl()};
+  } catch (err) {
+    try { DriveApp.getFileById(ss.getId()).setTrashed(true); } catch (cleanupError) {}
+    throw err;
+  }
 }
 
 function setupSystem() {
