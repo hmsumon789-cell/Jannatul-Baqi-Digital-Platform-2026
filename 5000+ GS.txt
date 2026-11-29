@@ -4189,13 +4189,23 @@ function approveOnlinePayment(token,requestId){
 
 function rejectOnlinePayment(token,requestId,reason){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin Reject করতে পারবেন।'};
-  const sh=masterSpreadsheet_().getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
-  const vals=sh.getDataRange().getValues(),h=vals[0].map(String),idx=h.indexOf('RequestID');let rowNo=-1,row=null;
-  for(let i=1;i<vals.length;i++){if(String(vals[i][idx]).trim()===String(requestId).trim()){rowNo=i+1;row=objectFrom_(h,vals[i]);break;}}
-  if(!row)return {ok:false,message:'Payment request পাওয়া যায়নি।'};
-  if(String(row.Status).toUpperCase()!=='PENDING')return {ok:false,message:'এই payment ইতিমধ্যে processed হয়েছে।'};
-  const now=now_();sh.getRange(rowNo,h.indexOf('Status')+1).setValue('REJECTED');sh.getRange(rowNo,h.indexOf('ApprovedBy')+1).setValue(sessionUser_(token)||'');sh.getRange(rowNo,h.indexOf('ApprovedAt')+1).setValue(now);sh.getRange(rowNo,h.indexOf('FailureReason')+1).setValue(String(reason||'যাচাই হয়নি'));
-  log_(sessionUser_(token)||'','reject','ONLINE_PAYMENT',requestId+' / '+String(reason||''));return {ok:true,message:'Payment rejected.'};
+  const rejectionLock=LockService.getScriptLock();
+  if(!rejectionLock.tryLock(20000))return {ok:false,message:'অন্য একটি পেমেন্ট প্রক্রিয়া চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+  try{
+    const sh=masterSpreadsheet_().getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
+    const vals=sh.getDataRange().getValues(),h=vals[0].map(String),idx=h.indexOf('RequestID');if(idx<0)return {ok:false,message:'Payment request তালিকার RequestID কলাম পাওয়া যায়নি।'};
+    let rowNo=-1,row=null;
+    for(let i=1;i<vals.length;i++){if(String(vals[i][idx]||'').trim()===String(requestId||'').trim()){rowNo=i+1;row=objectFrom_(h,vals[i]);break;}}
+    if(!row)return {ok:false,message:'Payment request পাওয়া যায়নি।'};
+    if(String(row.Status).toUpperCase()!=='PENDING')return {ok:false,message:'এই payment ইতিমধ্যে processed হয়েছে। বর্তমান অবস্থা: '+String(row.Status||'অজানা')};
+    const statusCol=h.indexOf('Status'),byCol=h.indexOf('ApprovedBy'),atCol=h.indexOf('ApprovedAt'),reasonCol=h.indexOf('FailureReason');
+    if([statusCol,byCol,atCol,reasonCol].some(function(c){return c<0;}))return {ok:false,message:'Payment request sheet-এর প্রয়োজনীয় কলাম অসম্পূর্ণ।'};
+    const now=now_(),user=sessionUser_(token)||'';
+    sh.getRange(rowNo,statusCol+1).setValue('REJECTED');sh.getRange(rowNo,byCol+1).setValue(user);sh.getRange(rowNo,atCol+1).setValue(now);sh.getRange(rowNo,reasonCol+1).setValue(String(reason||'যাচাই হয়নি'));
+    SpreadsheetApp.flush();
+    log_(user,'reject','ONLINE_PAYMENT',requestId+' / '+String(reason||''));
+    return {ok:true,message:'Payment rejected.'};
+  }finally{rejectionLock.releaseLock();}
 }
 
 function getAdmissionPaymentStatus2026(token,requestId) {
