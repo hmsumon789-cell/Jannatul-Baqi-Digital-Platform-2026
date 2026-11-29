@@ -874,26 +874,46 @@ function setTeacherApplicationStatus(token,serial,status,reason){
   const key=String(serial||'').trim(),split=key.indexOf('::');
   if(split<1)return {ok:false,message:'আবেদনের Database পরিচয় পাওয়া যায়নি; তালিকা নতুন করে খুলুন।'};
   const sourceKey=key.slice(0,split),sourceSerial=key.slice(split+2);
-  let ss;
-  try{ss=sourceKey==='MASTER'?masterSpreadsheet_():SpreadsheetApp.openById(sourceKey);}
-  catch(e){return {ok:false,message:'আবেদনের Tenant Database খোলা যায়নি। '+String(e&&e.message||e)};}
-  const sh=ensureTeacherApprovalColumns_(ss);
-  if(!sh||sh.getLastRow()<2)return {ok:false,message:'TEACHERS শিটে কোনো আবেদন পাওয়া যায়নি।'};
-  const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),serialCol=headers.indexOf('Serial'),typeCol=headers.indexOf('ApplicationType');
-  let rowNo=-1;for(let i=1;i<values.length;i++){if(String(values[i][serialCol>=0?serialCol:0]).trim()===sourceSerial){rowNo=i+1;break;}}
-  if(rowNo<2)return {ok:false,message:'আবেদনটি TEACHERS শিটে পাওয়া যায়নি।'};
-  const current=sh.getRange(rowNo,1,1,headers.length).getValues()[0],docCol=headers.indexOf('Documents');let doc={};
-  if(docCol>=0){try{doc=typeof current[docCol]==='string'?JSON.parse(current[docCol]||'{}'):(current[docCol]||{});}catch(e){doc={};}}
-  const type=String((typeCol>=0?current[typeCol]:'')||doc.ApplicationType||doc.applicationType||doc.Type||'').trim().toUpperCase();
-  if(!/(TEACHER|STAFF|RECRUIT)/.test(type))return {ok:false,message:'এটি শিক্ষক/স্টাফ নিয়োগ আবেদন হিসেবে চিহ্নিত নয়।'};
-  const statusCol=headers.indexOf('ApplicationStatus'),currentStatus=statusCol>=0?String(current[statusCol]||'').toUpperCase():'';
-  if(currentStatus!=='PENDING')return {ok:false,message:'আবেদনটি ইতিমধ্যে পর্যালোচনা করা হয়েছে; তালিকা রিফ্রেশ করুন।'};
-  const savedStatus=finalStatus==='APPROVED'?'ACTIVE':finalStatus,actor=sessionUser_(token),reviewedAt=now_();
-  const set=function(name,value){const col=headers.indexOf(name);if(col>=0)sh.getRange(rowNo,col+1).setValue(value);};
-  set('ApplicationType',type);set('ApplicationStatus',savedStatus);set('ReviewedBy',actor);set('ReviewedAt',reviewedAt);set('RejectionReason',savedStatus==='REJECTED'?String(reason||'').trim():'');
-  if(docCol>=0){doc.ApplicationType=type;doc.ApplicationStatus=savedStatus;doc.ReviewedBy=actor;doc.ReviewedAt=reviewedAt;if(savedStatus==='REJECTED')doc.RejectionReason=String(reason||'').trim();sh.getRange(rowNo,docCol+1).setValue(JSON.stringify(doc));}
-  SpreadsheetApp.flush();log_(actor,'teacher_application_'+savedStatus.toLowerCase(),'TEACHERS',sourceSerial);
-  return {ok:true,serial:key,status:savedStatus,message:savedStatus==='REJECTED'?'আবেদনটি বাতিল করা হয়েছে।':'আবেদনটি অনুমোদিত হয়েছে।'};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি অনুমোদন প্রক্রিয়া চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+  try {
+    let ss;
+    if(sourceKey==='MASTER')ss=masterSpreadsheet_();
+    else {
+      const master=masterSpreadsheet_(),matches=[];
+      [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(name){
+        const registry=master.getSheetByName(name);
+        if(!registry||registry.getLastRow()<2)return;
+        const values=registry.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+        const dbCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus');
+        if(dbCol<0||statusCol<0)return;
+        for(let i=1;i<values.length;i++)if(String(values[i][dbCol]||'').trim()===sourceKey){
+          matches.push(String(values[i][statusCol]||'').trim().toUpperCase());
+        }
+      });
+      if(matches.length!==1||matches[0]!=='ACTIVE')return {ok:false,message:'এই Tenant Database বর্তমানে ACTIVE নয় বা Registry-তে পরিচয়টি অনন্য নয়; আবেদন অনুমোদন করা যাবে না।'};
+      ss=SpreadsheetApp.openById(sourceKey);
+    }
+    const sh=ensureTeacherApprovalColumns_(ss);
+    if(!sh||sh.getLastRow()<2)return {ok:false,message:'TEACHERS শিটে কোনো আবেদন পাওয়া যায়নি।'};
+    const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),serialCol=headers.indexOf('Serial'),typeCol=headers.indexOf('ApplicationType');
+    let rowNo=-1;for(let i=1;i<values.length;i++){if(String(values[i][serialCol>=0?serialCol:0]).trim()===sourceSerial){rowNo=i+1;break;}}
+    if(rowNo<2)return {ok:false,message:'আবেদনটি TEACHERS শিটে পাওয়া যায়নি।'};
+    const current=sh.getRange(rowNo,1,1,headers.length).getValues()[0],docCol=headers.indexOf('Documents');let doc={};
+    if(docCol>=0){try{doc=typeof current[docCol]==='string'?JSON.parse(current[docCol]||'{}'):(current[docCol]||{});}catch(e){doc={};}}
+    const type=String((typeCol>=0?current[typeCol]:'')||doc.ApplicationType||doc.applicationType||doc.Type||'').trim().toUpperCase();
+    if(!/(TEACHER|STAFF|RECRUIT)/.test(type))return {ok:false,message:'এটি শিক্ষক/স্টাফ নিয়োগ আবেদন হিসেবে চিহ্নিত নয়।'};
+    const statusCol=headers.indexOf('ApplicationStatus'),currentStatus=statusCol>=0?String(current[statusCol]||'').toUpperCase():'';
+    if(currentStatus!=='PENDING')return {ok:false,message:'আবেদনটি ইতিমধ্যে পর্যালোচনা করা হয়েছে; তালিকা রিফ্রেশ করুন।'};
+    const savedStatus=finalStatus==='APPROVED'?'ACTIVE':finalStatus,actor=sessionUser_(token),reviewedAt=now_();
+    const set=function(name,value){const col=headers.indexOf(name);if(col>=0)sh.getRange(rowNo,col+1).setValue(value);};
+    set('ApplicationType',type);set('ApplicationStatus',savedStatus);set('ReviewedBy',actor);set('ReviewedAt',reviewedAt);set('RejectionReason',savedStatus==='REJECTED'?String(reason||'').trim():'');
+    if(docCol>=0){doc.ApplicationType=type;doc.ApplicationStatus=savedStatus;doc.ReviewedBy=actor;doc.ReviewedAt=reviewedAt;if(savedStatus==='REJECTED')doc.RejectionReason=String(reason||'').trim();sh.getRange(rowNo,docCol+1).setValue(JSON.stringify(doc));}
+    SpreadsheetApp.flush();log_(actor,'teacher_application_'+savedStatus.toLowerCase(),'TEACHERS',sourceSerial);
+    return {ok:true,serial:key,status:savedStatus,message:savedStatus==='REJECTED'?'আবেদনটি বাতিল করা হয়েছে।':'আবেদনটি অনুমোদিত হয়েছে।'};
+  } finally {
+    lock.releaseLock();
+  }
 }
 /* ===== END TEACHER / STAFF APPLICATION APPROVAL ===== */
 
