@@ -632,8 +632,10 @@ function verifyLoginOtp(token,username,code) {
     const cache=CacheService.getScriptCache(),otpToken=String(token||''),otpKey='OTP:'+otpToken,failKey='OTP_FAIL:'+hash_(otpToken),raw=cache.get(otpKey);
     if(!raw)return {ok:false,message:'OTP-এর সময় শেষ হয়েছে। আবার লগইন করুন।'};
     const d=JSON.parse(raw),user=String(username||'').trim();
-    if(String(d.username||'').trim().toLowerCase()!==user.toLowerCase()||Date.now()>Number(d.expires||0))return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
-    const submitted=hash_(String(code||'').replace(new RegExp('[^0-9]','g'),''));
+    if(String(d.username||'').trim().toLowerCase()!==user.toLowerCase()||Date.now()>=Number(d.expires||0))return {ok:false,message:'OTP অবৈধ বা মেয়াদ শেষ।'};
+    const normalizedCode=normalizeOtpDigits2026_(code);
+    if(!/^[0-9]{6}$/.test(normalizedCode))return {ok:false,message:'৬ সংখ্যার সঠিক OTP লিখুন।'};
+    const submitted=hash_(normalizedCode);
     if(submitted!==d.otpHash){
       const attempts=Number(cache.get(failKey)||0)+1;
       if(attempts>=5){
@@ -3261,7 +3263,16 @@ function ensureSheet_(ss,name,headers) {
 
 function append_(name,row){ SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name).appendRow(row); }
 function now_(){ return Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd HH:mm:ss'); }
-function generateOtp_(){ return String(Math.floor(100000+Math.random()*900000)); }
+function generateOtp_(){
+  const seed=Utilities.getUuid(),hex=hash_(seed).slice(0,8);
+  return String(100000+(parseInt(hex,16)%900000));
+}
+function normalizeOtpDigits2026_(value){
+  return String(value==null?'':value).replace(/[০-৯٠-٩]/g,function(ch){
+    const code=ch.charCodeAt(0);
+    return String(code>=0x09D6&&code<=0x09DF?code-0x09D6:code-0x0660);
+  });
+}
 function hash_(s){ return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(s),Utilities.Charset.UTF_8).map(b=>('0'+(b&255).toString(16)).slice(-2)).join(''); }
 function maskEmail_(e){ const p=String(e).split('@'); return p.length<2?'':p[0].slice(0,2)+'***@'+p[1]; }
 function sendOtpEmail_(to,otp,user){
