@@ -2986,12 +2986,15 @@ function getInstitutionForSession_(token) {
 }
 function listRows_(sheet,token,limit){
   const session=token?auth_(token):null;
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheet); if(!sh||sh.getLastRow()<2)return [];
+  const identity=session&&isTenantScopedSheet_(sheet)?tenantIdentity_(token):null;
+  const sourceSS=identity&&!identity.root?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
+  const isolated=identity&&!identity.root&&sourceSS.getId()!==masterSpreadsheet_().getId();
+  const sh=sourceSS.getSheetByName(sheet); if(!sh||sh.getLastRow()<2)return [];
   const v=sh.getDataRange().getValues(), h=v[0].map(String);
   let rows=v.slice(1).map(r=>objectFrom_(h,r));
   if(session) {
-    if(isTenantScopedSheet_(sheet))rows=rows.filter(function(row){return tenantCanSeeRow_(sheet,h,h.map(function(k){return row[k];}),token);});
-    else if(sheet==='ADMINS'||sheet==='MADRASAS') {const identity=tenantIdentity_(token);if(!identity.root)rows=rows.filter(function(row){return String(row.Username||'').trim()===identity.username;});}
+    if(isTenantScopedSheet_(sheet)&&!isolated)rows=rows.filter(function(row){return tenantCanSeeRow_(sheet,h,h.map(function(k){return row[k];}),token);});
+    else if(sheet==='ADMINS'||sheet==='MADRASAS') {const accountIdentity=tenantIdentity_(token);if(!accountIdentity.root)rows=rows.filter(function(row){return String(row.Username||'').trim()===accountIdentity.username;});}
   }
   return rows.slice(0,limit||1000);
 }
