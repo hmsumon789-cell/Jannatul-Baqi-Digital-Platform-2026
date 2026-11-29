@@ -2002,9 +2002,40 @@ function getPendingStudents(token) {
   if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin Pending Student অনুমোদন করতে পারবেন।'};
   return getStudentMasterList(token,'PENDING');
 }
+function findStudentApprovalSpreadsheet2026_(studentId) {
+  const master=masterSpreadsheet_(), requested=String(studentId||'').trim(), targets=[];
+  const matches=function(ss){
+    const sh=ss.getSheetByName(SHEETS.STUDENTS);
+    if(!sh||sh.getLastRow()<2)return false;
+    const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+    const idCol=headers.indexOf('StudentID'),signalCol=headers.indexOf('STD-সংকেত');
+    return values.some(function(row,i){return i>0&&((idCol>=0&&String(row[idCol]||'').trim()===requested)||(signalCol>=0&&String(row[signalCol]||'').trim()===requested));});
+  };
+  if(matches(master))targets.push(master);
+  [SHEETS.ADMINS,SHEETS.MADRASAS].forEach(function(name){
+    const registry=master.getSheetByName(name);
+    if(!registry||registry.getLastRow()<2)return;
+    const values=registry.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+    const dbCol=headers.indexOf('TenantSpreadsheetId'),statusCol=headers.indexOf('TenantDatabaseStatus');
+    for(let i=1;i<values.length;i++){
+      const dbId=dbCol>=0?String(values[i][dbCol]||'').trim():'';
+      const dbStatus=statusCol>=0?String(values[i][statusCol]||'').trim().toUpperCase():'';
+      if(!dbId||dbStatus!=='ACTIVE')continue;
+      const tenant=SpreadsheetApp.openById(dbId);
+      if(matches(tenant))targets.push(tenant);
+    }
+  });
+  if(targets.length>1)throw new Error('STUDENT_ID_AMBIGUOUS_ACROSS_DATABASES');
+  return targets.length?targets[0]:null;
+}
 function approveStudent(token,studentId,status,spreadsheet) {
   if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin Student অনুমোদন করতে পারবেন।'};
-  const approvalSs=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
+  let approvalSs=spreadsheet;
+  if(!approvalSs){
+    try{approvalSs=findStudentApprovalSpreadsheet2026_(studentId);}
+    catch(e){return {ok:false,message:'Student-এর Database নির্ধারণ করা যায়নি। '+String(e&&e.message||e)};}
+  }
+  if(!approvalSs)return {ok:false,message:'মাস্টার বা ACTIVE Tenant Database-এ Student পাওয়া যায়নি।'};
   ensureStudentWorkflowColumns_(approvalSs);
   const sh=approvalSs.getSheetByName(SHEETS.STUDENTS);
   const vals=sh.getDataRange().getValues(), h=vals[0].map(String), idCol=h.indexOf('StudentID'), stdCol=h.indexOf('STD-সংকেত');
