@@ -3950,7 +3950,7 @@ function notifyOnlinePayment_(data,status,receiptId){
     if(a.mobile)queueOnlinePaymentSms_(a.mobile,'[Super Admin] '+statusText+' Student ID: '+studentId+' | Amount: '+amount+' টাকা'+(receiptId?' | Receipt: '+receiptId:''));
   });
 }
-function findOnlinePaymentReference2026_(reference,master){
+function findOnlinePaymentReference2026_(reference,master,excludeRequestId){
   const ref=String(reference||'').trim().toUpperCase();
   if(!ref)return {used:false};
   try{
@@ -3981,7 +3981,9 @@ function findOnlinePaymentReference2026_(reference,master){
         const rows=req.getDataRange().getValues(),headers=rows[0].map(String),ri=headers.indexOf('Reference'),si=headers.indexOf('Status');
         if(ri>=0&&rows.slice(1).some(function(row){
           const status=si>=0?String(row[si]||'').trim().toUpperCase():'';
-          return String(row[ri]||'').trim().toUpperCase()===ref&&['PENDING','APPROVED'].indexOf(status)>=0;
+          const requestCol=headers.indexOf('RequestID');
+          const isExcluded=requestCol>=0&&String(row[requestCol]||'').trim()===String(excludeRequestId||'').trim();
+          return !isExcluded&&String(row[ri]||'').trim().toUpperCase()===ref&&['PENDING','APPROVED'].indexOf(status)>=0;
         }))return {used:true};
       }
     }
@@ -4121,6 +4123,9 @@ function findOnlinePaymentOwner2026_(studentId) {
 
 function approveOnlinePayment(token,requestId){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin অনুমোদন করতে পারবেন।'};
+  const approvalLock=LockService.getScriptLock();
+  if(!approvalLock.tryLock(20000))return {ok:false,message:'অন্য একটি পেমেন্ট অনুমোদন প্রক্রিয়া চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+  try{
   const master=masterSpreadsheet_();
   const sh=master.getSheetByName(ONLINE_PAYMENT_REQUEST_SHEET);if(!sh)return {ok:false,message:'Pending payment sheet পাওয়া যায়নি।'};
   const vals=sh.getDataRange().getValues(),h=vals[0].map(String),idx=h.indexOf('RequestID');let rowNo=-1,row=null;
@@ -4135,6 +4140,11 @@ function approveOnlinePayment(token,requestId){
   const ss=owner.spreadsheet,student=owner.student;
   const paySheet=ensureSheet_(ss,SHEETS.PAYMENTS,HEADERS[SHEETS.PAYMENTS]);ensureTenantSheetColumn_(paySheet);
   const paymentId='PAY-OP-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase(),paymentDate=now_();
+  if(String(row.Reference||'').trim()){
+    const referenceCheck=findOnlinePaymentReference2026_(row.Reference,master,requestId);
+    if(referenceCheck.error)return {ok:false,message:'Reference ID পুনরায় যাচাই করা যায়নি; অনুমোদন বন্ধ রাখা হয়েছে। '+referenceCheck.error};
+    if(referenceCheck.used)return {ok:false,message:'এই Reference ID দিয়ে ইতিমধ্যে অন্য পেমেন্ট রেকর্ড হয়েছে; অনুমোদন বন্ধ রাখা হয়েছে।'};
+  }
   const paymentHeaders=paySheet.getRange(1,1,1,paySheet.getLastColumn()).getValues()[0].map(String);
   const paymentRecord={Serial:nextSerial_(paySheet),PaymentID:paymentId,StudentID:String(row.StudentID||''),Name:row.Name||student.NameBN||student.NameEN||'',Month:row.Month||'',Category:row.Category||'',Amount:amount,Method:row.Method||'',Reference:row.Reference||'',Date:paymentDate,Note:row.Note||'',CreatedAt:paymentDate,TenantAccount:owner.tenantKey};
   paySheet.appendRow(paymentHeaders.map(function(key){return paymentRecord[key]!==undefined?paymentRecord[key]:'';}));
