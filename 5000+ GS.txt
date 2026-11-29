@@ -897,10 +897,21 @@ function ensureAccountReviewColumns_(){
     });
   });
 }
-function accountAssetsFolder_(){
-  const name='Jannatul Baqi Account Assets 2026';
-  const it=DriveApp.getFoldersByName(name);
-  return it.hasNext()?it.next():DriveApp.createFolder(name);
+function accountAssetsFolder_(username){
+  const owner=String(username||'').trim().toLowerCase();
+  if(!owner)throw new Error('অ্যাকাউন্টের পরিচয় ছাড়া ছবি সংরক্ষণ করা যাবে না।');
+  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,owner);
+  const folderKey=digest.map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('').slice(0,24);
+  const props=PropertiesService.getScriptProperties(),key='ACCOUNT_ASSETS_FOLDER_2026_'+folderKey;
+  let folder=null,folderId=props.getProperty(key);
+  if(folderId){try{folder=DriveApp.getFolderById(folderId);}catch(e){folder=null;}}
+  if(!folder){
+    const name='Jannatul Baqi Account Assets - '+folderKey;
+    const it=DriveApp.getFoldersByName(name);
+    folder=it.hasNext()?it.next():DriveApp.createFolder(name);
+    props.setProperty(key,folder.getId());
+  }
+  return folder;
 }
 function storeAccountImage_(dataUrl,username,kind){
   const raw=String(dataUrl||'').trim();
@@ -911,7 +922,7 @@ function storeAccountImage_(dataUrl,username,kind){
   if(!bytes.length||bytes.length>20*1024*1024)throw new Error('অ্যাকাউন্টের ছবি 20 MB-এর বেশি হতে পারবে না।');
   const safe=String(username||'account').replace(/[^a-zA-Z0-9_-]/g,'_');
   const ext=(match[1].split('/')[1]||'jpg').replace(/[^a-zA-Z0-9]/g,'').slice(0,8)||'jpg';
-  const file=accountAssetsFolder_().createFile(Utilities.newBlob(bytes,match[1],safe+'-'+kind+'-'+Date.now()+'.'+ext));
+  const file=accountAssetsFolder_(username).createFile(Utilities.newBlob(bytes,match[1],safe+'-'+kind+'-'+Date.now()+'.'+ext));
   try{file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);}catch(e){}
   return 'DRIVE:'+file.getId();
 }
