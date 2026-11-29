@@ -3932,7 +3932,7 @@ function submitOnlinePayment(data,token){
   if(!inputId||!isFinite(amount)||amount<=0||!method)return {ok:false,message:'ভর্তি ফর্মের যেকোনো ID, মোবাইল/ইমেইল, Amount ও পেমেন্ট মাধ্যম সঠিকভাবে দিন।'};
   if(mode==='ADMISSION_DIRECT'&&token){auth_(token);requireFeature_(token,'admission');}
   if(method!=='হ্যান্ড ক্যাশ'&&!ref)return {ok:false,message:'Transaction / Reference ID দিন।'};
-  const paymentSs=(mode==='ADMISSION_DIRECT'&&token)?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
+  const paymentSs=(token&&(mode==='ADMISSION_DIRECT'||method==='হ্যান্ড ক্যাশ'))?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
   const resolved=resolveAdmissionIdentifier_(inputId,paymentSs);
   const id=String(resolved.studentId||inputId).trim();
   const st=resolved.student||findByInSpreadsheet_(paymentSs,SHEETS.STUDENTS,'StudentID',id);
