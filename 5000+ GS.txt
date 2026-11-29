@@ -4162,6 +4162,7 @@ function approveOnlinePayment(token,requestId){
   notifyOnlinePayment_({StudentID:row.StudentID,Name:paymentRecord.Name,Amount:amount,Method:row.Method,Reference:row.Reference,Month:row.Month,Category:row.Category,PayerMobile:row.PayerMobile,PayerEmail:row.PayerEmail},'PAID',receiptId);
   log_(user,'approve','ONLINE_PAYMENT',requestId+' / '+receiptId+' / '+owner.tenantKey);
   return {ok:true,receiptId:receiptId,receipt:receiptData,message:'পেমেন্ট অনুমোদিত। PAYMENTS ও RECEIPTS সংশ্লিষ্ট প্রতিষ্ঠানের Database-এ সংরক্ষিত হয়েছে।'};
+  }finally{approvalLock.releaseLock();}
 }
 
 function rejectOnlinePayment(token,requestId,reason){
