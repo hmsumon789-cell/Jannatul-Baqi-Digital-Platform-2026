@@ -3322,10 +3322,11 @@ function auth_(token){
   if(!raw)reject();
   let s,active;
   try{s=JSON.parse(raw);active=JSON.parse(props.getProperty(activeKey)||'null');}catch(e){reject();}
-  const type=String(s.accountType||'admin').trim().toLowerCase(),username=String(s.username||'').trim();
+  const type=String(s.accountType||'').trim().toLowerCase(),username=String(s.username||'').trim();
   if(!username||!['admin','madrasa'].includes(type)||!active)reject();
-  if(String(active.accountType||'admin').trim().toLowerCase()!==type||String(active.username||'').trim().toLowerCase()!==username.toLowerCase())reject();
-  if(Number(s.sessionVersion||0)!==getUserSessionVersion_(type,username))reject();
+  if(String(active.accountType||'').trim().toLowerCase()!==type||String(active.username||'').trim().toLowerCase()!==username.toLowerCase())reject();
+  const sessionVersion=Number(s.sessionVersion),currentVersion=getUserSessionVersion_(type,username);
+  if(!Number.isSafeInteger(sessionVersion)||sessionVersion<0||!Number.isSafeInteger(currentVersion)||currentVersion<0||sessionVersion!==currentVersion)reject();
   const master=masterSpreadsheet_(),sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,sh=master.getSheetByName(sheetName);
   if(!sh||sh.getLastRow()<2)reject();
   const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),userCol=headers.indexOf('Username'),statusCol=headers.indexOf('Status'),roleCol=headers.indexOf('Role');
@@ -3338,8 +3339,12 @@ function auth_(token){
 }
 function authAccountBranding_(token){return auth_(token);}
 function getUserSessionVersion_(type,username){
-  const normalizedType=String(type||'admin').trim().toLowerCase(),normalizedUser=String(username||'').trim().toLowerCase();
-  return Number(PropertiesService.getScriptProperties().getProperty('SESSION_VERSION:'+normalizedType+':'+normalizedUser)||0);
+  const normalizedType=String(type||'').trim().toLowerCase(),normalizedUser=String(username||'').trim().toLowerCase();
+  if(!normalizedUser||!['admin','madrasa'].includes(normalizedType))return NaN;
+  const raw=PropertiesService.getScriptProperties().getProperty('SESSION_VERSION:'+normalizedType+':'+normalizedUser);
+  if(raw===null)return 0;
+  const version=Number(raw);
+  return Number.isSafeInteger(version)&&version>=0?version:NaN;
 }
 function registerActiveSession_(token,username,type){
   const props=PropertiesService.getScriptProperties();
@@ -3369,16 +3374,16 @@ function updateSessionDeviceInfo(token,info){
 }
 function removeActiveSession_(token){if(token)PropertiesService.getScriptProperties().deleteProperty('ACTIVE_SESSION:'+String(token));}
 function invalidateUserSessions_(type,username){
-  type=String(type||'admin').trim().toLowerCase();username=String(username||'').trim().toLowerCase();
+  type=String(type||'').trim().toLowerCase();username=String(username||'').trim().toLowerCase();
   if(!username||!['admin','madrasa'].includes(type))return;
-  const props=PropertiesService.getScriptProperties(),key='SESSION_VERSION:'+type+':'+username;
-  props.setProperty(key,String(getUserSessionVersion_(type,username)+1));
+  const props=PropertiesService.getScriptProperties(),key='SESSION_VERSION:'+type+':'+username,current=getUserSessionVersion_(type,username);
+  props.setProperty(key,String(Number.isSafeInteger(current)&&current>=0?current+1:1));
   const all=props.getProperties();
   Object.keys(all).forEach(function(k){
     if(k.indexOf('ACTIVE_SESSION:')!==0)return;
     try{
       const s=JSON.parse(all[k]);
-      if(String(s.accountType||'admin').trim().toLowerCase()===type&&String(s.username||'').trim().toLowerCase()===username)props.deleteProperty(k);
+      if(String(s.accountType||'').trim().toLowerCase()===type&&String(s.username||'').trim().toLowerCase()===username)props.deleteProperty(k);
     }catch(e){props.deleteProperty(k);}
   });
 }
