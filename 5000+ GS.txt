@@ -1291,28 +1291,41 @@ function setAccountStatus(token,type,id,status){
   finally{lock.releaseLock();}
 }
 function resetAccountPassword(token,type,id,newPassword){
-  if(!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin Password reset করতে পারবেন।'};
-  newPassword=String(newPassword||''); if(newPassword.length<4)return {ok:false,message:'Password কমপক্ষে ৪ অক্ষরের দিন।'};
-  type=String(type||'').toLowerCase(); id=String(id||'').trim();
+  if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin Password reset করতে পারবেন।'};
+  newPassword=String(newPassword||'');if(newPassword.length<4)return {ok:false,message:'Password কমপক্ষে ৪ অক্ষরের দিন।'};
+  type=String(type||'').toLowerCase();id=String(id||'').trim();
   if(type!=='admin'&&type!=='madrasa')return {ok:false,message:'Account type সঠিক নয়।'};
-  const sheet=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS, key=type==='admin'?'AdminID':'MadrasaID', sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheet);
-  if(!sh)return {ok:false,message:'Account sheet পাওয়া যায়নি।'};
-  const vals=sh.getDataRange().getValues(); if(!vals.length)return {ok:false,message:'Account sheet খালি।'};
-  const h=vals[0].map(x=>String(x||'').trim()), keyCol=h.indexOf(key), idx=vals.findIndex((r,i)=>i>0&&keyCol>=0&&String(r[keyCol]||'').trim()===id);
-  if(idx<1)return {ok:false,message:'Account পাওয়া যায়নি।'};
-  if(type==='admin'){
-    const username=h.indexOf('Username')>=0?String(vals[idx][h.indexOf('Username')]||'').trim().toLowerCase():'';
-    const role=h.indexOf('Role')>=0?String(vals[idx][h.indexOf('Role')]||'').trim().toUpperCase().replace(/\s+/g,'_'):'';
-    if(username==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN'){
-      notifySuperAdminSecurity_(sessionUser_(token),'Blocked password reset attempt',username||id,'Attempt to reset the primary Super Admin password from account control was blocked. Password value was not recorded or emailed.');
-      log_(sessionUser_(token),'security-blocked-password-reset','admin',id+' | primary Super Admin protected');
-      return {ok:false,message:'নিরাপত্তার জন্য মূল Super Admin-এর Password এই তালিকা থেকে পরিবর্তন করা যাবে না।'};
+  if(!id)return {ok:false,message:'Account ID পাওয়া যায়নি।'};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Account Control কাজ চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+  try{
+    if(!isSuperAdmin_(token))return {ok:false,message:'Super Admin Session যাচাই করা যায়নি।'};
+    const sheet=type==='admin'?SHEETS.ADMINS:SHEETS.MADRASAS,key=type==='admin'?'AdminID':'MadrasaID',sh=masterSpreadsheet_().getSheetByName(sheet);
+    if(!sh)return {ok:false,message:'Account sheet পাওয়া যায়নি।'};
+    const vals=sh.getDataRange().getValues();if(!vals.length)return {ok:false,message:'Account sheet খালি।'};
+    const h=vals[0].map(function(x){return String(x||'').trim();}),keyCol=h.indexOf(key),idx=vals.findIndex(function(row,i){return i>0&&keyCol>=0&&String(row[keyCol]||'').trim()===id;});
+    if(idx<1)return {ok:false,message:'Account পাওয়া যায়নি।'};
+    if(type==='admin'){
+      const username=h.indexOf('Username')>=0?String(vals[idx][h.indexOf('Username')]||'').trim().toLowerCase():'';
+      const role=h.indexOf('Role')>=0?String(vals[idx][h.indexOf('Role')]||'').trim().toUpperCase().replace(/\\s+/g,'_'):'';
+      if(username==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN'){
+        notifySuperAdminSecurity_(sessionUser_(token),'Blocked password reset attempt',username||id,'Attempt to reset the primary Super Admin password from account control was blocked. Password value was not recorded or emailed.');
+        log_(sessionUser_(token),'security-blocked-password-reset','admin',id+' | primary Super Admin protected');
+        return {ok:false,message:'নিরাপত্তার জন্য মূল Super Admin-এর Password এই তালিকা থেকে পরিবর্তন করা যাবে না।'};
+      }
     }
-  }
-  const hi=h.indexOf('PasswordHash'), pi=h.indexOf('Password'); if(hi>=0)sh.getRange(idx+1,hi+1).setValue(hash_(newPassword)); if(pi>=0)sh.getRange(idx+1,pi+1).clearContent();
-  SpreadsheetApp.flush(); log_(sessionUser_(token),'password_reset',type,id); return {ok:true,message:'Password reset হয়েছে।'};
+    const hashCol=h.indexOf('PasswordHash'),plainCol=h.indexOf('Password');
+    if(hashCol<0)return {ok:false,message:'PasswordHash কলাম পাওয়া যায়নি; নিরাপদে Password পরিবর্তন করা সম্ভব হয়নি।'};
+    sh.getRange(idx+1,hashCol+1).setValue(hash_(newPassword));
+    if(plainCol>=0)sh.getRange(idx+1,plainCol+1).clearContent();
+    SpreadsheetApp.flush();
+    const usernameCol=h.indexOf('Username'),targetUsername=usernameCol>=0?String(vals[idx][usernameCol]||'').trim():'';
+    invalidateUserSessions_(type==='admin'?'admin':'madrasa',targetUsername);
+    log_(sessionUser_(token),'password_reset',type,id+' | all target sessions revoked');
+    return {ok:true,message:'Password reset হয়েছে এবং সংশ্লিষ্ট Account-এর সব Login Session বাতিল করা হয়েছে।'};
+  }catch(e){return {ok:false,message:'Password reset-এ ত্রুটি: '+String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
 }
-
 function checkSession(token){try{auth_(token);return {ok:true};}catch(e){var m=String(e&&e.message||e||'');if(m.indexOf('SESSION_EXPIRED')!==-1)return {ok:false,message:'SESSION_EXPIRED'};throw e;}}
 
 function logout(token) {
