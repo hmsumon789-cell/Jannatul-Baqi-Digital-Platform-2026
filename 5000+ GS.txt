@@ -857,12 +857,12 @@ function getModulesForSession_(token){
     const m=findBy_(SHEETS.MADRASAS,'Username',s.username)||{};
     if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(m.Status||'PENDING').toUpperCase())) return [];
     const allowed=String(m.Permissions||'').split(',').map(x=>x.trim()).filter(Boolean);
-    return all.filter(x=>allowed.includes(x[0]));
+    return all.filter(x=>allowed.includes(x[0])||(x[0]==='media'&&allowed.includes('gallery')));
   }
   const a=findBy_(SHEETS.ADMINS,'Username',s.username)||{};
   if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(a.Status||'PENDING').toUpperCase())) return [];
   const allowed=String(a.Permissions||'').split(',').map(x=>x.trim()).filter(Boolean);
-  return all.filter(x=>allowed.includes(x[0]));
+  return all.filter(x=>allowed.includes(x[0])||(x[0]==='media'&&allowed.includes('gallery')));
 }
 function listTenantAwareRows2026_(token,sheet,limit) {
   const session=auth_(token);
@@ -3693,7 +3693,7 @@ function getModules_(){
     ['finance','আয়/ব্যয় ভাউচার লোড করুন'],['marks','মার্কশিট'],['idcard','আইডি কার্ড'],['admit','অ্যাডমিট কার্ড'],['entry','প্রবেশ পত্র'],
     ['result','রেজাল্ট কার্ড'],['contact','কন্টাক্ট+ইমেইল ম্যানেজ'],['tc','টিসি/ছাড়পত্র'],['admin','অ্যাডমিন নিবন্ধন+পেজ তৈরি করুন'],
     ['madrasa','মাদ্রাসা নিবন্ধন+পেজ তৈরি করুন'],['admission','অনলাইন ভর্তি+আবেদন প্যানেল'],['payment','অনলাইন পেমেন্ট'],['attendance','ডিজিটাল হাজিরা'],
-    ['gallery','ফটো গ্যালারি'],['files','অল ডকুমেন্টস/ফাইল'],['excel','Excel শীট'],['sms','SMS পোর্টাল'],
+    ['files','অল ডকুমেন্টস/ফাইল'],['excel','Excel শীট'],['sms','SMS পোর্টাল'],
     ['students','ছাত্র/ছাত্রী তালিকা'],['teachers','শিক্ষক/শিক্ষিকা তালিকা'],['exams','পরীক্ষার্থী তালিকা'],['admins','অ্যাডমিন তালিকা'],['madrasas','নতুন নিবন্ধনকৃত মাদ্রাসার তালিকা'],['certificate','সার্টিফিকেট'],
     ['receipt','মানিরিসিট'],['accountControl','অনুমোদন + ফিচার পারমিশন'],['maleMadrasa','নিবন্ধনকৃত পুরুষ মাদ্রাসা'],['femaleMadrasa','নিবন্ধনকৃত মহিলা মাদ্রাসা'],['help','পরামর্শ+যোগ+অভিযোগ']
   ];
