@@ -880,7 +880,7 @@ function listTenantAwareRows2026_(token,sheet,limit) {
   return listRowsFromSpreadsheet_(ss,sheet,limit);
 }
 function getModuleList(token,key){
-  auth_(token);
+  auth_(token); requireFeature_(token,'allLists');
   const map={
     students:[SHEETS.STUDENTS,'student'],
     mobileNumbers:[SHEETS.STUDENTS,'student'],
@@ -5276,7 +5276,7 @@ function getAllDocumentBuilderHistory(token, personId) {
 
 /* ===== EXAM DASHBOARD SERVER API — 2026-10-09 ===== */
 function getExamDashboardData(token, exam, className) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   const ex=String(exam||'').trim(), cl=String(className||'').trim();
   const allStudents=listRows_(SHEETS.STUDENTS,token,10000);
   // Join registrations to students by StudentID. Older EXAM_REG rows can
@@ -5310,7 +5310,7 @@ function getExamDashboardData(token, exam, className) {
 }
 function ensureExamAcademicYearColumn_(sh) {let headers=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});if(headers.indexOf('AcademicYear')<0){sh.getRange(1,headers.length+1).setValue('AcademicYear');headers.push('AcademicYear');}return headers;}
 function getExamDashboardOptions(token) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   const regs=listRows_(SHEETS.EXAM_REG,token,10000),results=listRows_(SHEETS.RESULTS,token,10000),students=listRows_(SHEETS.STUDENTS,token,10000),admissions=listRows_(SHEETS.ADMISSIONS,token,10000);
   const unique=function(a){const seen={};return a.map(function(x){return String(x||'').trim();}).filter(function(x){if(!x||seen[x])return false;seen[x]=true;return true;}).sort(function(a,b){return a.localeCompare(b,'bn');});};
   const examChoices=['১ম সাময়িক','২য় সাময়িক','বার্ষিক','অর্ধ বার্ষিক','মাসিক','টিউটোরিয়াল','ক্লাশ টেস্ট'];
@@ -5743,7 +5743,7 @@ function buildPublicExamResultPageHtml_() {
 
 /* ===== EXAM DASHBOARD CONFIG PERSISTENCE — 2026-10-09 ===== */
 function getExamDashboardItems(token, kind) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   const k='EXAMDASH:'+String(kind||'EXAMS').toUpperCase();
   const ss=mediaSpreadsheetForToken2026_(token),sh=ss.getSheetByName(SHEETS.CONFIG);
   if(!sh||sh.getLastRow()<2)return {ok:true,items:[]};
@@ -5752,7 +5752,7 @@ function getExamDashboardItems(token, kind) {
   return {ok:true,items:[]};
 }
 function saveExamDashboardItems(token, kind, items) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   if(!Array.isArray(items))return {ok:false,message:'সঠিক তালিকা পাওয়া যায়নি।'};
   const k='EXAMDASH:'+String(kind||'EXAMS').toUpperCase(),ss=mediaSpreadsheetForToken2026_(token),sh=ss.getSheetByName(SHEETS.CONFIG);
   if(!sh)throw new Error('CONFIG শীট পাওয়া যায়নি।');
