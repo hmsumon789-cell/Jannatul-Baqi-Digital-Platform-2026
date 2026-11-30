@@ -21447,8 +21447,9 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
 <script id="jb-login-account-gateway-arabic-20261130">
 (function(){
   window.openNewAccountGateway2026=function(){
-    var w=window.open('','jbNewAccountGateway2026','width=1040,height=820,resizable=yes,scrollbars=yes');
-    if(!w){if(typeof toast==='function')toast('নতুন উইন্ডো খুলতে Browser Pop-up অনুমতি দিন।');else alert('নতুন উইন্ডো খুলতে Browser Pop-up অনুমতি দিন।');return;}
+    // Open a plain _blank tab synchronously inside the button click so popup blockers treat it as a user gesture.
+    var w=window.open('about:blank','_blank');
+    if(!w){if(typeof toast==='function')toast('নতুন ট্যাব খুলতে ব্রাউজারের Popup অনুমতি দিন।');else alert('নতুন ট্যাব খুলতে ব্রাউজারের Popup অনুমতি দিন।');return;}
     var page=`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>নতুন Account প্রবেশদ্বার</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet"><style>
     *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,'Noto Sans Bengali',sans-serif;color:#fdf6df}
     body{min-height:100vh;padding:26px;background:radial-gradient(ellipse at 50% 0%,#34577a 0,#102b48 48%,#07182b 100%);display:flex;align-items:center;justify-content:center;overflow-x:hidden}
@@ -21471,7 +21472,17 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
     <button class="card" type="button" onclick="if(window.opener&&!window.opener.closed&&typeof window.opener.openModule==='function'){window.opener.openModule('madrasa');window.opener.focus();window.close()}else{alert('মূল লগইন পেজ পাওয়া যায়নি। আবার চেষ্টা করুন।')}"><span class="num">২</span><span class="symbol">🏫</span><strong>নতুন মাদ্রাসা ওয়েবসাইট তৈরি করুন</strong><small>নতুন মাদ্রাসা নিবন্ধন ও নিজস্ব ওয়েবসাইট/ডেটাবেস তৈরির আবেদন</small></button>
     <button class="card" type="button" onclick="if(window.opener&&!window.opener.closed&&typeof window.opener.openModule==='function'){window.opener.openModule('admin');window.opener.focus();window.close()}else{alert('মূল লগইন পেজ পাওয়া যায়নি। আবার চেষ্টা করুন।')}"><span class="num">৩</span><span class="symbol">👤</span><strong>নতুন অ্যাডমিন পেজ তৈরি করুন</strong><small>নিজস্ব Admin Account ও আলাদা অ্যাডমিন পেজ তৈরির আবেদন</small></button>
     </section><div class="footer">জান্নাতুল বাক্বী ডিজিটাল প্লাটফর্ম • নিরাপদ Account প্রবেশ ও নিবন্ধন</div></main></body></html>`;
-    w.document.open();w.document.write(page);w.document.close();w.focus();
+    try{
+      w.document.open();
+      w.document.write(page);
+      w.document.close();
+      w.document.title='নতুন মাদ্রাসা ও অ্যাডমিন প্রবেশদ্বার';
+      w.focus();
+    }catch(e){
+      try{w.close();}catch(ignore){}
+      if(typeof toast==='function')toast('নতুন নিবন্ধন পেজ খোলা যায়নি: '+(e&&e.message?e.message:e));
+      else alert('নতুন নিবন্ধন পেজ খোলা যায়নি।');
+    }
   };
 })();
 </script>
