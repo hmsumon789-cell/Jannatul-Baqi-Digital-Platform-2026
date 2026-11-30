@@ -20329,15 +20329,43 @@ if(bpLanguage)bpLanguage.addEventListener('change',function(){
 });
 }
 function addButton(){
-var lp=document.getElementById('loginPage'),b=document.getElementById('jbLoginBoardPortal2026'),row=document.getElementById('jbLoginServicePaymentRow2026');
-if(!b||!row)return;
+var lp=document.getElementById('loginPage');
+if(!lp)return;
+var panel=lp.querySelector('.login')||lp;
+var row=document.getElementById('jbLoginServicePaymentRow2026');
+if(!row){
+ row=document.createElement('div');
+ row.id='jbLoginServicePaymentRow2026';
+ row.className='jb-login-service-payment-row-2026';
+ var quick=panel.querySelector('.quick');
+ if(quick&&quick.parentNode===panel)quick.insertAdjacentElement('afterend',row);
+ else panel.appendChild(row);
+}
+if(row.parentNode!==panel)panel.appendChild(row);
+var b=document.getElementById('jbLoginBoardPortal2026');
+if(!b){
+ b=document.createElement('button');
+ b.id='jbLoginBoardPortal2026';
+ b.type='button';
+ b.className='primary';
+ b.textContent='🏛️ কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড';
+ b.setAttribute('onclick','openKeraniganjBoardPortal2026()');
+}
+b.type='button';
+b.style.cssText='display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:54px!important;padding:8px 7px!important;border:3px double #b68b22!important;border-radius:999px!important;background:linear-gradient(135deg,#0a6846,#d6b34a)!important;color:#fff!important;font-weight:900!important;font-size:clamp(11px,1.15vw,14px)!important;line-height:1.2!important;cursor:pointer!important;box-sizing:border-box!important;visibility:visible!important;opacity:1!important;';
 if(b.parentNode!==row)row.appendChild(b);
+row.style.setProperty('display','grid','important');
+row.style.setProperty('grid-template-columns','repeat(4,minmax(0,1fr))','important');
+row.style.setProperty('align-items','stretch','important');
+row.style.setProperty('gap','8px','important');
+row.style.setProperty('width','100%','important');
 if(!document.getElementById('jbBoardButtonRowLayout20261130')){
-var st=document.createElement('style');st.id='jbBoardButtonRowLayout20261130';
-st.textContent='#jbLoginServicePaymentRow2026{grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:stretch!important}#jbLoginServicePaymentRow2026>#jbLoginBoardPortal2026{width:100%!important;min-width:0!important;margin:0!important}@media(max-width:600px){#jbLoginServicePaymentRow2026{grid-template-columns:1fr!important}}';
-document.head.appendChild(st);
+ var st=document.createElement('style');st.id='jbBoardButtonRowLayout20261130';
+ st.textContent='@media(max-width:600px){#jbLoginServicePaymentRow2026{grid-template-columns:1fr!important}}';
+ document.head.appendChild(st);
 }
 }
+
 function scan(){if(new URLSearchParams(location.search).get('board')==='1'){openPortal();return;}try{if(typeof google!=='undefined'&&google.script&&google.script.url&&google.script.url.getLocation){google.script.url.getLocation(function(loc){if(loc&&loc.parameter&&String(loc.parameter.board)==='1'){openPortal();return;}addButton();});return;}}catch(e){}addButton()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);else scan();
 if(document.body)new MutationObserver(function(){if(!window.__jbBoardMode2026)addButton()}).observe(document.body,{childList:true,subtree:true});
