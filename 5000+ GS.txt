@@ -124,6 +124,7 @@ function buildPublicOnlineAdmissionHtml2026_(madrasaId) {
   const brand=madrasaId?publicMadrasaBranding2026_(madrasaId):{ok:true,institution:APP,MadrasaID:'',tenantKey:'PUBLIC_LOGIN'};
   if(!brand.ok)return '<!doctype html><html lang="bn"><meta charset="utf-8"><body><h2>MR-ID সঠিক নয়</h2><p>'+brand.message+'</p></body></html>';
   const profile=brand.institution||APP, escBrand=function(v){return String(v==null?'':v).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});};
+  const admissionPageUrl=ScriptApp.getService().getUrl()+'?admission=1'+(brand.MadrasaID?'&m='+encodeURIComponent(brand.MadrasaID):'');
   return `<!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>অনলাইন ভর্তি আবেদন</title>
@@ -142,7 +143,7 @@ button:disabled{opacity:.6;cursor:wait}.status{display:none;margin:14px;padding:
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){body{padding:7px}.grid{grid-template-columns:1fr}.full{grid-column:auto}}
 @media print{body{background:#fff;padding:0}.wrap{border:0;box-shadow:none}.head{background:#fff;color:#000;border-bottom:2px solid #176b45}button{display:none!important}}
 </style></head><body><main class="wrap">
-<header class="head"><h1>${escBrand(profile.nameBn||profile.name||'অনলাইন ভর্তি')}</h1><p>অনলাইন ভর্তি আবেদন ফর্ম</p><p>${escBrand(profile.address||'')} · ${escBrand(profile.hotline1||'')}</p>${profile.logo?'<img src="'+escBrand(profile.logo)+'" alt="মাদ্রাসার লোগো" style="max-width:90px;max-height:90px;object-fit:contain">':''}</header>
+<header class="head"><h1>${escBrand(profile.nameBn||profile.name||'অনলাইন ভর্তি')}</h1><p>অনলাইন ভর্তি আবেদন ফর্ম</p><p>${escBrand(profile.address||'')} · ${escBrand(profile.hotline1||'')}</p>${profile.logo?'<img src="'+escBrand(profile.logo)+'" alt="মাদ্রাসার লোগো" style="max-width:90px;max-height:90px;object-fit:contain">':''}<img src="https://quickchart.io/qr?size=160&margin=2&text='+encodeURIComponent(admissionPageUrl)+'" alt="প্রতিষ্ঠানের ভর্তি QR কোড" style="display:block;width:72px;height:72px;object-fit:contain;margin:8px auto 0"></header>
 <div class="note">নিচের তথ্যগুলো সঠিকভাবে পূরণ করে আবেদন জমা দিন। আবেদন জমা হলে শিক্ষার্থী রেকর্ড <b>PENDING</b> অবস্থায় থাকবে; কর্তৃপক্ষ যাচাই করে পরবর্তী অনুমোদন দেবেন। <b>* চিহ্নিত ঘরগুলো আবশ্যক।</b></div>
 <form id="publicAdmissionForm"><div class="grid">
 <label>শিক্ষার্থীর নাম (বাংলা) *<input name="NameBN" required maxlength="150"></label>
@@ -3930,9 +3931,7 @@ function buildPublicOnlinePaymentHtml_(madrasaId){
           if(r.runningNews)g("paymentRunningNews").textContent=r.runningNews;
         }
       }).getPublicConfig(MADRASA_ID);
-      google.script.run.withSuccessHandler(function(r){
-        if(r&&r.ok&&r.url)g("paymentMainQR").src="https://quickchart.io/qr?size=220&margin=2&text="+encodeURIComponent(r.url);
-      }).getMainWebAppUrl();
+      g("paymentMainQR").src="https://quickchart.io/qr?size=220&margin=2&text="+encodeURIComponent(location.href.split("#")[0]);
     }catch(e){}
   }
   function lookup(){
