@@ -2849,6 +2849,7 @@ function getAccountBranding20261104(token){
   const account=findBy_(sheet,'Username',username)||{};
   const role=String(account.Role||'').toUpperCase().replace(/\s+/g,'_');
   const isRoot=type!=='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'||username.toLowerCase()==='superadmin');
+  const publicBase=String(ScriptApp.getService().getUrl()||''),publicMadrasaId=type==='madrasa'?String(account.MadrasaID||''):'';
   if(isRoot)return {ok:true,skip:true,accountType:type};
   return {
     ok:true,
@@ -2860,7 +2861,9 @@ function getAccountBranding20261104(token){
     mobile:String(account.Mobile||account.Hotline||''),
     email:String(account.Email||''),
     madrasaId:type==='madrasa'?String(account.MadrasaID||''):'',
-    tenantKey:type+':'+username
+    tenantKey:type+':'+username,
+    admissionUrl:publicMadrasaId&&publicBase?publicBase+'?admission=1&m='+encodeURIComponent(publicMadrasaId):'',
+    paymentUrl:publicMadrasaId&&publicBase?publicBase+'?payment=1&m='+encodeURIComponent(publicMadrasaId):''
   };
 }
 
