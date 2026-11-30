@@ -1534,7 +1534,7 @@ function savePublicAdmissionApplication2026(data) {
     if(aidCol>=0&&av.slice(1).some(function(row){return String(row[aidCol]||'').trim().toLowerCase()===admissionId.toLowerCase();}))
       return {ok:false,duplicate:true,message:'এই আবেদন নম্বরটি ইতিমধ্যে ব্যবহৃত হয়েছে। নতুন হাতে লেখা আইডি নম্বর দিন।'};
     src.StudentID=generateAdmissionStudentId2026_();
-    src.FormID=String(src.FormID||admissionId);
+    src.FormID=String(src.FormID||admissionId);src.MadrasaID=madrasaId;src.TenantAccount=tenantKey;
     data.AdmissionID=admissionId; data.StudentID=src.StudentID; data.Status='PENDING'; data.TenantAccount=tenantKey; data.MadrasaID=madrasaId;
     data.FormData=JSON.stringify(Object.assign({},form,{StudentID:src.StudentID}));
     const admissionSerial=nextSerial_(admissionSheet);
@@ -3169,7 +3169,8 @@ function getStudentDocumentData(token, studentId) {
   const aliases={FatherNameBN:'FatherBN',FatherNameAR:'FatherAR',FatherNameEN:'FatherEN',MotherNameBN:'MotherBN',MotherNameAR:'MotherAR',MotherNameEN:'MotherEN',PostOffice:'Post',PostName:'Post',PostCodeBN:'PostCode',StudentMobile:'Mobile',Phone:'Mobile',MobileNo:'Mobile',PhotoURL:'Photo',Image:'Photo',StudentPhoto:'Photo',ClassName:'Class',Jamaat:'Class',Jamath:'Class',RollNo:'Roll',BirthRegistration:'BirthReg',BirthRegistrationNo:'BirthReg'};
   Object.keys(aliases).forEach(src=>{const dest=aliases[src];if((!data[dest]||String(data[dest]).trim()==='')&&data[src]!=null&&String(data[src]).trim()!=='')data[dest]=data[src];});
   const paymentRows=listRows_(SHEETS.PAYMENTS,token,10000).filter(function(r){return String(r.StudentID||'').trim()===String(resolved.studentId||id).trim();});
-  return {ok:true,found:true,source:admission?'ADMISSIONS':'STUDENTS',admissionFound:!!admission,studentFound:!!student,studentId:String(resolved.studentId||id),lookupId:id,data:data,payments:paymentRows};
+  const institution=getInstitutionForSession_(token),identity=tenantIdentity_(token);data.InstitutionName=institution.nameBn||'';data.InstitutionAddress=institution.address||'';data.InstitutionHotline=institution.hotline1||'';data.InstitutionLogo=institution.logo||'';data.MadrasaID=identity.type==='madrasa'?String((findBy_(SHEETS.MADRASAS,'Username',identity.username)||{}).MadrasaID||''):'';
+  return {ok:true,found:true,source:admission?'ADMISSIONS':'STUDENTS',admissionFound:!!admission,studentFound:!!student,studentId:String(resolved.studentId||id),lookupId:id,data:data,payments:paymentRows,institution:institution};
 }
 
 /* ===== CENTRAL DOCUMENT BUILDER — SAVE + HISTORY — 2026-10-06 ===== */
@@ -3302,6 +3303,7 @@ function saveOnlineServiceRecord(token,docKey,personId,data,html) {
 function autoDocumentPublicHtml_(docKey,personId,fields) {
   const esc=function(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')};
   const d=fields||{};
+  const brand=String(d.MadrasaID||'').trim()?publicMadrasaBranding2026_(d.MadrasaID):null,profile=brand&&brand.ok?brand.institution:APP;
   const titles={marks:'মার্কশিট (খসড়া)',result:'রেজাল্ট / মার্কশিট (খসড়া)',id_cards:'আইডি কার্ড (খসড়া)',admit_cards:'অ্যাডমিট কার্ড (খসড়া)',certificates:'সনদপত্র (খসড়া)',teacher_id:'শিক্ষক/শিক্ষিকা আইডি কার্ড (খসড়া)',executive_id:'নির্বাহী পরিষদ সদস্য আইডি কার্ড (খসড়া)',lifetime_member_certificate:'আজীবন সদস্য সনদ (খসড়া)'};
   const title=titles[docKey]||onlineServiceTitle_(docKey)+' (খসড়া)';
   const rows=[
@@ -3316,7 +3318,7 @@ function autoDocumentPublicHtml_(docKey,personId,fields) {
     docKey==='admit_cards'?'পরীক্ষার নাম, রোল ও পরীক্ষার সময়সূচি যাচাই করে চূড়ান্ত অ্যাডমিট কার্ড ইস্যু করুন.':
     'এটি স্বয়ংক্রিয়ভাবে তৈরি প্রাথমিক খসড়া। তথ্য যাচাই করে প্রয়োজনীয় অতিরিক্ত তথ্য পূরণ করে চূড়ান্ত করুন।';
   return '<div class="jb-doc-preview a4 auto-person-document" style="box-sizing:border-box;width:100%;max-width:194mm;min-height:250mm;margin:0 auto;padding:12mm;border:3px double #8b5e00;background:#fff;color:#111;font-family:Arial,sans-serif">'+
-    '<div style="text-align:center;border-bottom:2px solid #8b5e00;padding-bottom:8px;margin-bottom:18px"><div style="font-size:22px;font-weight:900">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div><div style="font-size:12px;margin-top:4px">উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</div><div style="font-size:11px;margin-top:3px">হটলাইন: 01823316630</div></div>'+
+    '<div style="text-align:center;border-bottom:2px solid #8b5e00;padding-bottom:8px;margin-bottom:18px">'+(profile.logo?'<img src="'+esc(profile.logo)+'" alt="প্রতিষ্ঠানের লোগো" style="max-width:72px;max-height:72px;object-fit:contain">':'')+'<div style="font-size:22px;font-weight:900">'+esc(profile.nameBn||profile.name||'')+'</div><div style="font-size:12px;margin-top:4px">'+esc(profile.address||'')+'</div><div style="font-size:11px;margin-top:3px">হটলাইন: '+esc(profile.hotline1||'')+'</div><img src="https://quickchart.io/qr?size=120&margin=2&text='+encodeURIComponent(ScriptApp.getService().getUrl()+'?payment=1'+(d.MadrasaID?'&m='+d.MadrasaID:''))+'" alt="প্রতিষ্ঠানের QR কোড" style="width:55px;height:55px;object-fit:contain;margin-top:5px"></div>'+
     '<h2 style="text-align:center;font-size:20px;margin:12px 0 18px">'+esc(title)+'</h2>'+
     '<div style="text-align:center;font-size:14px;font-weight:bold;margin-bottom:14px">অভিন্ন ID: '+esc(personId)+'</div>'+
     '<div class="auto-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+details+'</div>'+
