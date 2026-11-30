@@ -3414,16 +3414,33 @@ function renderMediaWithPlayState(){
 .account-manager-wrap{padding:10px}.account-manager-title{text-align:center;font-size:22px;font-weight:900;margin-bottom:8px}.account-manager-note{padding:8px;border:2px dashed var(--border);margin-bottom:10px;font-weight:800}.account-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.account-tab{padding:9px 14px;border:2px solid var(--border);border-radius:12px;background:var(--panel);font-weight:900;cursor:pointer}.account-list{display:grid;gap:10px}.account-card{border:3px solid var(--border);padding:10px;background:var(--panel);border-radius:14px}.account-card.pending{box-shadow:0 0 0 3px #e5a10055 inset}.account-card-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;font-weight:900}.account-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.account-meta div{border:1px solid var(--border);padding:6px}.perm-grid-ui{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.perm-grid-ui label{display:flex;gap:5px;align-items:center;border:1px solid var(--border);padding:6px;border-radius:8px;font-size:13px}.perm-dropdown-ui{margin:8px 0;border:1px solid var(--border);border-radius:10px;background:var(--panel);overflow:hidden}.perm-dropdown-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;font-weight:900;list-style:none}.perm-dropdown-summary::-webkit-details-marker{display:none}.perm-dropdown-summary:after{content:'▾';font-size:18px}.perm-dropdown-ui[open] .perm-dropdown-summary:after{content:'▴'}.perm-bulk-actions{display:flex;gap:7px;flex-wrap:wrap;padding:8px;border-top:1px solid var(--border)}.perm-bulk-actions button{padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-weight:900;cursor:pointer}.perm-dropdown-ui .perm-grid-ui{padding:8px;margin:0;border-top:1px solid var(--border)}.account-actions-ui{display:flex;gap:6px;flex-wrap:wrap}.all-account-actions{justify-content:flex-end;margin-top:10px}.all-account-actions button:disabled{opacity:.45;cursor:not-allowed}.all-device-info{margin-top:7px;overflow-wrap:anywhere;font-size:12px}.account-actions-ui button{padding:8px 12px;border:2px solid var(--border);border-radius:10px;font-weight:900}.account-actions-ui .approve{background:#198754;color:#fff}.account-actions-ui .stop{background:#dc3545;color:#fff}.account-actions-ui .active{background:#0d6efd;color:#fff}.account-actions-ui .reset{background:#ffc107;color:#111}@media(max-width:800px){.account-meta,.perm-grid-ui{grid-template-columns:1fr}}
 body.gold .account-card,body.gold .account-tab,body.gold .account-actions-ui button,body.gold .perm-grid-ui label{border-radius:999px!important}
 </style>
+<style id="superadmin-logo-editor-20261130">
+body.jb-superadmin-logo-edit-2026 #app .header-content{position:relative!important}
+body.jb-superadmin-logo-edit-2026 #app .jb-superadmin-logo-edit-2026{display:inline-flex!important;position:absolute!important;top:2px!important;left:calc(50% + 35px)!important;z-index:95!important;width:29px!important;height:29px!important;min-height:29px!important;align-items:center!important;justify-content:center!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:linear-gradient(135deg,#d5a62e,#102b59)!important;color:#fff!important;font-size:15px!important;box-shadow:0 2px 8px #0008!important;cursor:pointer!important}
+@media(max-width:600px){body.jb-superadmin-logo-edit-2026 #app .jb-superadmin-logo-edit-2026{top:0!important;left:calc(50% + 33px)!important;width:27px!important;height:27px!important}}
+</style>
 <script id="approved-account-login-js">
 var approvedLoginType='admin';
 function openApprovedLogin(){openWindow('approvedLoginWin');setApprovedLoginType('admin');setTimeout(function(){if($('approvedLoginUser'))$('approvedLoginUser').focus()},80)}
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
+function ensureSuperAdminLogoEditor20261130(){
+  var user=currentUser||{},role=String(user.Role||user.role||'').toUpperCase().replace(/\\s+/g,'_'),username=String(user.Username||user.username||'').trim().toLowerCase();
+  var isRoot=role==='SUPER_ADMIN'||role==='SUPERADMIN'||username==='superadmin';
+  if(!isRoot)return;
+  var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo');
+  if(!content||!logo||content.querySelector('.jb-superadmin-logo-edit-2026'))return;
+  document.body.classList.add('jb-superadmin-logo-edit-2026');
+  content.style.setProperty('position','relative','important');
+  var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='jbSuperAdminLogoFile2026';input.onchange=function(){window.jbChangeAccountLogo2026(input);};content.appendChild(input);
+  var button=document.createElement('button');button.type='button';button.className='jb-superadmin-logo-edit-2026';button.title='Super Admin-এর লোগো পরিবর্তন করুন';button.setAttribute('aria-label','Super Admin-এর লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};content.appendChild(button);
+}
 async function applyAccountBranding20261104(){
   if(!token)return;
   try{
     var r=await call('getAccountBranding20261104',token);
-    if(!r||!r.ok||r.skip)return;
+    if(!r||!r.ok)return;
+    if(r.skip){ensureSuperAdminLogoEditor20261130();return;}
     var bn=document.querySelector('#app .header-content .title-bn');
     var ar=document.querySelector('#app .header-content .title-ar');
     var en=document.querySelector('#app .header-content .title-en');
