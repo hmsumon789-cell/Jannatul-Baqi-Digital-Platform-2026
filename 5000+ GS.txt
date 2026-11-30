@@ -880,7 +880,7 @@ function listTenantAwareRows2026_(token,sheet,limit) {
   return listRowsFromSpreadsheet_(ss,sheet,limit);
 }
 function getModuleList(token,key){
-  auth_(token);
+  auth_(token); requireFeature_(token,'allLists');
   const map={
     students:[SHEETS.STUDENTS,'student'],
     mobileNumbers:[SHEETS.STUDENTS,'student'],
@@ -1016,7 +1016,8 @@ function requireFeature_(token,feature){
   const source=s.accountType==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',s.username):a;
   if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(source.Status||'PENDING').toUpperCase())) throw new Error('এই অ্যাকাউন্টটি স্থগিত/বাতিল করা হয়েছে। Super Admin-এর সঙ্গে যোগাযোগ করুন।');
   const allowed=String(source.Permissions||'').split(',').map(x=>x.trim());
-  if(!allowed.includes(feature)) throw new Error('এই মডিউল ব্যবহারের অনুমতি এখনো দেওয়া হয়নি। Super Admin-এর অনুমোদন প্রয়োজন।');
+  const accepted=feature==='media'?['media','gallery']:[feature];
+  if(!accepted.some(function(key){return allowed.includes(key);})) throw new Error('এই মডিউল ব্যবহারের অনুমতি এখনো দেওয়া হয়নি। Super Admin-এর অনুমোদন প্রয়োজন।');
   return true;
 }
 
@@ -3045,7 +3046,7 @@ function mediaPreviewUrl_(fileId,resourceKey){
 }
 
 function startMediaUpload(token,meta){
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media');
   meta=meta||{};
   const type=String(meta.type||'').toLowerCase(), rules=getMediaRules_()[type];
   if(!rules)return {ok:false,message:'মিডিয়া টাইপ সঠিক নয়।'};
@@ -3061,7 +3062,7 @@ function startMediaUpload(token,meta){
   return {ok:true,uploadId:uploadId};
 }
 function uploadMediaChunk(token,uploadId,index,base64){
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media');
   uploadId=String(uploadId||''); index=Number(index);
   if(!uploadId||!isFinite(index)||index<0)return {ok:false,message:'Chunk তথ্য সঠিক নয়।'};
   const raw=String(base64||''); if(!raw)return {ok:false,message:'Chunk ডাটা পাওয়া যায়নি।'};
@@ -3070,7 +3071,7 @@ function uploadMediaChunk(token,uploadId,index,base64){
   return {ok:true,index:index};
 }
 function finishMediaUpload(token,uploadId){
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media');
   uploadId=String(uploadId||''); if(!uploadId)return {ok:false,message:'Upload ID পাওয়া যায়নি।'};
   const folder=mediaTenantDriveFolder_(token,'temp'), files=folder.getFiles(), chunks=[], metas=[];
   while(files.hasNext()){
@@ -3115,7 +3116,7 @@ function mediaRowsForToken2026_(token,ss) {
 }
 function saveMediaForm(form){
   const token=String(form&&form.token||'');
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media');
   const blob=form&&form.mediaFile;
   if(!blob || typeof blob.getBytes!=='function') return {ok:false,message:'ফাইল পাওয়া যায়নি।'};
   const mime=String(blob.getContentType()||'application/octet-stream');
@@ -3137,7 +3138,7 @@ function saveMediaForm(form){
   return {ok:true,serial:serial,mediaId:mediaId};
 }
 function saveMedia(token,item) {
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media');
   if(!item || !item.dataUrl) return {ok:false,message:'ফাইল পাওয়া যায়নি।'};
   const type=String(item.type||'').toLowerCase(), rules=getMediaRules_()[type];
   if(!rules) return {ok:false,message:'শুধু ফটো, ভিডিও বা অডিও ফাইল অনুমোদিত।'};
@@ -3157,7 +3158,7 @@ function saveMedia(token,item) {
   return {ok:true,serial:serial,mediaId:mediaId};
 }
 function listMedia(token) {
-  auth_(token);
+  auth_(token); requireFeature_(token,'media');
   const mediaSS=mediaSpreadsheetForToken2026_(token);
   return mediaRowsForToken2026_(token,mediaSS).filter(x=>String(x.Status||'').toUpperCase()==='ACTIVE').map(function(x){
     if(String(x.DataURL||'').indexOf('DRIVE:')===0){
@@ -3179,7 +3180,7 @@ function listMedia(token) {
   });
 }
 function deleteMedia(token,serial) {
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media');
   const mediaSS=mediaSpreadsheetForToken2026_(token);
   const sh=ensureSheet_(mediaSS,SHEETS.MEDIA,HEADERS[SHEETS.MEDIA]), last=sh.getLastRow();
   if(last<2)return {ok:false,message:'মিডিয়া পাওয়া যায়নি।'};
@@ -3987,7 +3988,7 @@ function onlineServicePdf_(title,html,serviceId,tenantDatabaseId) {
   }
 }
 function saveOnlineServiceRecord(token,docKey,personId,data,html) {
-  auth_(token);
+  auth_(token); requireFeature_(token,'onlineServices');
   const key=String(docKey||'').trim(), title=onlineServiceTitle_(key);
   if(!key) return {ok:false,message:'Document type প্রয়োজন।'};
   data=data||{};
@@ -5276,7 +5277,7 @@ function getAllDocumentBuilderHistory(token, personId) {
 
 /* ===== EXAM DASHBOARD SERVER API — 2026-10-09 ===== */
 function getExamDashboardData(token, exam, className) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   const ex=String(exam||'').trim(), cl=String(className||'').trim();
   const allStudents=listRows_(SHEETS.STUDENTS,token,10000);
   // Join registrations to students by StudentID. Older EXAM_REG rows can
@@ -5310,7 +5311,7 @@ function getExamDashboardData(token, exam, className) {
 }
 function ensureExamAcademicYearColumn_(sh) {let headers=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});if(headers.indexOf('AcademicYear')<0){sh.getRange(1,headers.length+1).setValue('AcademicYear');headers.push('AcademicYear');}return headers;}
 function getExamDashboardOptions(token) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   const regs=listRows_(SHEETS.EXAM_REG,token,10000),results=listRows_(SHEETS.RESULTS,token,10000),students=listRows_(SHEETS.STUDENTS,token,10000),admissions=listRows_(SHEETS.ADMISSIONS,token,10000);
   const unique=function(a){const seen={};return a.map(function(x){return String(x||'').trim();}).filter(function(x){if(!x||seen[x])return false;seen[x]=true;return true;}).sort(function(a,b){return a.localeCompare(b,'bn');});};
   const examChoices=['১ম সাময়িক','২য় সাময়িক','বার্ষিক','অর্ধ বার্ষিক','মাসিক','টিউটোরিয়াল','ক্লাশ টেস্ট'];
@@ -5323,7 +5324,7 @@ function getExamDashboardOptions(token) {
   return {ok:true,exams:exams,classes:classes,subjects:subjects,years:years};
 }
 function findExamDashboardStudent(token, query) {
-  auth_(token); requireFeature_(token,'result');
+  auth_(token); requireFeature_(token,'examDashboard'); requireFeature_(token,'result');
   const q=String(query||'').trim();if(!q)return {ok:false,message:'সিস্টেম আইডি অথবা ভর্তি আইডি দিন।'};
   const students=listRows_(SHEETS.STUDENTS,token,10000);
   let student=students.find(function(s){return [s.StudentID,s.FormID,s.AdmissionID].some(function(v){return String(v||'').trim()===q;});});
@@ -5341,7 +5342,7 @@ function ensureExamRegistrationSubjectColumn_() {
   return {sheet:sh,headers:headers,column:col+1};
 }
 function saveExamDashboardCandidate(token, studentId, exam, className, selectedSubjects) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard'); requireFeature_(token,'exam');
   const subjects=Array.isArray(selectedSubjects)?selectedSubjects.map(function(x){return String(x||'').trim();}).filter(function(x,i,a){return x&&a.indexOf(x)===i;}).slice(0,12):[];
   if(Array.isArray(selectedSubjects)&&!subjects.length)return {ok:false,message:'অন্তত একটি বিষয় নির্বাচন করুন।'};
   const subjectSheet=ensureExamRegistrationSubjectColumn_();
@@ -5366,7 +5367,7 @@ function saveExamDashboardCandidate(token, studentId, exam, className, selectedS
   return {ok:true,duplicate:!!reg.duplicate,examRegId:reg.examRegId||'',subjects:subjects,admit:admit,message:reg.message||'পরীক্ষার্থী যুক্ত হয়েছে।'};
 }
 function saveExamDashboardMarks(token, exam, className, subject, marks) {
-  auth_(token); requireFeature_(token,'result');
+  auth_(token); requireFeature_(token,'examDashboard'); requireFeature_(token,'result');
   const ex=String(exam||'').trim(),cl=String(className||'').trim(),sub=String(subject||'').trim();
   if(!ex||!cl||!sub||!Array.isArray(marks)||!marks.length)return {ok:false,message:'পরীক্ষা, শ্রেণি, বিষয় ও অন্তত একজন শিক্ষার্থীর নম্বর আবশ্যক।'};
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.RESULTS);
@@ -5441,7 +5442,7 @@ function saveExamDashboardMarks(token, exam, className, subject, marks) {
   return {ok:true,saved:saved,message:saved+' জনের নম্বর সংরক্ষণ হয়েছে। শিক্ষাবর্ষ: '+cleanMarks[0].year+'। ফলাফল প্রকাশ না করা পর্যন্ত অনলাইনে দেখা যাবে না।'};
 }
 function publishExamDashboardResults(token, exam, className, academicYear) {
-  auth_(token); requireFeature_(token,'result');
+  auth_(token); requireFeature_(token,'examDashboard'); requireFeature_(token,'result');
   const ex=String(exam||'').trim(),cl=String(className||'').trim(),year=String(academicYear||'').trim();
   if(!ex||!cl||!year)return {ok:false,message:'পরীক্ষা, শ্রেণি ও শিক্ষাবর্ষ আবশ্যক।'};
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.RESULTS),h=ensureExamAcademicYearColumn_(sh);['RollNo','MeritRank'].forEach(function(k){if(h.indexOf(k)<0){sh.getRange(1,h.length+1).setValue(k);h.push(k);}});const vals=sh.getDataRange().getValues(),ix={};h.forEach(function(k,i){ix[k]=i;});
@@ -5456,7 +5457,7 @@ function publishExamDashboardResults(token, exam, className, academicYear) {
   return {ok:true,published:rows.length,message:rows.length+' জনের ফলাফল প্রকাশ করা হয়েছে।'};
 }
 function publishExamDashboardStudentResult(token, studentId, exam, className, academicYear) {
-  auth_(token); requireFeature_(token,'result');
+  auth_(token); requireFeature_(token,'examDashboard'); requireFeature_(token,'result');
   const id=String(studentId||'').trim(),ex=String(exam||'').trim(),cl=String(className||'').trim(),year=String(academicYear||'').trim();
   if(!id||!ex||!cl||!year)return {ok:false,message:'শিক্ষার্থী, পরীক্ষা, শ্রেণি ও শিক্ষাবর্ষ আবশ্যক।'};
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.RESULTS);
@@ -5743,7 +5744,7 @@ function buildPublicExamResultPageHtml_() {
 
 /* ===== EXAM DASHBOARD CONFIG PERSISTENCE — 2026-10-09 ===== */
 function getExamDashboardItems(token, kind) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   const k='EXAMDASH:'+String(kind||'EXAMS').toUpperCase();
   const ss=mediaSpreadsheetForToken2026_(token),sh=ss.getSheetByName(SHEETS.CONFIG);
   if(!sh||sh.getLastRow()<2)return {ok:true,items:[]};
@@ -5752,7 +5753,7 @@ function getExamDashboardItems(token, kind) {
   return {ok:true,items:[]};
 }
 function saveExamDashboardItems(token, kind, items) {
-  auth_(token); requireFeature_(token,'exam');
+  auth_(token); requireFeature_(token,'examDashboard');
   if(!Array.isArray(items))return {ok:false,message:'সঠিক তালিকা পাওয়া যায়নি।'};
   const k='EXAMDASH:'+String(kind||'EXAMS').toUpperCase(),ss=mediaSpreadsheetForToken2026_(token),sh=ss.getSheetByName(SHEETS.CONFIG);
   if(!sh)throw new Error('CONFIG শীট পাওয়া যায়নি।');
