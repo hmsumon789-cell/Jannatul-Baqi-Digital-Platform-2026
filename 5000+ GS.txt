@@ -2746,8 +2746,8 @@ function getInstitutionForSession_(token) {
   const identity=tenantIdentity_(token);
   if(identity.root)return APP;
   const account=findBy_(identity.type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,'Username',identity.username)||{};
-  const name=String(account.Name||account.NameBN||account.InstitutionName||APP.nameBn);
-  return Object.assign({},APP,{nameBn:name,nameAr:String(account.NameAR||APP.nameAr),nameEn:String(account.NameEN||name||APP.nameEn),address:String(account.Address||APP.address),hotline1:String(account.Mobile||account.Hotline||APP.hotline1),email1:String(account.Email||APP.email1),logo:accountImageUrl_(account.Photo||account.Logo||''),headerPhoto:accountImageUrl_(account.HeaderPhoto||''),wallpaper:accountImageUrl_(account.Wallpaper||account.BackgroundPhoto||''),headerTextColor:String(account.HeaderTextColor||'')});
+  const name=String(account.Name||account.NameBN||account.InstitutionName||'');
+  return Object.assign({},APP,{nameBn:name,nameAr:String(account.NameAR||''),nameEn:String(account.NameEN||name),address:String(account.Address||''),hotline1:String(account.Mobile||account.Hotline||''),email1:String(account.Email||''),logo:accountImageUrl_(account.Photo||account.Logo||''),headerPhoto:accountImageUrl_(account.HeaderPhoto||''),wallpaper:accountImageUrl_(account.Wallpaper||account.BackgroundPhoto||''),headerTextColor:String(account.HeaderTextColor||'')});
 }
 function listRows_(sheet,token,limit){
   const session=token?auth_(token):null;
@@ -2857,7 +2857,9 @@ function getAccountBranding20261104(token){
     logo:accountImageUrl_(account.Photo||account.photo||account.Logo||account.logo||''),
     address:String(account.Address||''),
     mobile:String(account.Mobile||account.Hotline||''),
-    email:String(account.Email||'')
+    email:String(account.Email||''),
+    madrasaId:type==='madrasa'?String(account.MadrasaID||''):'',
+    tenantKey:type+':'+username
   };
 }
 
@@ -3777,7 +3779,8 @@ function submitOnlinePayment(data,token){
         pay=saveRecord(token,SHEETS.PAYMENTS,paymentFields);paymentTenant=tenantIdentity_(token).key;
       }
       if(!pay||!pay.ok)return {ok:false,message:(pay&&pay.message)||'PAYMENTS-এ সরাসরি সংরক্ষণ ব্যর্থ।'};
-      const savedPaymentId=pay.paymentId||(pay.row&&pay.row.PaymentID)||paymentFields.PaymentID||'',receiptId='RCT-OP-'+Date.now(),receiptData={ReceiptID:receiptId,TransactionID:savedPaymentId,PaymentID:savedPaymentId,Type:'ONLINE_PAYMENT',StudentID:id,Name:data.Name,FatherName:st.FatherBN||st.FatherName||st.ParentName||st.Father||'',Class:st.Class||'',Month:String((Array.isArray(data.Months)&&data.Months.length?data.Months.join(', '):data.Month)||'').trim(),Category:String((Array.isArray(data.Categories)&&data.Categories.length?data.Categories.join(', '):data.Category)||'').trim(),Amount:amount,Method:method,Reference:ref,Mobile:payerMobile||st.Mobile||st.WhatsApp||'',PayerMobile:payerMobile,Note:String(data.Note||'').trim(),Date:now_(),Institution:APP.nameBn||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা',Address:APP.address||'',Hotline:APP.hotline1||'01823316630',CreatedAt:now_()};
+      const receiptProfile=token?getInstitutionForSession_(token):(publicBrand?publicBrand.institution:APP);
+      const savedPaymentId=pay.paymentId||(pay.row&&pay.row.PaymentID)||paymentFields.PaymentID||'',receiptId='RCT-OP-'+Date.now(),receiptData={ReceiptID:receiptId,TransactionID:savedPaymentId,PaymentID:savedPaymentId,Type:'ONLINE_PAYMENT',StudentID:id,Name:data.Name,FatherName:st.FatherBN||st.FatherName||st.ParentName||st.Father||'',Class:st.Class||'',Month:String((Array.isArray(data.Months)&&data.Months.length?data.Months.join(', '):data.Month)||'').trim(),Category:String((Array.isArray(data.Categories)&&data.Categories.length?data.Categories.join(', '):data.Category)||'').trim(),Amount:amount,Method:method,Reference:ref,Mobile:payerMobile||st.Mobile||st.WhatsApp||'',PayerMobile:payerMobile,Note:String(data.Note||'').trim(),Date:now_(),Institution:receiptProfile.nameBn||receiptProfile.name||'',Address:receiptProfile.address||'',Hotline:receiptProfile.hotline1||'',Logo:receiptProfile.logo||'',MadrasaID:publicBrand?publicBrand.MadrasaID:(token&&tenantIdentity_(token).type==='madrasa'?String(findBy_(SHEETS.MADRASAS,'Username',sessionUser_(token)).MadrasaID||''):''),CreatedAt:now_()};
       const rsh=ensureSheet_(SpreadsheetApp.getActiveSpreadsheet(),SHEETS.RECEIPTS,HEADERS[SHEETS.RECEIPTS]);ensureTenantSheetColumn_(rsh);const receiptHeaders=rsh.getRange(1,1,1,rsh.getLastColumn()).getValues()[0].map(String),receiptRecord={Serial:nextSerial_(rsh),ReceiptID:receiptId,RefID:savedPaymentId,Type:'ONLINE_PAYMENT',Amount:amount,Date:receiptData.Date,Data:JSON.stringify(receiptData),TenantAccount:paymentTenant},receiptRow=receiptHeaders.map(function(key){return receiptRecord[key]!==undefined?receiptRecord[key]:'';});rsh.appendRow(receiptRow);
       log_(token?(sessionUser_(token)||''):'PUBLIC','quick-pay','ONLINE_PAYMENT',id+' / '+amount+' / '+method+' / '+receiptId);
       notifyOnlinePayment_(data,'PAID',receiptId);
