@@ -5769,7 +5769,7 @@ function saveExamDashboardItems(token, kind, items) {
 
 /* ===== CONTACT + EMAIL MANAGER API — 2026-10-11 ===== */
 function saveContactEmailRecord(token, data) {
-  auth_(token);
+  auth_(token); requireFeature_(token,'contact');
   data = data || {};
   const name = String(data.Name || data.name || '').trim();
   const mobile = normalizeBdMobile_(data.Mobile || data.mobile || '');
@@ -5801,7 +5801,7 @@ function saveContactEmailRecord(token, data) {
 }
 
 function sendContactEmail(token, recipients, subject, body) {
-  auth_(token);
+  auth_(token); requireFeature_(token,'contact');
   if (!Array.isArray(recipients) || !recipients.length) return {ok:false, message:'কমপক্ষে একজন ইমেইল প্রাপক নির্বাচন করুন।'};
   subject = String(subject || '').trim();
   body = String(body || '').trim();
