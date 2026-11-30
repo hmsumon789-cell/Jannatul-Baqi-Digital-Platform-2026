@@ -2362,9 +2362,9 @@ function showOnlinePaymentReceipt(x){
     ['পেমেন্ট মাধ্যম',x.Method],['Transaction / Reference ID',x.Reference],
     ['প্রদানকারীর মোবাইল',x.Mobile||x.PayerMobile],['তারিখ',x.Date],['বিবরণ',x.Note]
   ];
-  const institution=e(x.Institution||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা');
-  const address=e(x.Address||'উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০');
-  const hotline=e(x.Hotline||'01823316630');
+  const institution=e(x.Institution||(x.MadrasaID?'':'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা'));
+  const address=e(x.Address||(x.MadrasaID?'':'উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০'));
+  const hotline=e(x.Hotline||(x.MadrasaID?'':'01823316630'));
   function receiptImageSrc2026(ids){
     for(var i=0;i<ids.length;i++){
       var node=$(ids[i]);if(!node)continue;
@@ -2373,7 +2373,7 @@ function showOnlinePaymentReceipt(x){
     }
     return '';
   }
-  const mainLogo=x.Logo||receiptImageSrc2026(['headerLogo','loginContactLogo2026','loginLogo']);
+  const mainLogo=x.Logo||(x.MadrasaID?receiptImageSrc2026(['headerLogo']):receiptImageSrc2026(['headerLogo','loginContactLogo2026','loginLogo']));
   const mainPageUrl=location.href.split('?')[0].split('#')[0]+'?payment=1'+(x.MadrasaID?'&m='+encodeURIComponent(x.MadrasaID):'');
   const mainPageQr=x.MadrasaID?'https://quickchart.io/qr?size=220&margin=2&text='+encodeURIComponent(mainPageUrl):(receiptImageSrc2026(['loginContactQR20261013','contactMainQR2026'])||'https://quickchart.io/qr?size=220&margin=2&text='+encodeURIComponent(mainPageUrl));
   const paymentPageUrl=mainPageUrl;
