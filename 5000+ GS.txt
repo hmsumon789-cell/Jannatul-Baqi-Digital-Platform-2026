@@ -3554,7 +3554,7 @@ function saveOwnAccountLogo2026(token,imageDataUrl){
   for(let i=1;i<values.length;i++)if(String(values[i][userCol]||'').trim().toLowerCase()===username.toLowerCase())matches.push(i+1);
   if(matches.length!==1)return {ok:false,message:'একক নিজস্ব Account শনাক্ত করা যায়নি।'};
   const accountRole=roleCol>=0?String(values[matches[0]-1][roleCol]||'').trim().toUpperCase().replace(/\s+/g,'_'):'';
-  if(type==='admin'&&(accountRole==='SUPER_ADMIN'||accountRole==='SUPERADMIN'||username.toLowerCase()==='superadmin'))return {ok:false,message:'Super Admin-এর নিজস্ব Logo পরিবর্তন এই ফিচারে অনুমোদিত নয়।'};
+  // Super Admin may update only the logo on its own authenticated ADMINS row.
   const data=String(imageDataUrl||'').trim();
   const match=data.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
   if(!match)return {ok:false,message:'PNG, JPG অথবা WEBP লোগো নির্বাচন করুন।'};
