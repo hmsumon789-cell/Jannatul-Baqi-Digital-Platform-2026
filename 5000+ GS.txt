@@ -802,17 +802,23 @@ function loginNewAdmin(username,password){
 
 function loginMadrasa(username,password){
   username=String(username||'').trim();password=String(password||'');
-  if(!username||!password)return {ok:false,message:'Username ও Password দিন।'};
+  if(!username||!password)return {ok:false,message:'ইলহাক / Username ও Password দিন।'};
   const ss=masterSpreadsheet_(),sh=ss.getSheetByName(SHEETS.MADRASAS);
-  if(!sh||sh.getLastRow()<2)return {ok:false,message:'এই Madrasa Username পাওয়া যায়নি।'};
-  const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),ui=headers.indexOf('Username');
-  if(ui<0)return {ok:false,message:'Madrasa Account যাচাই করা যাচ্ছে না।'};
-  const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===username.toLowerCase();});
-  if(matches.length!==1)return {ok:false,message:'একক Madrasa Account পাওয়া যায়নি।'};
-  const account=objectFrom_(headers,matches[0]);
+  if(!sh||sh.getLastRow()<2)return {ok:false,message:'এই ইলহাক / Madrasa Username পাওয়া যায়নি।'};
+  const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+  const identifierKeys=['Username','MadrasaID','MR_ID','MRID','BoardRegistration','Ilhak','IlhakNo','AffiliationNo'];
+  const keyIndexes=identifierKeys.map(function(key){return headers.indexOf(key);}).filter(function(i){return i>=0;});
+  if(!keyIndexes.length)return {ok:false,message:'Madrasa Account-এর ইলহাক / Username কলাম পাওয়া যায়নি।'};
+  const needle=username.toLowerCase();
+  const matches=values.slice(1).filter(function(row){
+    return keyIndexes.some(function(i){return String(row[i]||'').trim().toLowerCase()===needle;});
+  });
+  if(matches.length!==1)return {ok:false,message:matches.length?'এই ইলহাক / পরিচিতিতে একাধিক Account পাওয়া গেছে।':'এই ইলহাক / Username পাওয়া যায়নি।'};
+  const account=objectFrom_(headers,matches[0]),actualUsername=String(account.Username||'').trim();
+  if(!actualUsername)return {ok:false,message:'এই Madrasa Account-এর Username নির্ধারিত নেই।'};
   if(String(account.Status||'').trim().toUpperCase()!=='ACTIVE')return {ok:false,message:'এই Madrasa Account এখনো সক্রিয়/অনুমোদিত নয়।'};
   if(String(account.PasswordHash||'')!==hash_(password))return {ok:false,message:'Password সঠিক নয়।'};
-  return createDirectSession_(username,'madrasa',account.PasswordHash);
+  return createDirectSession_(actualUsername,'madrasa',account.PasswordHash);
 }
 
 function createDirectSession_(username,type,expectedPasswordHash){
