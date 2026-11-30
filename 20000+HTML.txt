@@ -1467,7 +1467,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </div>
     <div class="quick">
       <button type="button" class="primary" onclick="window.open(window.location.href.split('#')[0].split('?')[0]+'?jbOpenAdmissionStudent=1','_blank','noopener')">📝 অনলাইন ভর্তি ফর্ম</button><button type="button" onclick="openModule('exam')">পরীক্ষার্থী নিবন্ধন</button><button type="button" onclick="openModule('madrasa')">নতুন মাদ্রাসা নিবন্ধন</button><button type="button" onclick="openModule('admin')">নতুন অ্যাডমিন নিবন্ধন</button></div>
-    <button id="jbLoginBoardPortal2026" type="button" class="primary" onclick="var u=new URL(location.href);u.searchParams.set('board','1');window.open(u.toString(),'_blank')" style="display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:54px;padding:8px 7px;border:3px double #b68b22;border-radius:999px;background:linear-gradient(135deg,#0a6846,#d6b34a);color:#fff;font-weight:900;font-size:clamp(11px,1.15vw,14px);line-height:1.2;cursor:pointer;box-sizing:border-box">🏛️ কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড</button>
+    <button id="jbLoginBoardPortal2026" type="button" class="primary" onclick="openKeraniganjBoardPortal2026()" style="display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:54px;padding:8px 7px;border:3px double #b68b22;border-radius:999px;background:linear-gradient(135deg,#0a6846,#d6b34a);color:#fff;font-weight:900;font-size:clamp(11px,1.15vw,14px);line-height:1.2;cursor:pointer;box-sizing:border-box">🏛️ কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড</button>
     <section id="loginContactStrip20261013" aria-label="মাদ্রাসার যোগাযোগ">
   
   <div class="lc-layout">
@@ -20036,6 +20036,26 @@ body.jb-custom-account #app .header-slides,body.jb-custom-account #app #headerSl
 <script id="jb-keraniganj-board-portal-20261109">
 (function(){
 'use strict';
+window.openKeraniganjBoardPortal2026=function(){
+ var boardTab=window.open('about:blank','_blank');
+ if(!boardTab){alert('বোর্ড পেজ খোলার জন্য Browser-এর popup অনুমতি দিন।');return;}
+ try{
+  if(typeof google==='undefined'||!google.script||!google.script.run)throw new Error('সার্ভারের সঙ্গে সংযোগ পাওয়া যাচ্ছে না।');
+  google.script.run.withSuccessHandler(function(r){
+   if(r&&r.ok&&r.url){
+    var target=String(r.url).split('#')[0];
+    target+=(target.indexOf('?')>=0?'&':'?')+'board=1';
+    boardTab.location.replace(target);
+   }else{
+    boardTab.close();
+    alert((r&&r.message)||'মূল Web App URL পাওয়া যায়নি।');
+   }
+  }).withFailureHandler(function(e){
+   boardTab.close();
+   alert('বোর্ড পেজ খোলা যায়নি: '+(e&&e.message||e));
+  }).getMainWebAppUrl();
+ }catch(e){try{boardTab.close()}catch(ignore){}alert('বোর্ড পেজ খোলা যায়নি: '+(e&&e.message||e));}
+};
 function setupBoardPage(){
  function el(id){return document.getElementById(id)}
  function toast(msg){var t=el('boardToast');if(!t)return;t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none'},4000)}
@@ -20310,7 +20330,7 @@ if(bpLanguage)bpLanguage.addEventListener('change',function(){
 }
 function addButton(){
 var lp=document.getElementById('loginPage'),b=document.getElementById('jbLoginBoardPortal2026'),row=document.getElementById('jbLoginServicePaymentRow2026');
-if(!lp||!b||!row)return;
+if(!b||!row)return;
 if(b.parentNode!==row)row.appendChild(b);
 if(!document.getElementById('jbBoardButtonRowLayout20261130')){
 var st=document.createElement('style');st.id='jbBoardButtonRowLayout20261130';
