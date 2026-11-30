@@ -3045,7 +3045,7 @@ function mediaPreviewUrl_(fileId,resourceKey){
 }
 
 function startMediaUpload(token,meta){
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media'); requireFeature_(token,'gallery');
   meta=meta||{};
   const type=String(meta.type||'').toLowerCase(), rules=getMediaRules_()[type];
   if(!rules)return {ok:false,message:'মিডিয়া টাইপ সঠিক নয়।'};
@@ -3061,7 +3061,7 @@ function startMediaUpload(token,meta){
   return {ok:true,uploadId:uploadId};
 }
 function uploadMediaChunk(token,uploadId,index,base64){
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media'); requireFeature_(token,'gallery');
   uploadId=String(uploadId||''); index=Number(index);
   if(!uploadId||!isFinite(index)||index<0)return {ok:false,message:'Chunk তথ্য সঠিক নয়।'};
   const raw=String(base64||''); if(!raw)return {ok:false,message:'Chunk ডাটা পাওয়া যায়নি।'};
@@ -3070,7 +3070,7 @@ function uploadMediaChunk(token,uploadId,index,base64){
   return {ok:true,index:index};
 }
 function finishMediaUpload(token,uploadId){
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media'); requireFeature_(token,'gallery');
   uploadId=String(uploadId||''); if(!uploadId)return {ok:false,message:'Upload ID পাওয়া যায়নি।'};
   const folder=mediaTenantDriveFolder_(token,'temp'), files=folder.getFiles(), chunks=[], metas=[];
   while(files.hasNext()){
@@ -3115,7 +3115,7 @@ function mediaRowsForToken2026_(token,ss) {
 }
 function saveMediaForm(form){
   const token=String(form&&form.token||'');
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media'); requireFeature_(token,'gallery');
   const blob=form&&form.mediaFile;
   if(!blob || typeof blob.getBytes!=='function') return {ok:false,message:'ফাইল পাওয়া যায়নি।'};
   const mime=String(blob.getContentType()||'application/octet-stream');
@@ -3137,7 +3137,7 @@ function saveMediaForm(form){
   return {ok:true,serial:serial,mediaId:mediaId};
 }
 function saveMedia(token,item) {
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media'); requireFeature_(token,'gallery');
   if(!item || !item.dataUrl) return {ok:false,message:'ফাইল পাওয়া যায়নি।'};
   const type=String(item.type||'').toLowerCase(), rules=getMediaRules_()[type];
   if(!rules) return {ok:false,message:'শুধু ফটো, ভিডিও বা অডিও ফাইল অনুমোদিত।'};
@@ -3157,7 +3157,7 @@ function saveMedia(token,item) {
   return {ok:true,serial:serial,mediaId:mediaId};
 }
 function listMedia(token) {
-  auth_(token);
+  auth_(token); requireFeature_(token,'media');
   const mediaSS=mediaSpreadsheetForToken2026_(token);
   return mediaRowsForToken2026_(token,mediaSS).filter(x=>String(x.Status||'').toUpperCase()==='ACTIVE').map(function(x){
     if(String(x.DataURL||'').indexOf('DRIVE:')===0){
@@ -3179,7 +3179,7 @@ function listMedia(token) {
   });
 }
 function deleteMedia(token,serial) {
-  auth_(token); requireFeature_(token,'gallery');
+  auth_(token); requireFeature_(token,'media'); requireFeature_(token,'gallery');
   const mediaSS=mediaSpreadsheetForToken2026_(token);
   const sh=ensureSheet_(mediaSS,SHEETS.MEDIA,HEADERS[SHEETS.MEDIA]), last=sh.getLastRow();
   if(last<2)return {ok:false,message:'মিডিয়া পাওয়া যায়নি।'};
@@ -3987,7 +3987,7 @@ function onlineServicePdf_(title,html,serviceId,tenantDatabaseId) {
   }
 }
 function saveOnlineServiceRecord(token,docKey,personId,data,html) {
-  auth_(token);
+  auth_(token); requireFeature_(token,'onlineServices');
   const key=String(docKey||'').trim(), title=onlineServiceTitle_(key);
   if(!key) return {ok:false,message:'Document type প্রয়োজন।'};
   data=data||{};
@@ -5691,7 +5691,7 @@ function getPublishedResultSlides2026_(){
   return out.reverse();
 }
 function savePublicResultSlide2026(token,payload){
-  auth_(token);if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin অনলাইন ফলাফল স্লাইডে প্রকাশ করতে পারবেন।'};
+  auth_(token); requireFeature_(token,'slides');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin অনলাইন ফলাফল স্লাইডে প্রকাশ করতে পারবেন।'};
   payload=payload||{};const name=String(payload.name||'').trim();
   if(!name)return {ok:false,message:'শিক্ষার্থী / মাদ্রাসার নাম আবশ্যক।'};
   const type=['STUDENT','MADRASA','OTHER'].indexOf(String(payload.type||'').toUpperCase())>=0?String(payload.type).toUpperCase():'OTHER';
@@ -5702,13 +5702,13 @@ function savePublicResultSlide2026(token,payload){
   return {ok:true,id:id,message:'তথ্য সংরক্ষিত হয়েছে এবং অনলাইন ফলাফল স্লাইডে প্রকাশ করা হয়েছে।'};
 }
 function getPublicResultSlides2026(token){
-  auth_(token);if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রকাশিত স্লাইডের তালিকা দেখতে পারবেন।'};
+  auth_(token); requireFeature_(token,'slides');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রকাশিত স্লাইডের তালিকা দেখতে পারবেন।'};
   const sh=resultSlidesSheet2026_(),values=sh.getDataRange().getValues(),items=[];
   for(let i=1;i<values.length;i++){const r=values[i];if(!String(r[0]||''))continue;const type=String(r[1]||'OTHER').toUpperCase();items.push({id:String(r[0]),type:type,typeLabel:type==='STUDENT'?'শিক্ষার্থী':(type==='MADRASA'?'মাদ্রাসা':'অন্যান্য'),name:String(r[2]||''),rank:String(r[4]||''),award:String(r[5]||''),status:String(r[11]||'')});}
   return {ok:true,items:items.reverse()};
 }
 function archivePublicResultSlide2026(token,id){
-  auth_(token);if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin স্লাইড সরাতে পারবেন।'};
+  auth_(token); requireFeature_(token,'slides');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin স্লাইড সরাতে পারবেন।'};
   const key=String(id||'').trim(),sh=resultSlidesSheet2026_(),values=sh.getDataRange().getValues();
   for(let i=1;i<values.length;i++)if(String(values[i][0]||'')===key){sh.getRange(i+1,12).setValue('ARCHIVED');sh.getRange(i+1,14).setValue(now_());log_(sessionUser_(token),'archive','RESULT_SLIDES_2026',key,'অনলাইন ফলাফল স্লাইড থেকে সরানো হয়েছে');return {ok:true,message:'স্লাইড থেকে তথ্য সরানো হয়েছে।'};}
   return {ok:false,message:'স্লাইড রেকর্ড পাওয়া যায়নি।'};
@@ -6054,14 +6054,14 @@ function institutionPhotoFolder2026_(){
   const folder=DriveApp.createFolder('Jannatul Baqi Institution Profile Photos 2026');props.setProperty(key,folder.getId());return folder;
 }
 function getInstitutionProfile2026(token){
-  auth_(token);if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রতিষ্ঠান পরিচিতি সম্পাদনা করতে পারবেন।'};
+  auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রতিষ্ঠান পরিচিতি সম্পাদনা করতে পারবেন।'};
   const sh=institutionProfileSheet2026_(),rows=sh.getDataRange().getValues();let history='';const people=[];
   for(let i=1;i<rows.length;i++){const row=rows[i],key=String(row[0]||'');if(key==='HISTORY')history=String(row[5]||'');else if(key)people.push({id:key,name:String(row[1]||''),group:String(row[2]||''),photoUrl:String(row[3]||''),contribution:String(row[5]||'')});}
   return {ok:true,history:history,people:people};
 }
 
 function getInstitutionDocumentary2026(token){
-  auth_(token);
+  auth_(token); requireFeature_(token,'intro');
   const sh=institutionProfileSheet2026_();
   const rows=sh.getDataRange().getValues();
   const people=[];
@@ -6074,7 +6074,7 @@ function getInstitutionDocumentary2026(token){
   return {ok:true,people:people};
 }
 function saveInstitutionPhoto2026(token,personId,dataUrl,fileName,mimeType){
-  auth_(token);if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin ছবি সংরক্ষণ করতে পারবেন。'};
+  auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin ছবি সংরক্ষণ করতে পারবেন。'};
   personId=String(personId||'').replace(/[^a-zA-Z0-9_-]/g,'');dataUrl=String(dataUrl||'');
   const match=dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/);
   if(!personId||!match)return {ok:false,message:'ছবির তথ্য সঠিক নয়।'};
@@ -6086,7 +6086,7 @@ function saveInstitutionPhoto2026(token,personId,dataUrl,fileName,mimeType){
   return {ok:true,url:'https://drive.google.com/uc?export=view&id='+encodeURIComponent(file.getId()),fileId:file.getId()};
 }
 function saveInstitutionMember2026(token,payload){
-  auth_(token);if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin নতুন সদস্য যুক্ত করতে পারবেন।'};
+  auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin নতুন সদস্য যুক্ত করতে পারবেন।'};
   payload=payload||{};
   const id=String(payload.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
   const name=String(payload.name||'').trim().slice(0,160);
@@ -6102,7 +6102,7 @@ function saveInstitutionMember2026(token,payload){
 }
 
 function saveInstitutionProfile2026(token,payload){
-  auth_(token);if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রতিষ্ঠান পরিচিতি সংরক্ষণ করতে পারবেন।'};
+  auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রতিষ্ঠান পরিচিতি সংরক্ষণ করতে পারবেন।'};
   payload=payload||{};const history=String(payload.history||'').trim(),people=Array.isArray(payload.people)?payload.people:[];
   const sh=institutionProfileSheet2026_(),now=now_(),existing=sh.getDataRange().getValues(),rows=[['HISTORY','প্রতিষ্ঠানের সংক্ষিপ্ত ইতিহাস','পরিচিতি','',now,history]];
   people.forEach(function(p){p=p||{};const id=String(p.id||'').replace(/[^a-zA-Z0-9_-]/g,'');if(!id)return;rows.push([id,String(p.name||'').trim(),String(p.group||''),String(p.photoUrl||''),now,'']);});
