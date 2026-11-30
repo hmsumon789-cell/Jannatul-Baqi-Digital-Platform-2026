@@ -3437,11 +3437,14 @@ async function applyAccountBranding20261104(){
         img.style.display='none';
       }
     }
-    var footerName=document.querySelector('#contactFooter .contact-name'),footerAddress=document.querySelector('#contactFooter .contact-address'),footerHotline=document.querySelector('#contactFooter .contact-info span:first-child'),footerLogo=document.querySelector('#contactFooter #contactLoginLogo2026');
+    var footerName=document.querySelector('#contactFooter .contact-name'),footerAddress=document.querySelector('#contactFooter .contact-address'),footerHotline=document.querySelector('#contactFooter .contact-info span:first-child'),footerEmail=document.querySelector('#contactFooter .contact-info span:nth-child(2)'),footerLogo=document.querySelector('#contactFooter #contactLoginLogo2026'),footerQr=document.querySelector('#contactFooter #contactMainQR2026'),footerQrLabel=document.querySelector('#contactFooter .contact-qr-side-2026 div');
     if(footerName)footerName.textContent=r.name||'';
     if(footerAddress)footerAddress.textContent=r.address||'';
     if(footerHotline)footerHotline.textContent='হটলাইন: '+(r.mobile||'');
-    if(footerLogo&&r.logo)footerLogo.src=r.logo;
+    if(footerEmail)footerEmail.textContent=r.email?'✉️ '+r.email:'';
+    if(footerLogo){if(r.logo){footerLogo.src=r.logo;footerLogo.style.removeProperty('display');}else{footerLogo.removeAttribute('src');footerLogo.style.setProperty('display','none','important');}}
+    if(footerQr&&r.paymentUrl)footerQr.src='https://quickchart.io/qr?size=220&margin=2&text='+encodeURIComponent(r.paymentUrl);
+    if(footerQrLabel)footerQrLabel.textContent='প্রতিষ্ঠানের পেজ';
     if(r.accountType==='madrasa'&&(r.admissionUrl||r.paymentUrl)){
       var publicLinks=document.getElementById('jbTenantPublicLinks20261130');
       if(!publicLinks){publicLinks=document.createElement('div');publicLinks.id='jbTenantPublicLinks20261130';publicLinks.style.cssText='display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px auto;padding:8px;max-width:900px';var footer=document.getElementById('contactFooter');if(footer&&footer.parentNode)footer.parentNode.insertBefore(publicLinks,footer.nextSibling);}
