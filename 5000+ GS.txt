@@ -3538,6 +3538,32 @@ function getAccountBranding20261104(token){
     status:String(account.Status||'PENDING')
   };
 }
+function saveOwnAccountLogo2026(token,imageDataUrl){
+  const session=authAccountBranding_(token);
+  const type=String(session.accountType||'admin').trim().toLowerCase();
+  if(!['admin','madrasa'].includes(type))return {ok:false,message:'এই Account-এর Logo পরিবর্তনের অনুমতি নেই।'};
+  const username=String(session.username||'').trim();
+  const sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
+  const sh=masterSpreadsheet_().getSheetByName(sheetName);
+  if(!sh||sh.getLastRow()<2)return {ok:false,message:'নিজস্ব Account পাওয়া যায়নি।'};
+  ensureAccountAppearanceColumns_();
+  const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+  const userCol=headers.indexOf('Username'),photoCol=headers.indexOf('Photo');
+  if(userCol<0||photoCol<0)return {ok:false,message:'Account Logo সংরক্ষণের কলাম পাওয়া যায়নি।'};
+  const matches=[];
+  for(let i=1;i<values.length;i++)if(String(values[i][userCol]||'').trim().toLowerCase()===username.toLowerCase())matches.push(i+1);
+  if(matches.length!==1)return {ok:false,message:'একক নিজস্ব Account শনাক্ত করা যায়নি।'};
+  const data=String(imageDataUrl||'').trim();
+  const match=data.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if(!match)return {ok:false,message:'PNG, JPG অথবা WEBP লোগো নির্বাচন করুন।'};
+  if(match[2].replace(/\s/g,'').length>7*1024*1024)return {ok:false,message:'লোগোর আকার ৫ MB-এর বেশি হতে পারবে না।'};
+  const stored=storeAccountImage_(data,username,'logo');
+  sh.getRange(matches[0],photoCol+1).setValue(stored);
+  SpreadsheetApp.flush();
+  log_(username,'update_logo',sheetName,'নিজস্ব Account Logo পরিবর্তন');
+  return {ok:true,logo:accountImageUrl_(stored),message:'নিজস্ব লোগো সফলভাবে পরিবর্তন হয়েছে।'};
+}
+
 function stripAccountSecrets2026_(account){
   const safe=Object.assign({},account||{});
   Object.keys(safe).forEach(function(k){
