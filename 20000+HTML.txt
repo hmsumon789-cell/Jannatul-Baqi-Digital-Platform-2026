@@ -3252,6 +3252,10 @@ header.header{position:relative!important;isolation:isolate!important;overflow:h
 .header-mode-gold{background:linear-gradient(125deg,#08734a 0%,#48a96b 35%,#ed72a6 70%,#f7e3ed 100%)!important}
 .header-mode-light{background:linear-gradient(125deg,#e7fff0 0%,#67bd8a 34%,#e85b98 70%,#fff0f6 100%)!important}
 .header-mode-offwhite{background:linear-gradient(125deg,#f4f8e9 0%,#9acb91 35%,#dc6b9f 72%,#fff0e8 100%)!important}
+.header-mode-account-1{background:linear-gradient(125deg,#d71920 0%,#f2cf32 48%,#118849 100%)!important}
+.header-mode-account-2{background:linear-gradient(125deg,#d5a62e 0%,#102b59 52%,#fff 100%)!important}
+.header-mode-account-3{background:linear-gradient(125deg,#69d6f4 0%,#111827 50%,#ef8ab9 100%)!important}
+.header-mode-account-4{background:linear-gradient(125deg,#e63946 0%,#f4a261 22%,#f1d34f 42%,#2a9d8f 62%,#4361ee 82%,#b5179e 100%)!important}
 .header-background-overlay{background:linear-gradient(180deg,rgba(0,45,25,.10),rgba(65,0,35,.20))!important;pointer-events:none!important}
 .header-slider-controls{position:absolute;z-index:30;left:10px;right:10px;bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
 .header-slider-controls button{pointer-events:auto;border:2px solid #fff;border-radius:999px;padding:5px 13px;background:linear-gradient(120deg,#087f45,#df438d);color:#fff;font-weight:1000;cursor:pointer;text-shadow:0 1px 2px #333;box-shadow:0 2px 7px #0007}
@@ -3285,8 +3289,15 @@ var slides=[
  {skin:'light',label:'Header Slide 3'},
  {skin:'offwhite',label:'Header Slide 4'}
 ];
+var accountSlides=[
+ {skin:'account-1',label:'লাল + সবুজ + হলুদ'},
+ {skin:'account-2',label:'গোল্ড + নেভি ব্লু + সাদা'},
+ {skin:'account-3',label:'আকাশি + কালো + পিংক'},
+ {skin:'account-4',label:'বহুরঙা মিক্স'}
+];
 var userPhotos=[],idx=0,timer=null,playing=true;
-function allSlides(){return slides.concat(userPhotos);}
+function isAccountSlider(){return document.body.classList.contains('jb-custom-account')}
+function allSlides(){return isAccountSlider()?accountSlides:slides.concat(userPhotos)}
 function applyHeaderColor(){
  var h=document.querySelector('#app .header')||document.querySelector('.header');
  if(!h)return;
@@ -3327,6 +3338,7 @@ function render(){
  var photoLoad=document.querySelector('header.header .header-photo-load');
  if(photoLoad)controls.insertBefore(photoLoad,controls.firstChild);
  var btns=controls.querySelectorAll('button');
+ if(isAccountSlider()&&btns[2])btns[2].style.display='none';
  btns[0].onclick=function(){showIndex(idx-1);startTimer();};
  btns[1].onclick=function(){playing=!playing;btns[1].textContent=playing?'Ⅱ স্থির':'▶ চালু';if(playing)startTimer();else stopTimer();};
  btns[2].onclick=function(){window.deleteCurrentHeaderSlide();};
@@ -3358,6 +3370,7 @@ window.deleteCurrentHeaderSlide=function(){
  idx=allSlides().length?Math.min(selected,allSlides().length-1):0;render();
  if(typeof window.toast==='function')window.toast('নির্বাচিত স্লাইড ডিলেট হয়েছে।');
 };
+window.__refreshHeaderBackgroundSlides=function(){if(isAccountSlider()){idx=0;render();}};
 function init(){render();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
@@ -10835,8 +10848,8 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     document.body.classList.add('jb-custom-account');
     var logo=photoOf(u),logoEl=document.getElementById('headerLogo');
     if(logoEl){if(logo){logoEl.src=logo;logoEl.alt=String(u.Name||u.NameBN||'প্রতিষ্ঠানের লোগো');logoEl.style.removeProperty('display');}else{logoEl.removeAttribute('src');logoEl.style.setProperty('display','none','important');}}
-    var p=headerPhotoOf(u),wallpaper=String(u.Wallpaper||u.wallpaper||u.BackgroundPhoto||u.backgroundPhoto||p||'').trim(),h=document.querySelector('#app .header-top'),headerBg=String(u.HeaderBackgroundColor||u.headerBackgroundColor||'#1e3a8a').trim();
-    if(h){var bg=p?'url("'+p.replace(/"/g,'%22')+'")':'none';h.style.setProperty('background-image',bg,'important');h.style.setProperty('background-color',headerBg,'important');h.style.setProperty('background-size','cover','important');h.style.setProperty('background-position','center center','important');h.style.setProperty('background-repeat','no-repeat','important');}
+    var p=headerPhotoOf(u),wallpaper=String(u.Wallpaper||u.wallpaper||u.BackgroundPhoto||u.backgroundPhoto||p||'').trim(),h=document.querySelector('#app .header-top');
+    if(h){h.style.setProperty('background-image','none','important');h.style.setProperty('background-color','transparent','important');h.style.setProperty('background-size','cover','important');h.style.setProperty('background-position','center center','important');h.style.setProperty('background-repeat','no-repeat','important');}
     document.body.style.setProperty('background-image',wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+wallpaper.replace(/"/g,'%22')+'")':'none','important');
     document.body.style.setProperty('background-color','var(--bg,#f4f6f8)','important');
     if(wallpaper){document.body.style.setProperty('background-size','cover','important');document.body.style.setProperty('background-position','center center','important');document.body.style.setProperty('background-attachment','fixed','important');}
@@ -10850,7 +10863,29 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     if(addressEl&&address)addressEl.textContent='ঠিকানা: '+address;
     var contactEl=document.querySelector('#app .header-content .header-hotline-email-line');
     if(contactEl&&(mobile||email))contactEl.textContent='হটলাইন: '+(mobile||'—')+(email?' · ইমেইল: '+email:'');
+    ensureAccountLogoEditor2026();
+    if(typeof window.__refreshHeaderBackgroundSlides==='function')window.__refreshHeaderBackgroundSlides();
   }
+  function ensureAccountLogoEditor2026(){
+    var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo');if(!content||!logo||content.querySelector('.jb-account-logo-edit-2026'))return;
+    content.style.setProperty('position','relative','important');
+    var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='jbAccountLogoFile2026';input.onchange=function(){window.jbChangeAccountLogo2026(input);};content.appendChild(input);
+    var button=document.createElement('button');button.type='button';button.className='jb-account-logo-edit-2026';button.title='নিজস্ব লোগো পরিবর্তন করুন';button.setAttribute('aria-label','নিজস্ব লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};content.appendChild(button);
+  }
+  window.jbChangeAccountLogo2026=async function(input){
+    var file=input&&input.files&&input.files[0];if(!file)return;
+    if(!/^image\\/(png|jpeg|webp)$/i.test(file.type)||file.size>5*1024*1024){toast('PNG, JPG বা WEBP লোগো দিন; সর্বোচ্চ ৫ MB।');input.value='';return;}
+    try{
+      var data=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};reader.onerror=reject;reader.readAsDataURL(file);});
+      toast('⏳ নতুন লোগো সংরক্ষণ হচ্ছে…');
+      var result=await call('saveOwnAccountLogo2026',token,data);
+      if(!result||!result.ok){toast((result&&result.message)||'লোগো পরিবর্তন করা যায়নি।');return;}
+      if(currentUser)currentUser.Photo=result.logo||'';
+      var img=document.getElementById('headerLogo');if(img&&result.logo){img.src=result.logo;img.alt='নিজস্ব প্রতিষ্ঠানের লোগো';img.style.display='block';img.style.visibility='visible';}
+      toast(result.message||'নিজস্ব লোগো পরিবর্তন হয়েছে।');
+    }catch(e){toast('লোগো সংরক্ষণে সমস্যা: '+(e&&e.message||e));}
+    finally{if(input)input.value='';}
+  };
   function ensureGate(){
     var w=document.getElementById('jbApprovalGateWin');if(w)return w;
     w=document.createElement('div');w.id='jbApprovalGateWin';w.className='window';w.style.width='min(620px,94vw)';
@@ -19550,7 +19585,7 @@ body.jb-custom-account .dashboard-slider{background:transparent!important}
 
 body.jb-custom-account #summary .live-count-stat{display:none!important}
 body.jb-custom-account #institutionDocumentary2026{display:none!important}
-body.jb-custom-account #app .header-slides,body.jb-custom-account #app #headerSlides,body.jb-custom-account #app #headerBackgroundSlides,body.jb-custom-account #app .header-background-slides,body.jb-custom-account #app .header-photo-load{display:none!important}
+body.jb-custom-account #app .header-slides,body.jb-custom-account #app #headerSlides,body.jb-custom-account #app .header-photo-load{display:none!important}
 
 </style>
 
@@ -20266,7 +20301,13 @@ b.className='primary';
 b.textContent='🏛️ কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড';
 b.title='কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ডের ডিজিটাল পোর্টাল';
 b.style.cssText='display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:68px!important;min-height:68px!important;margin:0!important;padding:7px 5px!important;border:3px double #b68b22!important;border-radius:999px!important;background:linear-gradient(135deg,#0a6846,#d6b34a)!important;color:#fff!important;font-weight:900!important;font-size:clamp(10px,1.15vw,14px)!important;line-height:1.15!important;cursor:pointer!important;white-space:normal!important;overflow-wrap:anywhere!important;';
-b.onclick=function(){var boardWindow=window.open('about:blank','_blank');if(!boardWindow){alert('নতুন ট্যাব খোলা যাচ্ছে না।');return;}boardWindow.document.open();boardWindow.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড</title></head><body style="font-family:sans-serif;text-align:center;padding:40px">আঞ্চলিক শিক্ষাবোর্ড লোড হচ্ছে…</body></html>');boardWindow.document.close();call('getMainWebAppUrl').then(function(r){if(!r||!r.ok||!r.url)throw Error(r&&r.message||'মূল Web App URL পাওয়া যায়নি');var target=new URL(String(r.url).trim());target.searchParams.set('board','1');boardWindow.location.replace(target.toString());}).catch(function(e){try{boardWindow.document.body.innerHTML='<div style="font-family:sans-serif;text-align:center;padding:40px;color:#b00020">আঞ্চলিক শিক্ষাবোর্ড খোলা যায়নি: '+String(e&&e.message||e)+'</div>';}catch(x){};});};
+b.onclick=function(){var boardWindow=window.open('about:blank','_blank');if(!boardWindow){alert('নতুন ট্যাব খোলা যাচ্ছে না।');return;}boardWindow.document.open();boardWindow.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড</title></head><body style="font-family:sans-serif;text-align:center;padding:40px">আঞ্চলিক শিক্ষাবোর্ড লোড হচ্ছে…<style id="jb-account-logo-editor-20261130">
+body.jb-custom-account #app .header-content{position:relative!important}
+body.jb-custom-account #app .jb-account-logo-edit-2026{display:inline-flex!important;position:absolute!important;top:2px!important;left:calc(50% + 27px)!important;z-index:90!important;width:29px!important;height:29px!important;min-height:29px!important;align-items:center!important;justify-content:center!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:linear-gradient(135deg,#d5a62e,#102b59)!important;color:#fff!important;font-size:15px!important;box-shadow:0 2px 8px #0008!important;cursor:pointer!important}
+body.jb-custom-account #app .header-background-slides{display:block!important;visibility:visible!important}
+@media(max-width:600px){body.jb-custom-account #app .jb-account-logo-edit-2026{left:calc(50% + 25px)!important;top:0!important;width:26px!important;height:26px!important}}
+</style>
+</body></html>');boardWindow.document.close();call('getMainWebAppUrl').then(function(r){if(!r||!r.ok||!r.url)throw Error(r&&r.message||'মূল Web App URL পাওয়া যায়নি');var target=new URL(String(r.url).trim());target.searchParams.set('board','1');boardWindow.location.replace(target.toString());}).catch(function(e){try{boardWindow.document.body.innerHTML='<div style="font-family:sans-serif;text-align:center;padding:40px;color:#b00020">আঞ্চলিক শিক্ষাবোর্ড খোলা যায়নি: '+String(e&&e.message||e)+'</div>';}catch(x){};});};
 row.appendChild(b);
 }
 function scan(){try{if(google&&google.script&&google.script.url&&google.script.url.getLocation){google.script.url.getLocation(function(loc){if(loc&&loc.parameter&&String(loc.parameter.board)==='1'){openPortal();return;}addButton();});return;}}catch(e){}if(new URLSearchParams(location.search).get('board')==='1'){openPortal();return;}addButton()}
