@@ -3425,7 +3425,7 @@ function openApprovedLogin(){openWindow('approvedLoginWin');setApprovedLoginType
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
 function ensureSuperAdminLogoEditor20261130(){
-  var user=currentUser||{},role=String(user.Role||user.role||'').toUpperCase().replace(/\\s+/g,'_'),username=String(user.Username||user.username||'').trim().toLowerCase();
+  var user=currentUser||{},role=String(user.Role||user.role||'').toUpperCase().replace(/\s+/g,'_'),username=String(user.Username||user.username||'').trim().toLowerCase();
   var isRoot=role==='SUPER_ADMIN'||role==='SUPERADMIN'||username==='superadmin';
   if(!isRoot)return;
   var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo');
