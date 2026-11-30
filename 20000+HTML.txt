@@ -1941,22 +1941,8 @@ function openNewAccountGateway2026(){
   <article class="card"><div class="num">২</div><h2>নতুন মাদ্রাসা ওয়েবসাইট তৈরি করুন</h2><p>নতুন মাদ্রাসার তথ্য দিয়ে নিজস্ব ওয়েবসাইট অ্যাকাউন্টের আবেদন করুন।</p><button class="go" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.opener.openModule('madrasa');window.close()}else{alert('মূল লগইন পেজটি বন্ধ রয়েছে।')}">মাদ্রাসা তৈরি করুন</button></article>
   <article class="card"><div class="num">৩</div><h2>নতুন অ্যাডমিন পেজ তৈরি করুন</h2><p>নতুন অ্যাডমিন অ্যাকাউন্ট ও নিজস্ব প্রশাসনিক পেজের আবেদন করুন।</p><button class="go" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.opener.openModule('admin');window.close()}else{alert('মূল লগইন পেজটি বন্ধ রয়েছে।')}">অ্যাডমিন পেজ তৈরি করুন</button></article>
   </section><div class="foot">JANNATUL BAKY DIGITAL PLATFORM · 2026</div></main></body></html>`;
-  var gatewayUrl='';
-  try{
-    gatewayUrl=URL.createObjectURL(new Blob([page],{type:'text/html;charset=UTF-8'}));
-    var link=document.createElement('a');
-    link.href=gatewayUrl;
-    link.target='_blank';
-    link.rel='opener';
-    link.style.display='none';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }catch(e){
-    if(gatewayUrl)try{URL.revokeObjectURL(gatewayUrl)}catch(_e){}
-    if(typeof toast==='function')toast('নতুন ট্যাব খোলা যায়নি। ব্রাউজারের পপ-আপ ব্লক Allow করে আবার চেষ্টা করুন।');
-    else alert('নতুন ট্যাব খোলা যায়নি। ব্রাউজারের পপ-আপ ব্লক Allow করে আবার চেষ্টা করুন।');
-  }
+  var gatewayUrl=''; try{gatewayUrl=URL.createObjectURL(new Blob([page],{type:'text/html;charset=UTF-8'}));var link=document.createElement('a');link.href=gatewayUrl;link.target='_blank';link.rel='opener';link.style.display='none';document.body.appendChild(link);link.click();link.remove();}
+  catch(e){if(gatewayUrl)try{URL.revokeObjectURL(gatewayUrl)}catch(_e){};if(typeof toast==='function')toast('নতুন ট্যাব খোলা যায়নি। ব্রাউজারের পপ-আপ ব্লক Allow করে আবার চেষ্টা করুন।');else alert('নতুন ট্যাব খোলা যায়নি। ব্রাউজারের পপ-আপ ব্লক Allow করে আবার চেষ্টা করুন।');}
 }
 function openModule(key){
 const labels=Object.fromEntries(modules.map(x=>[x[0],x[1]]));
