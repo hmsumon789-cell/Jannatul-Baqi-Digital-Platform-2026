@@ -3448,11 +3448,18 @@ async function applyAccountBranding20261104(){
     var addr=document.querySelector('#app .header-address-line');
     var hot=document.querySelector('#app .header-hotline-email-line');
     var img=document.getElementById('headerLogo');
+    var footer=document.getElementById('contactFooter');
+    var footerLogo=footer&&footer.querySelector('#contactLoginLogo2026');
+    var footerName=footer&&footer.querySelector('.contact-name');
+    var footerAddress=footer&&footer.querySelector('.contact-address');
+    var footerInfo=footer&&footer.querySelector('.contact-info');
+    var hotline=String(r.hotline||r.mobile||'').trim();
+    var email=String(r.email||'').trim();
     if(bn)bn.textContent=r.name||'';
-    if(ar)ar.textContent='';
-    if(en)en.textContent='';
+    if(ar)ar.textContent=r.nameAr||'';
+    if(en)en.textContent=r.nameEn||'';
     if(addr)addr.textContent=r.address?'ঠিকানা: '+r.address:'';
-    if(hot)hot.textContent='মোবাইল: '+(r.mobile||'')+' · ইমেইল: '+(r.email||'');
+    if(hot)hot.textContent=(hotline?'হটলাইন: '+hotline:'')+(email?(hotline?' · ':'')+'ইমেইল: '+email:'');
     if(img){
       img.removeAttribute('srcset');
       if(r.logo){
@@ -3466,11 +3473,27 @@ async function applyAccountBranding20261104(){
         img.style.display='none';
       }
     }
+    if(footerName)footerName.textContent=r.name||'';
+    if(footerAddress)footerAddress.textContent=r.address||'';
+    if(footerLogo){
+      if(r.logo){footerLogo.src=r.logo;footerLogo.alt=(r.name||'প্রতিষ্ঠান')+' Logo';footerLogo.style.display='block';}
+      else{footerLogo.removeAttribute('src');footerLogo.style.display='none';}
+    }
+    if(footerInfo){
+      while(footerInfo.firstChild)footerInfo.removeChild(footerInfo.firstChild);
+      if(hotline){var hs=document.createElement('span');hs.textContent='📞 হটলাইন: '+hotline;footerInfo.appendChild(hs);}
+      if(email){var es=document.createElement('span');es.textContent='✉️ '+email;footerInfo.appendChild(es);}
+    }
     if(currentUser){
       currentUser.accountType=r.accountType;
       currentUser.Photo=r.logo;
       currentUser.Name=r.accountType==='madrasa'?r.name:currentUser.Name;
       currentUser.NameBN=r.accountType==='admin'?r.name:currentUser.NameBN;
+      currentUser.NameAR=r.nameAr||'';
+      currentUser.NameEN=r.nameEn||'';
+      currentUser.Address=r.address||'';
+      currentUser.Mobile=hotline;
+      currentUser.Email=email;
     }
   }catch(e){
     console.error('Account branding load failed:',e);
