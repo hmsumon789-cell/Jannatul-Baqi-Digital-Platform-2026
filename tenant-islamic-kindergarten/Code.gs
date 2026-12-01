@@ -605,6 +605,38 @@ function seedPeople_(ss) {
   }
 }
 
+/**
+ * Ensure the tenant's LOCATION_MASTER sheet exists with the agreed
+ * Division > District > Upazila > Union > Ward and Post > Village columns.
+ * Existing location rows are preserved; no sample or fabricated locations
+ * are inserted.
+ */
+function installLocationRegistry_(ss) {
+  const book = ss || SpreadsheetApp.getActiveSpreadsheet();
+  if (!book) throw new Error('Tenant spreadsheet পাওয়া যায়নি।');
+
+  const sheetName = SHEETS.LOCATION_MASTER || 'LOCATION_MASTER';
+  const headers = HEADERS[sheetName] || [
+    'Division', 'District', 'Upazila', 'Union', 'Ward', 'Post', 'Village'
+  ];
+
+  let sh = book.getSheetByName(sheetName);
+  if (!sh) sh = book.insertSheet(sheetName);
+
+  const firstRow = sh.getLastColumn()
+    ? sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), headers.length)).getValues()[0]
+    : [];
+  const hasHeader = firstRow.some(function(value) {
+    return String(value || '').trim() !== '';
+  });
+
+  if (!hasHeader) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
 function seedLocation_(ss) {
   installLocationRegistry_(ss);
 }
