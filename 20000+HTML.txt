@@ -21495,7 +21495,23 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
    var nextBrand=identityLines(x);if(old.innerHTML!==nextBrand)old.innerHTML=nextBrand;
   });
  }
- function applyAll(){brandAdmissionHeader();brandPaymentPanel();}
+ function brandRedesignedAdmissionHeader(){
+  var root=document.getElementById('admAdmissionRedesign20261011');
+  if(!root)return;
+  getIdentity().then(function(x){
+   if(!x||!x.name||!root.isConnected)return;
+   window.__jbTenantDocumentIdentity20261201=x;
+   var bn=root.querySelector('.adm-brand-bn'),ar=root.querySelector('.adm-brand-ar'),en=root.querySelector('.adm-brand-en'),meta=root.querySelector('.adm-brand-meta');
+   var logo=root.querySelector('#admAdmissionRedesignLogo2026');
+   if(bn&&bn.textContent!==x.name)bn.textContent=x.name;
+   if(ar){ar.textContent=x.nameAr||'';ar.style.display=x.nameAr?'':'none';}
+   if(en){en.textContent=x.nameEn||'';en.style.display=x.nameEn?'':'none';}
+   var metaHtml=(x.address?esc('ঠিকানা: '+x.address):'')+(x.hotline?'<br>হটলাইন: '+esc(x.hotline):'')+(x.email?' · ইমেইল: '+esc(x.email):'');
+   if(meta&&meta.innerHTML!==metaHtml)meta.innerHTML=metaHtml;
+   if(logo&&x.logo){logo.src=x.logo;logo.alt=x.name+' Logo';logo.style.display='block';}
+  });
+ }
+ function applyAll(){brandAdmissionHeader();brandRedesignedAdmissionHeader();brandPaymentPanel();}
  var oldAdmission=window.showAdmissionReceipt2026;
  if(typeof oldAdmission==='function'){
   window.showAdmissionReceipt2026=function(r){
