@@ -21449,7 +21449,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
  'use strict';
  if(window.__jbTenantFormPaymentReceiptBranding20261201)return;
  window.__jbTenantFormPaymentReceiptBranding20261201=true;
- var identity=null,loading=null;
+ var identity=null,loading=null,rootAccount=false;
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function getIdentity(){
   if(identity)return Promise.resolve(identity);
@@ -21462,7 +21462,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
      loading=null;resolve(null);return;
     }
     call('getAccountBranding20261104',token).then(function(r){
-     if(!r||r.skip||r.ok===false){resolve(null);return;}
+     if(!r||r.ok===false){resolve(null);return;}if(r.skip){rootAccount=String(r.accountType||'').toLowerCase()!=='madrasa';resolve(null);return;}
      identity={name:String(r.name||''),nameAr:String(r.nameAr||''),nameEn:String(r.nameEn||''),address:String(r.address||''),hotline:String(r.hotline||r.mobile||''),email:String(r.email||''),logo:String(r.logo||''),accountType:String(r.accountType||'')};
      resolve(identity);
     }).catch(function(e){console.warn('Tenant document identity unavailable:',e);resolve(null)}).finally(function(){loading=null});
@@ -21471,6 +21471,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   });
   return loading;
  }
+ function getAdmissionIdentity(){return getIdentity().then(function(x){if(x||!rootAccount)return x;var logo=document.getElementById('loginLogo')||document.getElementById('headerLogo')||document.getElementById('contactLoginLogo2026');var src=logo&&logo.getAttribute('src')||'';return {name:'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা',nameAr:'المدرسة الجنة الباقية للبنات ودار الايتام',nameEn:'Jannatul Baky Mohila Madrasha & Eatimkhana',address:'উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০',hotline:'01823316630',email:'hmatik90@gmail.com',logo:src,accountType:'superadmin'};});}
  function identityLines(x){
   if(!x||!x.name)return '';
   return '<b class="jb-tenant-brand-name">'+esc(x.name)+'</b>'+
@@ -21485,7 +21486,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   if(!root)return;
   var contact=root.querySelector('.jb-adm-contact-text-20261010');
   var logo=root.querySelector('#jbAdmissionOriginalLogo20261010');
-  getIdentity().then(function(x){
+  getAdmissionIdentity().then(function(x){
    if(!x||!x.name||!root.isConnected)return;
    if(contact){var nextContact=identityLines(x);if(contact.innerHTML!==nextContact)contact.innerHTML=nextContact;}
    if(logo&&x.logo){if(logo.src!==x.logo)logo.src=x.logo;if(logo.style.display!=='block')logo.style.display='block';}
@@ -21533,7 +21534,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
  function brandRedesignedAdmissionHeader(){
   var root=document.getElementById('admAdmissionRedesign20261011');
   if(!root)return;
-  getIdentity().then(function(x){
+  getAdmissionIdentity().then(function(x){
    if(!x||!x.name||!root.isConnected)return;
    window.__jbTenantDocumentIdentity20261201=x;
    var bn=root.querySelector('.adm-brand-bn'),ar=root.querySelector('.adm-brand-ar'),en=root.querySelector('.adm-brand-en'),meta=root.querySelector('.adm-brand-meta');
