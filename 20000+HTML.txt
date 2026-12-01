@@ -21495,6 +21495,32 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
    var nextBrand=identityLines(x);if(old.innerHTML!==nextBrand)old.innerHTML=nextBrand;
   });
  }
+ function brandTenantDashboardFooter(){
+  var root=document.getElementById('contactFooter');
+  if(!root)return;
+  getIdentity().then(function(x){
+   if(!x||!x.name||!root.isConnected)return;
+   var name=root.querySelector('.contact-name'),address=root.querySelector('.contact-address'),info=root.querySelector('.contact-info');
+   var logo=root.querySelector('#contactLoginLogo2026');
+   if(name&&name.textContent!==x.name)name.textContent=x.name;
+   if(address&&address.textContent!==x.address)address.textContent=x.address;
+   if(info){
+    var lines=[];
+    if(x.hotline)lines.push('📞 হটলাইন: '+x.hotline);
+    if(x.email)lines.push('✉️ '+x.email);
+    var next=lines.join('|');
+    var old=Array.from(info.children).map(function(n){return n.textContent||''}).join('|');
+    if(old!==next){
+     info.textContent='';
+     lines.forEach(function(line){var span=document.createElement('span');span.textContent=line;info.appendChild(span);});
+    }
+   }
+   if(logo){
+    if(x.logo){if(logo.src!==x.logo)logo.src=x.logo;logo.style.display='block';}
+    else logo.style.display='none';
+   }
+  });
+ }
  function brandRedesignedAdmissionHeader(){
   var root=document.getElementById('admAdmissionRedesign20261011');
   if(!root)return;
@@ -21511,7 +21537,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
    if(logo&&x.logo){if(logo.src!==x.logo)logo.src=x.logo;if(logo.alt!==x.name+' Logo')logo.alt=x.name+' Logo';if(logo.style.display!=='block')logo.style.display='block';}
   });
  }
- function applyAll(){brandAdmissionHeader();brandRedesignedAdmissionHeader();brandPaymentPanel();}
+ function applyAll(){brandAdmissionHeader();brandRedesignedAdmissionHeader();brandPaymentPanel();brandTenantDashboardFooter();}
  var oldAdmission=window.showAdmissionReceipt2026;
  if(typeof oldAdmission==='function'){
   window.showAdmissionReceipt2026=function(r){
