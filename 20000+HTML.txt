@@ -15757,6 +15757,8 @@ window.jbRsBuild=async function(){
     var info=document.querySelector('#contactFooter .contact-info');
     var hotline='01823316630';
     if(info){var m=(info.innerText||info.textContent||'').match(/হটলাইন\s*:\s*([+0-9০-৯ -]+)/);if(m)hotline=m[1].trim()}
+    var tenant=window.__jbTenantDocumentIdentity20261201;
+    if(tenant&&tenant.name)return {logo:tenant.logo||logo&&logo.src||'',qr:qr&&qr.src||'',name:tenant.name,address:tenant.address||'',hotline:tenant.hotline||''};
     return {logo:logo&&logo.src||'',qr:qr&&qr.src||'',name:name&&(name.innerText||name.textContent).trim()||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা',address:address&&(address.innerText||address.textContent).trim()||'উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০',hotline:hotline};
   }
   function headerHTML20261010(extraClass){
@@ -17415,7 +17417,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    var value=data[k];if(k==='Amount')value=Number(value||0).toLocaleString('bn-BD')+' টাকা';
    return '<tr><th>'+esc(labels[k]||k)+'</th><td>'+esc(value)+'</td></tr>';
   }).join('');
-  var title=isReceipt?'মানি রিসিট — সফলভাবে সংরক্ষিত':'অনলাইন ভর্তি আবেদন ফর্ম';   var paymentFormUrl=location.href.split('?')[0].split('#')[0]+'?payment=1';   var paymentQrHtml=isReceipt?'<div style="text-align:center;margin-top:18px;padding-top:10px;border-top:1px dashed #8b5e00"><img src="https://quickchart.io/qr?size=180&amp;margin=2&amp;text='+encodeURIComponent(paymentFormUrl)+'" alt="অনলাইন পেমেন্ট ফর্ম QR কোড" style="width:30mm;height:30mm;object-fit:contain"><div style="font-size:12px;font-weight:700;margin-top:5px">অনলাইন পেমেন্ট করতে QR কোড স্ক্যান করুন — নিজের Student ID ব্যবহার করুন</div></div>':'';   return '<section class="jb-doc-preview" style="box-sizing:border-box;width:100%;min-height:240mm;padding:10mm;border:3px double #8b5e00;background:#fff;color:#111;font-family:Arial,\'Noto Sans Bengali\',sans-serif"><header style="text-align:center;border-bottom:2px solid #8b5e00;padding-bottom:8px;margin-bottom:14px"><div style="font-size:22px;font-weight:900">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div><div>المدرسة الجنة الباقية للبنات ودار الايتام</div><div>Jannatul Baky Mohila Madrasha &amp; Eatimkhana</div><div>উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</div><div>হটলাইন: 01823316630 · ইমেইল: hmatik90@gmail.com</div><h2 style="margin:12px 0 0">'+title+'</h2></header><table style="width:100%;border-collapse:collapse"><tbody>'+rows+'</tbody></table><p style="margin-top:24px;text-align:center">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</p>'+paymentQrHtml+'<style>th,td{border:1px solid #777;padding:7px;text-align:left}th{width:34%;background:#fff7df}</style></section>';
+  var title=isReceipt?'মানি রিসিট — সফলভাবে সংরক্ষিত':'অনলাইন ভর্তি আবেদন ফর্ম';   var paymentFormUrl=location.href.split('?')[0].split('#')[0]+'?payment=1';   var paymentQrHtml=isReceipt?'<div style="text-align:center;margin-top:18px;padding-top:10px;border-top:1px dashed #8b5e00"><img src="https://quickchart.io/qr?size=180&amp;margin=2&amp;text='+encodeURIComponent(paymentFormUrl)+'" alt="অনলাইন পেমেন্ট ফর্ম QR কোড" style="width:30mm;height:30mm;object-fit:contain"><div style="font-size:12px;font-weight:700;margin-top:5px">অনলাইন পেমেন্ট করতে QR কোড স্ক্যান করুন — নিজের Student ID ব্যবহার করুন</div></div>':'';   return '<section class="jb-doc-preview" style="box-sizing:border-box;width:100%;min-height:240mm;padding:10mm;border:3px double #8b5e00;background:#fff;color:#111;font-family:Arial,\'Noto Sans Bengali\',sans-serif"><header style="text-align:center;border-bottom:2px solid #8b5e00;padding-bottom:8px;margin-bottom:14px"><div style="font-size:22px;font-weight:900">'+esc(data.Institution||'জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা')+'</div><div>'+esc(data.Address||'উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০')+'</div><div>হটলাইন: '+esc(data.Hotline||'01823316630')+(data.Email?' · ইমেইল: '+esc(data.Email):'')+'</div><h2 style="margin:12px 0 0">'+title+'</h2></header><table style="width:100%;border-collapse:collapse"><tbody>'+rows+'</tbody></table><p style="margin-top:24px;text-align:center">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</p>'+paymentQrHtml+'<style>th,td{border:1px solid #777;padding:7px;text-align:left}th{width:34%;background:#fff7df}</style></section>';
  };
  async function archive(kind,id,data,html){
   if(!id||!html)return;
@@ -21471,28 +21473,41 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
    (x.hotline?'<span>হটলাইন: '+esc(x.hotline)+'</span>':'')+
    (x.email?'<span>ইমেইল: '+esc(x.email)+'</span>':'');
  }
+ function brandMainHeader(x){
+  if(!x||!x.name)return;
+  window.__jbTenantDocumentIdentity20261201=x;
+  var root=document.querySelector('#app .header-content');
+  if(!root)return;
+  var bn=root.querySelector('.title-bn'),ar=root.querySelector('.title-ar'),en=root.querySelector('.title-en');
+  var address=document.querySelector('#app .header-address-line');
+  var hotline=document.querySelector('#app .header-hotline-email-line');
+  var logo=document.getElementById('headerLogo');
+  if(bn)bn.textContent=x.name;
+  if(ar)ar.textContent=x.nameAr||'';
+  if(en)en.textContent=x.nameEn||'';
+  if(address)address.textContent=x.address?'ঠিকানা: '+x.address:'';
+  if(hotline)hotline.textContent='হটলাইন: '+(x.hotline||'')+(x.email?' · ইমেইল: '+x.email:'');
+  if(logo&&x.logo){logo.src=x.logo;logo.alt=x.name+' Logo';logo.style.display='block';}
+ }
  function brandAdmissionHeader(){
   var root=document.querySelector('.jb-admission-brand-header-20261010');
   if(!root)return;
-  var contact=root.querySelector('.jb-adm-contact-text-20261010');
-  var logo=root.querySelector('#jbAdmissionOriginalLogo20261010');
   getIdentity().then(function(x){
    if(!x||!x.name||!root.isConnected)return;
+   window.__jbTenantDocumentIdentity20261201=x;
+   var contact=root.querySelector('.jb-adm-contact-text-20261010');
+   var logo=root.querySelector('#jbAdmissionOriginalLogo20261010');
    if(contact){var nextContact=identityLines(x);if(contact.innerHTML!==nextContact)contact.innerHTML=nextContact;}
    if(logo&&x.logo){logo.src=x.logo;logo.style.display='block';}
   });
  }
  function brandPaymentPanel(){
-  var amount=document.getElementById('pAmount'),method=document.getElementById('pMethod');
-  var inline=document.getElementById('admInlinePayment2026');
-  var target=amount||method?((amount||method).closest('.win-body')||(amount||method).closest('.window')||document.getElementById('winBody')):inline;
-  if(!target)return;
   getIdentity().then(function(x){
-   if(!x||!x.name||!target.isConnected)return;
-   var id=target===inline?'jbTenantAdmissionPaymentBrand20261201':'jbTenantPaymentBrand20261201';
-   var old=document.getElementById(id);
-   if(!old){old=document.createElement('section');old.id=id;old.className='jb-tenant-payment-brand-20261201';old.style.cssText='display:flex;flex-direction:column;gap:4px;margin:0 0 12px;padding:11px 14px;border:2px solid #b68b22;border-radius:12px;background:#fffdf5;color:#211b10;text-align:center;line-height:1.45';target.insertBefore(old,target.firstChild);}
-   var nextBrand=identityLines(x);if(old.innerHTML!==nextBrand)old.innerHTML=nextBrand;
+   if(!x||!x.name)return;
+   brandMainHeader(x);
+   ['jbTenantAdmissionPaymentBrand20261201','jbTenantPaymentBrand20261201'].forEach(function(id){
+    var old=document.getElementById(id);if(old)old.remove();
+   });
   });
  }
  function applyAll(){brandAdmissionHeader();brandPaymentPanel();}
@@ -21501,7 +21516,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   window.showAdmissionReceipt2026=function(r){
    r=Object.assign({},r||{});
    return getIdentity().then(function(x){
-    if(x&&x.name){r.Institution=x.name;r.Address=x.address;r.Hotline=x.hotline;}
+    if(x&&x.name){window.__jbTenantDocumentIdentity20261201=x;r.Institution=x.name;r.Address=x.address;r.Hotline=x.hotline;r.Email=x.email;}
     return oldAdmission.call(this,r);
    }.bind(this));
   };
@@ -21511,7 +21526,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   window.showOnlinePaymentReceipt=function(r){
    r=Object.assign({},r||{});
    return getIdentity().then(function(x){
-    if(x&&x.name){r.Institution=x.name;r.Address=x.address;r.Hotline=x.hotline;}
+    if(x&&x.name){window.__jbTenantDocumentIdentity20261201=x;r.Institution=x.name;r.Address=x.address;r.Hotline=x.hotline;r.Email=x.email;}
     return oldOnline.call(this,r);
    }.bind(this));
   };
