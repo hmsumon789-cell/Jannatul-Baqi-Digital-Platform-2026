@@ -4417,6 +4417,20 @@ function ensureOnlinePaymentRequestSheet_(spreadsheet){
   }
   return sh;
 }
+function publicOnlinePaymentBranding2026_(tenantKey){
+  const key=String(tenantKey||'PUBLIC_LOGIN').trim()||'PUBLIC_LOGIN';
+  if(key==='PUBLIC_LOGIN')return {nameBn:APP.nameBn,nameAr:APP.nameAr,nameEn:APP.nameEn,address:APP.address,hotline1:APP.hotline1,email1:APP.email1,logo:PLATFORM_LOGO_DATA_};
+  const parts=key.split(':'),type=String(parts.shift()||'').toLowerCase(),username=parts.join(':').trim();
+  if(!username||['admin','madrasa'].indexOf(type)<0)return {nameBn:'',nameAr:'',nameEn:'',address:'',hotline1:'',email1:'',logo:''};
+  const master=masterSpreadsheet_(),sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,sh=master.getSheetByName(sheetName);
+  if(!sh||sh.getLastRow()<2)return {nameBn:'',nameAr:'',nameEn:'',address:'',hotline1:'',email1:'',logo:''};
+  const values=sh.getDataRange().getValues(),headers=values[0].map(function(v){return String(v||'').trim();}),ui=headers.indexOf('Username');
+  if(ui<0)return {nameBn:'',nameAr:'',nameEn:'',address:'',hotline1:'',email1:'',logo:''};
+  const matches=values.slice(1).filter(function(row){return String(row[ui]||'').trim().toLowerCase()===username.toLowerCase();});
+  if(matches.length!==1)return {nameBn:'',nameAr:'',nameEn:'',address:'',hotline1:'',email1:'',logo:''};
+  const account=objectFrom_(headers,matches[0]);
+  return {nameBn:String(account.NameBN||account.Name||account.InstitutionName||''),nameAr:String(account.NameAR||''),nameEn:String(account.NameEN||''),address:String(account.Address||''),hotline1:String(account.Hotline||account.Mobile||''),email1:String(account.Email||''),logo:accountImageUrl_(account.Photo||account.Logo||'')};
+}
 function getOnlinePaymentStudent(studentId){
   const inputId=String(studentId||'').trim();
   if(!inputId)return {ok:false,message:'শিক্ষার্থীর ID দিন।'};
@@ -4463,13 +4477,13 @@ function getOnlinePaymentStudent(studentId){
       String(r.Month||'').split(/[,;|]+/).forEach(function(part){const m=String(part||'').trim();if(monthNames.indexOf(m)>=0)paidMonthSet[m]=true;});
     }
   });
-  return {ok:true,student:{StudentID:person.StudentID||id,NameBN:person.NameBN||person.Name||'',NameEN:person.NameEN||'',FatherBN:person.FatherBN||person.FatherName||person.ParentName||person.Father||'',Class:person.Class||''},paid:paid,paidMonths:monthNames.filter(function(m){return !!paidMonthSet[m];})};
+  return {ok:true,student:{StudentID:person.StudentID||id,NameBN:person.NameBN||person.Name||'',NameEN:person.NameEN||'',FatherBN:person.FatherBN||person.FatherName||person.ParentName||person.Father||'',Class:person.Class||''},institution:publicOnlinePaymentBranding2026_(owner.tenantKey),paid:paid,paidMonths:monthNames.filter(function(m){return !!paidMonthSet[m];})};
 }
 function getPublicOnlinePaymentStudent(studentId){
   const r=getOnlinePaymentStudent(studentId);
   if(!r||!r.ok)return r||{ok:false,message:'শিক্ষার্থীর তথ্য পাওয়া যায়নি।'};
   const s=r.student||{};
-  return {ok:true,student:{StudentID:s.StudentID||'',NameBN:s.NameBN||'',NameEN:s.NameEN||'',FatherBN:s.FatherBN||'',Class:s.Class||''},paidMonths:Array.isArray(r.paidMonths)?r.paidMonths:[]};
+  return {ok:true,student:{StudentID:s.StudentID||'',NameBN:s.NameBN||'',NameEN:s.NameEN||'',FatherBN:s.FatherBN||'',Class:s.Class||''},institution:r.institution||{},paidMonths:Array.isArray(r.paidMonths)?r.paidMonths:[]};
 }
 function getOnlinePaymentNotifyTargets_(){
   const out={admins:[]};
@@ -4888,7 +4902,7 @@ function buildPublicOnlinePaymentHtml_(){
   const esc=function(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');};
   const months=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
   const monthOpts=months.map(function(x){return '<option>'+x+'</option>';}).join('');
-  const logoData=PLATFORM_LOGO_DATA_;
+  const logoData='';
   return `<!doctype html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>অনলাইন পেমেন্ট | Jannatul Baqi</title><style>
   *{box-sizing:border-box}body{margin:0;background:#f4f1e8;color:#171717;font-family:Arial,"Noto Sans Bengali",sans-serif}
   .card{width:min(920px,96vw);margin:18px auto;background:linear-gradient(145deg,#fffdf3 0%,#f1f6ff 100%);border:4px solid #c69a25;border-radius:24px;padding:clamp(12px,2.5vw,22px);box-shadow:0 14px 36px #102b5030}.multi-dropdown{position:relative;margin-top:7px}.multi-dropdown>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#fffdf4;border:2px solid #b8860b;border-radius:11px;color:#563d00;font-weight:700;box-shadow:0 3px 10px #8b5e0018}.multi-dropdown>summary::-webkit-details-marker{display:none}.multi-dropdown[open]>summary{border-radius:11px 11px 0 0}.multi-options.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0;padding:10px;border:2px solid #b8860b;border-top:0;border-radius:0 0 11px 11px;background:#fffdf4;max-height:250px;overflow-y:auto}.multi-options.checks label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid #ead79b;border-radius:8px;background:#fff;font-size:14px}.multi-options.checks input{width:18px;height:18px;accent-color:#b8860b;flex-shrink:0;cursor:pointer}@media(max-width:600px){.multi-options.checks{grid-template-columns:1fr}}
@@ -4918,11 +4932,11 @@ function buildPublicOnlinePaymentHtml_(){
   <header class="payment-header">
     <div><img id="paymentSchoolLogo" class="school-logo" src="${logoData}" alt="মাদ্রাসার লোগো"></div>
     <div class="school-names">
-      <div class="bn" id="paymentNameBN">${esc(APP.nameBn)}</div>
-      <div class="ar" id="paymentNameAR">${esc(APP.nameAr)}</div>
-      <div class="en" id="paymentNameEN">${esc(APP.nameEn)}</div>
-      <div class="school-address" id="paymentAddress">${esc(APP.address)}</div>
-      <div class="school-hotline">☎ হটলাইন: <span id="paymentHotline">${esc(APP.hotline1)}</span></div>
+      <div class="bn" id="paymentNameBN">Student ID দিয়ে প্রতিষ্ঠানের পরিচিতি লোড করুন</div>
+      <div class="ar" id="paymentNameAR" style="display:none"></div>
+      <div class="en" id="paymentNameEN" style="display:none"></div>
+      <div class="school-address" id="paymentAddress"></div>
+      <div class="school-hotline" id="paymentHotlineWrap" style="display:none">☎ হটলাইন: <span id="paymentHotline"></span></div>
     </div>
     <div class="qr-side"><img id="paymentMainQR" class="main-qr" alt="মূল পেজের QR কোড"><div>মূল পেজ</div></div>
   </header>
@@ -4935,19 +4949,20 @@ function buildPublicOnlinePaymentHtml_(){
   function g(id){return document.getElementById(id)}
   function makePaymentTransactionId(){return "JB-OP-"+Date.now()+"-"+Math.floor(1000+Math.random()*9000)}
   function show(t,ok){var m=g("msg");m.style.display="block";m.style.background=ok?"#e8f5e9":"#ffebee";m.textContent=t}
+  function applyPaymentTenantBranding(p){
+    p=p||{};
+    var bn=g("paymentNameBN"),ar=g("paymentNameAR"),en=g("paymentNameEN"),address=g("paymentAddress"),hotline=g("paymentHotline"),wrap=g("paymentHotlineWrap"),logo=g("paymentSchoolLogo");
+    if(bn)bn.textContent=p.nameBn||"প্রতিষ্ঠানের নাম পাওয়া যায়নি";
+    if(ar){ar.textContent=p.nameAr||"";ar.style.display=p.nameAr?"":"none";}
+    if(en){en.textContent=p.nameEn||"";en.style.display=p.nameEn?"":"none";}
+    if(address)address.textContent=p.address||"";
+    if(hotline)hotline.textContent=p.hotline1||"";
+    if(wrap)wrap.style.display=p.hotline1?"":"none";
+    if(logo){logo.src=p.logo||"";logo.style.display=p.logo?"":"none";}
+    window.__jbPublicInstitution2026=p;
+  }
   function loadPaymentHeader(){
     try{
-      google.script.run.withSuccessHandler(function(r){
-        if(r&&r.ok){
-          var p=r.institution||{};
-          if(p.nameBn)g("paymentNameBN").textContent=p.nameBn;
-          if(p.nameAr)g("paymentNameAR").textContent=p.nameAr;
-          if(p.nameEn)g("paymentNameEN").textContent=p.nameEn;
-          if(p.address)g("paymentAddress").textContent=p.address;
-          if(p.hotline1)g("paymentHotline").textContent=p.hotline1;
-          if(r.runningNews)g("paymentRunningNews").textContent=r.runningNews;
-        }
-      }).getPublicConfig();
       google.script.run.withSuccessHandler(function(r){
         if(r&&r.ok&&r.url)g("paymentMainQR").src="https://quickchart.io/qr?size=220&margin=2&text="+encodeURIComponent(r.url);
       }).getMainWebAppUrl();
@@ -4968,6 +4983,7 @@ function buildPublicOnlinePaymentHtml_(){
         g("name").value=r.student.NameBN||r.student.NameEN||"";
         g("father").value=r.student.FatherBN||"";
         g("cls").value=r.student.Class||"";
+        applyPaymentTenantBranding(r.institution||{});
         window.__jbPublicPaidMonths2026=Array.isArray(r.paidMonths)?r.paidMonths:[];
         g("mobile").value="";g("email").value="";
         info.textContent="✅ শিক্ষার্থীর তথ্য পাওয়া গেছে। পেমেন্টের সময় বর্তমান মোবাইল/ইমেইল দিন—সেখানেই মেসেজ যাবে।";
@@ -4982,6 +4998,9 @@ function buildPublicOnlinePaymentHtml_(){
     }
   }
   function updateMultiSummary(name,id){var vals=Array.from(document.querySelectorAll('input[name="'+name+'"]:checked')).map(function(x){return x.value}),el=document.getElementById(id);if(el)el.textContent=vals.length?vals.length+"টি নির্বাচিত: "+vals.slice(0,3).join(", ")+(vals.length>3?" …":""):(name==="month"?"মাস নির্বাচন করুন":"বিষয় / ফি খাত নির্বাচন করুন")}function escHtml(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function selected(name){return Array.from(document.querySelectorAll('input[name="'+name+'"]:checked')).map(function(x){return x.value})}function showPublicPaymentReceipt(x){
+  x=Object.assign({},x||{});
+  var tenantBrand=window.__jbPublicInstitution2026||{};
+  if(tenantBrand.nameBn){x.Institution=tenantBrand.nameBn;x.Address=tenantBrand.address||"";x.Hotline=tenantBrand.hotline1||"";x.Email=tenantBrand.email1||"";}
   var safe=function(v){return escHtml(v==null?"":v)};
   var fields=[
     ["রসিদ আইডি",x.ReceiptID],["লেনদেন আইডি",x.TransactionID||x.PaymentID],
