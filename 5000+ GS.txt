@@ -3384,8 +3384,8 @@ function getInstitutionForSession_(token) {
   const identity=tenantIdentity_(token);
   if(identity.root)return APP;
   const account=findBy_(identity.type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,'Username',identity.username)||{};
-  const name=String(account.Name||account.NameBN||account.InstitutionName||APP.nameBn);
-  return Object.assign({},APP,{nameBn:name,nameAr:String(account.NameAR||APP.nameAr),nameEn:String(account.NameEN||name||APP.nameEn),address:String(account.Address||APP.address),hotline1:String(account.Mobile||account.Hotline||APP.hotline1),email1:String(account.Email||APP.email1),logo:accountImageUrl_(account.Photo||account.Logo||''),headerPhoto:accountImageUrl_(account.HeaderPhoto||''),wallpaper:accountImageUrl_(account.Wallpaper||account.BackgroundPhoto||''),headerTextColor:String(account.HeaderTextColor||'')});
+  const name=String(account.Name||account.NameBN||account.InstitutionName||'');
+  return Object.assign({},APP,{nameBn:name,nameAr:String(account.NameAR||''),nameEn:String(account.NameEN||''),address:String(account.Address||''),hotline1:String(account.Mobile||account.Hotline||''),email1:String(account.Email||''),logo:accountImageUrl_(account.Photo||account.Logo||''),headerPhoto:accountImageUrl_(account.HeaderPhoto||''),wallpaper:accountImageUrl_(account.Wallpaper||account.BackgroundPhoto||''),headerTextColor:String(account.HeaderTextColor||'')});
 }
 function listRows_(sheet,token,limit){
   const session=token?auth_(token):null;
@@ -3530,9 +3530,12 @@ function getAccountBranding20261104(token){
     skip:false,
     accountType:type,
     name:String(account.NameBN||account.Name||account.InstitutionName||''),
+    nameAr:String(account.NameAR||''),
+    nameEn:String(account.NameEN||''),
     logo:accountImageUrl_(account.Photo||account.photo||account.Logo||account.logo||''),
     address:String(account.Address||''),
     mobile:String(account.Mobile||account.Hotline||''),
+    hotline:String(account.Hotline||account.Mobile||''),
     email:String(account.Email||''),
     accountId:String(account.AdminID||account.MadrasaID||''),
     status:String(account.Status||'PENDING')
