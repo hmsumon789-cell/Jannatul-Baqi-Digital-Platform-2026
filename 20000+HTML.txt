@@ -21482,11 +21482,13 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   var address=document.querySelector('#app .header-address-line');
   var hotline=document.querySelector('#app .header-hotline-email-line');
   var logo=document.getElementById('headerLogo');
-  if(bn)bn.textContent=x.name;
-  if(ar)ar.textContent=x.nameAr||'';
-  if(en)en.textContent=x.nameEn||'';
-  if(address)address.textContent=x.address?'ঠিকানা: '+x.address:'';
-  if(hotline)hotline.textContent='হটলাইন: '+(x.hotline||'')+(x.email?' · ইমেইল: '+x.email:'');
+  if(bn&&bn.textContent!==x.name)bn.textContent=x.name;
+  if(ar&&ar.textContent!==(x.nameAr||''))ar.textContent=x.nameAr||'';
+  if(en&&en.textContent!==(x.nameEn||''))en.textContent=x.nameEn||'';
+  var addressText=x.address?'ঠিকানা: '+x.address:'';
+  var hotlineText='হটলাইন: '+(x.hotline||'')+(x.email?' · ইমেইল: '+x.email:'');
+  if(address&&address.textContent!==addressText)address.textContent=addressText;
+  if(hotline&&hotline.textContent!==hotlineText)hotline.textContent=hotlineText;
   if(logo&&x.logo){logo.src=x.logo;logo.alt=x.name+' Logo';logo.style.display='block';}
  }
  function brandAdmissionHeader(){
