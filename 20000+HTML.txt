@@ -16639,9 +16639,9 @@ function rebuild(type){
  };
  // If a location selector has not been added by the safe location binder yet, preserve the entire field container and bind it later.
  var root=document.createElement('div');root.id='admAdmissionRedesign20261011';
- var header='<div class="adm-redesign-head"><img id="admAdmissionRedesignLogo2026" alt="মাদ্রাসার মূল লোগো" src="'+esc(originalLogo)+'"><div><div class="adm-brand-bn">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div><div class="adm-brand-ar">المدرسة الجنة الباقية للبنات ودار الايتام</div><div class="adm-brand-en">Jannatul Baky Mohila Madrasha &amp; Eatimkhana</div><div class="adm-brand-meta">উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০<br>হটলাইন: 01823316630 · ইমেইল: hmatik90@gmail.com</div></div><img id="admAdmissionRedesignQR2026" alt="মূল পেজের QR কোড" src="'+esc(originalQR)+'"></div>';
+ var header='<div class="adm-redesign-head"><img id="admAdmissionRedesignLogo2026" alt="মাদ্রাসার লোগো" src="'+esc(originalLogo)+'"><div><div class="adm-brand-bn"></div><div class="adm-brand-ar"></div><div class="adm-brand-en"></div><div class="adm-brand-meta"></div></div><img id="admAdmissionRedesignQR2026" alt="QR কোড" src="'+esc(originalQR)+'"></div>';
  var idTools='<div class="adm-id-tools"><div class="adm-id-action-row-20261016"><button type="button" class="secondary" onclick="jbAdmissionShowRules2026()">📜 ভর্তি নিয়মাবলি + শর্ত দেখুন</button><button type="button" class="secondary" onclick="jbAdmissionHandwrittenUpload2026()">⬆️ হাতে লেখা ফর্ম আপলোড</button><button type="button" class="secondary" onclick="jbAdmissionDownload2026(true)">⬇️ হাতে লেখা ফর্ম ডাউনলোড</button></div><div class="adm-id-fields-20261016"><label>সিস্টেম অটো আইডি<input id="admSystemID2026" class="field" readonly value="'+esc(autoId)+'"></label><label>হাতে লেখা আইডি নং (আবশ্যক)<input id="admManualID2026" class="field" placeholder="হাতে লেখা আইডি লিখুন / পুরাতন ID দিয়ে খুঁজুন" required></label><div><label>&nbsp;</label><button type="button" class="secondary" onclick="jbAdmissionLoadDraft2026()">🔎 ID দিয়ে তথ্য খুঁজুন</button></div></div></div>';
- var letter='<div class="adm-letter"><b>বরাবর,</b><br>মাননীয় প্রিন্সিপাল/মুহতামিম সাহেব<br>জান্নাতুল বাক্বী মহিলা মাদ্রাসা লিল্লাহ বোর্ডিং ও এতিমখানা<br>উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</div>';
+ var letter='<div class="adm-letter"><b>বরাবর,</b><br>মাননীয় প্রিন্সিপাল/মুহতামিম সাহেব<br><span class="adm-tenant-letter-name"></span><br><span class="adm-tenant-letter-address"></span></div>';
  var rootTop=header+idTools+'<div class="adm-section"><h3 class="adm-section-title">ভর্তি ফর্ম</h3>'+letter+'</div>';
  root.innerHTML=rootTop;
  var oldParent=oldGrid.parentNode;
@@ -21454,12 +21454,21 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
  function getIdentity(){
   if(identity)return Promise.resolve(identity);
   if(loading)return loading;
-  if(typeof token==='undefined'||!token||typeof call!=='function')return Promise.resolve(null);
-  loading=call('getAccountBranding20261104',token).then(function(r){
-   if(!r||r.skip)return null;
-   identity={name:String(r.name||''),nameAr:String(r.nameAr||''),nameEn:String(r.nameEn||''),address:String(r.address||''),hotline:String(r.hotline||r.mobile||''),email:String(r.email||''),logo:String(r.logo||''),accountType:String(r.accountType||'')};
-   return identity;
-  }).catch(function(e){console.warn('Tenant document identity unavailable:',e);return null}).finally(function(){loading=null});
+  loading=new Promise(function(resolve){
+   var attempts=0;
+   function load(){
+    if(typeof token==='undefined'||!token||typeof call!=='function'){
+     if(++attempts<30){setTimeout(load,200);return;}
+     loading=null;resolve(null);return;
+    }
+    call('getAccountBranding20261104',token).then(function(r){
+     if(!r||r.skip||r.ok===false){resolve(null);return;}
+     identity={name:String(r.name||''),nameAr:String(r.nameAr||''),nameEn:String(r.nameEn||''),address:String(r.address||''),hotline:String(r.hotline||r.mobile||''),email:String(r.email||''),logo:String(r.logo||''),accountType:String(r.accountType||'')};
+     resolve(identity);
+    }).catch(function(e){console.warn('Tenant document identity unavailable:',e);resolve(null)}).finally(function(){loading=null});
+   }
+   load();
+  });
   return loading;
  }
  function identityLines(x){
@@ -21529,6 +21538,9 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
    window.__jbTenantDocumentIdentity20261201=x;
    var bn=root.querySelector('.adm-brand-bn'),ar=root.querySelector('.adm-brand-ar'),en=root.querySelector('.adm-brand-en'),meta=root.querySelector('.adm-brand-meta');
    var logo=root.querySelector('#admAdmissionRedesignLogo2026');
+   var letterName=root.querySelector('.adm-tenant-letter-name'),letterAddress=root.querySelector('.adm-tenant-letter-address');
+   if(letterName)letterName.textContent=x.name;
+   if(letterAddress)letterAddress.textContent=x.address||'';
    if(bn&&bn.textContent!==x.name)bn.textContent=x.name;
    if(ar){ar.textContent=x.nameAr||'';ar.style.display=x.nameAr?'':'none';}
    if(en){en.textContent=x.nameEn||'';en.style.display=x.nameEn?'':'none';}
