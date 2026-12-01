@@ -21456,7 +21456,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   if(loading)return loading;
   if(typeof token==='undefined'||!token||typeof call!=='function')return Promise.resolve(null);
   loading=call('getAccountBranding20261104',token).then(function(r){
-   if(!r||!r.ok||r.skip)return null;
+   if(!r||r.skip)return null;
    identity={name:String(r.name||''),nameAr:String(r.nameAr||''),nameEn:String(r.nameEn||''),address:String(r.address||''),hotline:String(r.hotline||r.mobile||''),email:String(r.email||''),logo:String(r.logo||''),accountType:String(r.accountType||'')};
    return identity;
   }).catch(function(e){console.warn('Tenant document identity unavailable:',e);return null}).finally(function(){loading=null});
