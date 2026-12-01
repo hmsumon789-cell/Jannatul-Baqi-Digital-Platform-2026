@@ -21478,7 +21478,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   var logo=root.querySelector('#jbAdmissionOriginalLogo20261010');
   getIdentity().then(function(x){
    if(!x||!x.name||!root.isConnected)return;
-   if(contact)contact.innerHTML=identityLines(x);
+   if(contact){var nextContact=identityLines(x);if(contact.innerHTML!==nextContact)contact.innerHTML=nextContact;}
    if(logo&&x.logo){logo.src=x.logo;logo.style.display='block';}
   });
  }
@@ -21492,7 +21492,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
    var id=target===inline?'jbTenantAdmissionPaymentBrand20261201':'jbTenantPaymentBrand20261201';
    var old=document.getElementById(id);
    if(!old){old=document.createElement('section');old.id=id;old.className='jb-tenant-payment-brand-20261201';old.style.cssText='display:flex;flex-direction:column;gap:4px;margin:0 0 12px;padding:11px 14px;border:2px solid #b68b22;border-radius:12px;background:#fffdf5;color:#211b10;text-align:center;line-height:1.45';target.insertBefore(old,target.firstChild);}
-   old.innerHTML=identityLines(x);
+   var nextBrand=identityLines(x);if(old.innerHTML!==nextBrand)old.innerHTML=nextBrand;
   });
  }
  function applyAll(){brandAdmissionHeader();brandPaymentPanel();}
