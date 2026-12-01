@@ -537,7 +537,9 @@ function seedConfig_(ss) {
     ['SMS_API_URL','',now_()],
     ['SMS_API_TOKEN','',now_()],
     ['LOGO_DATA','',now_()],
-    ['RUNNING_NEWS','ইসলামিক কিন্ডার গার্টেনর ডিজিটাল প্লাটফর্মে আপনাকে স্বাগতম',now_()]
+    ['RUNNING_NEWS','ইসলামিক কিন্ডার গার্টেনে আপনাকে স্বাগতম',now_()],
+    ['TENANT_MODE','ISOLATED',now_()],
+    ['TENANT_ID','IKG-2026',now_()]
   ];
   if (sh.getLastRow() <= 1) sh.getRange(2,1,values.length,3).setValues(values);
 }
