@@ -1739,7 +1739,10 @@ function searchAll(token,signal,query) {
   };
   const rule=rules[signal];
   if(!rule) return {ok:false,message:'সংকেত সঠিক নয়।'};
-  if(['std','thr'].includes(signal)) ensureSheet_(SpreadsheetApp.getActiveSpreadsheet(),rule.sheet,HEADERS[rule.sheet]);
+  // Resolve the authenticated account's spreadsheet once; searchAll uses it
+  // for admission drafts and document history as well as tenant-aware sheets.
+  const ss=mediaSpreadsheetForToken2026_(token);
+  if(['std','thr'].includes(signal)) ensureSheet_(ss,rule.sheet,HEADERS[rule.sheet]);
   const q=query.toLowerCase();
   const matches=[];
   const seen={};
@@ -1799,7 +1802,7 @@ function searchAll(token,signal,query) {
     }
   }
   if(rule.docs&&rule.docs.length){
-    const gh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DOCUMENT_BUILDER_HISTORY');
+    const gh=ss.getSheetByName('DOCUMENT_BUILDER_HISTORY');
     if(gh&&gh.getLastRow()>1){
       const gv=gh.getDataRange().getValues(),heads=gv[0].map(String);
       gv.slice(1).forEach(function(raw){
