@@ -3427,15 +3427,27 @@ function getInstitutionForSession_(token) {
 }
 function listRows_(sheet,token,limit){
   const session=token?auth_(token):null;
-  const identity=session&&isTenantScopedSheet_(sheet)?tenantIdentity_(token):null;
+  // Resolve tenant identity once per request. Never call auth_ again for every row.
+  const identity=session?tenantIdentity_(token):null;
   const sourceSS=identity&&!identity.root?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
   const isolated=identity&&!identity.root&&sourceSS.getId()!==masterSpreadsheet_().getId();
   const sh=sourceSS.getSheetByName(sheet); if(!sh||sh.getLastRow()<2)return [];
   const v=sh.getDataRange().getValues(), h=v[0].map(String);
   let rows=v.slice(1).map(r=>objectFrom_(h,r));
-  if(session) {
-    if(isTenantScopedSheet_(sheet)&&!isolated)rows=rows.filter(function(row){return tenantCanSeeRow_(sheet,h,h.map(function(k){return row[k];}),token);});
-    else if(sheet==='ADMINS'||sheet==='MADRASAS') {const accountIdentity=tenantIdentity_(token);if(!accountIdentity.root)rows=rows.filter(function(row){return String(row.Username||'').trim()===accountIdentity.username;});}
+  if(session && identity && !identity.root) {
+    if(isTenantScopedSheet_(sheet)&&!isolated) {
+      const tenantCol=h.indexOf('TenantAccount');
+      const sourceCol=sheet==='STUDENTS'?h.indexOf('SourceAccount'):-1;
+      rows=rows.filter(function(row){
+        const tenant=tenantCol>=0?String(row.TenantAccount||'').trim():'';
+        if(tenant)return tenant===identity.key;
+        if(sheet==='STUDENTS')return sourceCol>=0&&String(row.SourceAccount||'').trim()===identity.username;
+        if(sheet==='ADMINS'||sheet==='MADRASAS')return String(row.Username||'').trim()===identity.username;
+        return false;
+      });
+    } else if(sheet==='ADMINS'||sheet==='MADRASAS') {
+      rows=rows.filter(function(row){return String(row.Username||'').trim()===identity.username;});
+    }
   }
   return rows.slice(0,limit||1000);
 }
