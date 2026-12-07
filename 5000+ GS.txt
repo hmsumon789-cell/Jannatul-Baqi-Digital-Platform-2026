@@ -32,7 +32,7 @@ const SHEETS = {
 
 const HEADERS = {
   ADMINS:['Serial','AdminID','NameBN','NameAR','NameEN','Username','PasswordHash','Email','Mobile','WhatsApp','Address','Photo','BirthReg','NID','ApprovalID','Role','Status','CreatedAt','Password','Permissions','ApprovedBy','ApprovedAt','TenantSpreadsheetId','TenantDatabaseStatus'],
-  STUDENTS:['Serial','StudentID','FormID','MobileID','EmailID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','MotherBN','MotherAR','MotherEN','DOB','Gender','Class','Department','Branch','Residence','Mobile','WhatsApp','Email','Address','Photo','BirthReg','NID','Documents','CreatedAt','ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'],
+  STUDENTS:['Serial','StudentID','FormID','রেজি:আইডি','EmailID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','MotherBN','MotherAR','MotherEN','DOB','Gender','Class','Department','Branch','Residence','Mobile','WhatsApp','Email','Address','Photo','BirthReg','NID','Documents','CreatedAt','ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'],
   TEACHERS:['Serial','TeacherID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','Mobile','WhatsApp','Email','Department','Branch','Gender','Address','Photo','BirthReg','NID','Documents','CreatedAt','FormID','ApplicationType','ApplicationStatus','ReviewedBy','ReviewedAt','RejectionReason'],
   DONORS:['Serial','DonorID','NameBN','NameAR','NameEN','Mobile','WhatsApp','Email','Address','Amount','Fund','Photo','CreatedAt'],
   ADMISSIONS:['Serial','AdmissionID','StudentID','Session','Class','Branch','Status','FormData','CreatedAt'],
@@ -1709,6 +1709,7 @@ function searchAll(token,signal,query) {
   if(!query) return {ok:false,message:'সার্চ ID দিন।'};
   const rules={
     std:{sheet:SHEETS.STUDENTS,keys:['StudentID'],ids:['StudentID']},
+    reg:{sheet:SHEETS.STUDENTS,keys:['রেজি:আইডি'],ids:['রেজি:আইডি']},
     thr:{sheet:SHEETS.TEACHERS,keys:['TeacherID','FormID','Mobile','Phone','WhatsApp','Email','NameBN','NameAR','NameEN','Name'],ids:['TeacherID']},
     olp:{sheet:SHEETS.PAYMENTS,keys:['PaymentID','StudentID','Name','Mobile','Reference','TransactionID'],ids:['PaymentID','StudentID','Reference','TransactionID']},
     mrs:{sheet:SHEETS.RESULTS,keys:['ResultID','StudentID','Name','Class','Exam'],ids:['ResultID','StudentID'],docs:['marks','result']},
@@ -1744,7 +1745,8 @@ function searchAll(token,signal,query) {
   // Public login-page search has no session token; use the master workbook.
   // Authenticated dashboard searches use the account's isolated workbook.
   const ss=token?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
-  if(['std','thr'].includes(signal)) ensureSheet_(ss,rule.sheet,HEADERS[rule.sheet]);
+  if(['std','thr','reg'].includes(signal)) ensureSheet_(ss,rule.sheet,HEADERS[rule.sheet]);
+  if(signal==='reg') ensureStudentRegistryIdColumn2026_(ss);
   const q=query.toLowerCase();
   const matches=[];
   const seen={};
@@ -1792,7 +1794,7 @@ function searchAll(token,signal,query) {
           Mobile:String(payload.Mobile||payload.Phone||payload.GuardianMobile||'').trim(),
           WhatsApp:String(payload.WhatsApp||'').trim(),
           Email:String(payload.Email||payload.GuardianEmail||'').trim(),
-          MobileID:String(payload.MobileID||payload.Mobile||payload.Phone||'').trim(),
+          'রেজি:আইডি':String(payload.RegistrationID||payload['রেজি:আইডি']||'').trim(),
           EmailID:String(payload.EmailID||payload.Email||payload.GuardianEmail||'').trim(),
           AdmissionID:String(raw[admissionIdCol]||'').trim(),
           Class:String(payload.Class||raw[admissionClassCol]||'').trim(),
@@ -1882,7 +1884,7 @@ function buildStudentFromAdmission_(data,form) {
   return {
     StudentID:getStudentField_(d,['StudentID','studentId','ID']),
     FormID:getStudentField_(d,['FormID','formId','AdmissionID','admissionId']),
-    MobileID:getStudentField_(d,['MobileID','Mobile','mobile']),
+    RegistrationID:getStudentField_(d,['RegistrationID','রেজি:আইডি']),
     EmailID:getStudentField_(d,['EmailID','Email','email']),
     NameBN:getStudentField_(d,['NameBN','nameBn','Name','name','StudentNameBN']),
     NameAR:getStudentField_(d,['NameAR','nameAr']),
@@ -1908,6 +1910,23 @@ function buildStudentFromAdmission_(data,form) {
     NID:getStudentField_(d,['NID','nid']),
     Documents:getStudentField_(d,['Documents','documents'])
   };
+}
+function generateStudentRegistryId2026_(spreadsheet) {
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
+  const day=Utilities.formatDate(new Date(),Session.getScriptTimeZone()||'Asia/Dhaka','yyyyMMdd');
+  const sh=ss.getSheetByName(SHEETS.STUDENTS),used={};
+  if(sh&&sh.getLastRow()>1){const v=sh.getDataRange().getDisplayValues(),c=v[0].map(String).indexOf('রেজি:আইডি');if(c>=0)for(let i=1;i<v.length;i++){const x=String(v[i][c]||'').trim();if(x)used[x]=true;}}
+  for(let n=0;n<100;n++){const id='REG-'+day+'-'+String(Math.floor(Math.random()*1000000)).padStart(6,'0');if(!used[id])return id;}
+  throw new Error('নতুন REG ID তৈরি করা যায়নি।');
+}
+function ensureStudentRegistryIdColumn2026_(spreadsheet) {
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName(SHEETS.STUDENTS);if(!sh)return null;
+  let heads=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(String),col=heads.indexOf('রেজি:আইডি')+1,old=heads.indexOf('MobileID')+1;
+  if(!col&&old){sh.getRange(1,old).setValue('রেজি:আইডি');col=old;const mc=heads.indexOf('Mobile')+1,lr=sh.getLastRow();if(mc&&lr>1){const a=sh.getRange(2,col,lr-1,1).getValues(),m=sh.getRange(2,mc,lr-1,1).getValues();for(let i=0;i<a.length;i++){const v=String(a[i][0]||'').trim();if(v&&!String(m[i][0]||'').trim()&&/^\\+?[0-9()\\s-]{7,}$/.test(v))m[i][0]=v;}sh.getRange(2,mc,lr-1,1).setValues(m);}}
+  if(!col){col=sh.getLastColumn()+1;sh.getRange(1,col).setValue('রেজি:আইডি');}
+  const lr=sh.getLastRow();if(lr>1){const a=sh.getRange(2,col,lr-1,1).getDisplayValues(),used={};a.forEach(r=>{const v=String(r[0]||'').trim();if(v)used[v]=true;});
+    for(let i=0;i<a.length;i++){if(!/^REG-/i.test(String(a[i][0]||''))){const id=generateStudentRegistryId2026_(ss);if(!used[id]){sh.getRange(i+2,col).setValue(id);used[id]=true;}}}
+  }return sh;
 }
 function withStudentIdentityLock_(work) {
   const lock=LockService.getScriptLock();
@@ -1958,7 +1977,9 @@ function syncAdmissionToStudent_(token,data,spreadsheet) {
   let form=data && data.FormData;
   if(typeof form==='string'){try{form=JSON.parse(form);}catch(e){form={};}}
   const src=buildStudentFromAdmission_(data,form);
+  ensureStudentRegistryIdColumn2026_(ss);
   if(!String(src.StudentID||'').trim()) src.StudentID=generateAdmissionStudentId2026_(ss);
+  if(!String(src.RegistrationID||'').trim()) src.RegistrationID=generateStudentRegistryId2026_(ss);
   if(!src.NameBN && !src.StudentID) return {ok:true,skipped:true,message:'ভর্তি রেকর্ডে Student তথ্য পাওয়া যায়নি।'};
   const sh=ensureSheet_(ss,SHEETS.STUDENTS,HEADERS[SHEETS.STUDENTS]);
   ensureTenantSheetColumn_(sh);
@@ -2041,7 +2062,7 @@ function syncAdmissionToStudent_(token,data,spreadsheet) {
     return {ok:true,studentId:existingId,created:false,status:info.status,autoDocuments:autoDocuments};
   }
   const serial=nextSerial_(sh), sid=String(src.StudentID||generateAdmissionStudentId2026_(ss));
-  const row=h.map(function(k){return k==='Serial'?serial:k==='StudentID'?sid:k==='CreatedAt'?now_():k==='ApprovalStatus'?info.status:k==='SourceType'?info.sourceType:k==='SourceAccount'?info.sourceAccount:k==='TenantAccount'?tenant.key:k==='ApprovedBy'?(info.status==='ACTIVE'?info.sourceAccount:''):k==='ApprovedAt'?(info.status==='ACTIVE'?now_():''):(src[k]??'');});
+  const row=h.map(function(k){return k==='Serial'?serial:k==='StudentID'?sid:k==='রেজি:আইডি'?src.RegistrationID:k==='CreatedAt'?now_():k==='ApprovalStatus'?info.status:k==='SourceType'?info.sourceType:k==='SourceAccount'?info.sourceAccount:k==='TenantAccount'?tenant.key:k==='ApprovedBy'?(info.status==='ACTIVE'?info.sourceAccount:''):k==='ApprovedAt'?(info.status==='ACTIVE'?now_():''):(src[k]??'');});
   sh.appendRow(row);
   SpreadsheetApp.flush();
   let autoDocuments=null;
@@ -2077,7 +2098,9 @@ function savePublicAdmissionApplication2026(data) {
     const av=admissionSheet.getDataRange().getDisplayValues(), aidCol=ah.indexOf('AdmissionID');
     if(aidCol>=0&&av.slice(1).some(function(row){return String(row[aidCol]||'').trim().toLowerCase()===admissionId.toLowerCase();}))
       return {ok:false,duplicate:true,message:'এই আবেদন নম্বরটি ইতিমধ্যে ব্যবহৃত হয়েছে। নতুন হাতে লেখা আইডি নম্বর দিন।'};
+    ensureStudentRegistryIdColumn2026_(ss);
     src.StudentID=generateAdmissionStudentId2026_();
+    src.RegistrationID=generateStudentRegistryId2026_(ss);
     src.FormID=String(src.FormID||admissionId);
     data.AdmissionID=admissionId; data.StudentID=src.StudentID; data.Status='PENDING'; data.TenantAccount='PUBLIC_LOGIN';
     data.FormData=JSON.stringify(Object.assign({},form,{StudentID:src.StudentID}));
@@ -2096,6 +2119,7 @@ function savePublicAdmissionApplication2026(data) {
     sh.appendRow(shHeaders.map(function(key){
       if(key==='Serial')return serial;
       if(key==='StudentID')return src.StudentID;
+      if(key==='রেজি:আইডি')return src.RegistrationID;
       if(key==='CreatedAt')return now_();
       if(key==='ApprovalStatus')return 'PENDING';
       if(key==='SourceType')return 'PUBLIC_ADMISSION';
@@ -2767,10 +2791,10 @@ function saveRecordUnlocked_(token,sheetName,data) {
   if(headers.includes('TenantAccount')) row[headers.indexOf('TenantAccount')]=tenantIdentity_(token).key;
   if(headers.includes('StudentID') && sheetName==='STUDENTS') {
     const s=Number(row[0])||1;
-    const sidCol=headers.indexOf('StudentID'), formCol=headers.indexOf('FormID'), mobileIdCol=headers.indexOf('MobileID'), emailIdCol=headers.indexOf('EmailID');
+    const sidCol=headers.indexOf('StudentID'), formCol=headers.indexOf('FormID'), regIdCol=headers.indexOf('রেজি:আইডি'), emailIdCol=headers.indexOf('EmailID');
     if(sidCol>=0) row[sidCol]=String(row[sidCol]||'').trim()||generateAdmissionStudentId2026_(ss);
     if(formCol>=0) row[formCol]=String(data.FormID||'').trim()||('F-'+String(s).padStart(4,'0'));
-    if(mobileIdCol>=0) row[mobileIdCol]=data.MobileID||data.Mobile||'';
+    if(regIdCol>=0) row[regIdCol]=String(data.RegistrationID||'').trim()||generateStudentRegistryId2026_(ss);
     if(emailIdCol>=0) row[emailIdCol]=data.EmailID||data.Email||'';
   }
   if(['STUDENTS','TEACHERS'].includes(sheetName)) {
