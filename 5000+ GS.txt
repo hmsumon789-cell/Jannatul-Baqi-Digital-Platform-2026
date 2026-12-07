@@ -5666,7 +5666,7 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
   }
   if(!q)return {ok:false,message:'Student ID / মোবাইল নম্বর দিন।'};
   const students=listRows_(SHEETS.STUDENTS,'',10000);
-  const student=students.find(function(x){return [x.StudentID,x.FormID,x.AdmissionID,x.HandwrittenID,x.Mobile,x.MobileID].some(function(v){return String(v||'').trim()===q;});});
+  const student=students.find(function(x){return [x.StudentID,x.FormID,x.AdmissionID,x.HandwrittenID,x['রেজি:আইডি'],x.Mobile].some(function(v){return String(v||'').trim()===q;});});
   if(!student)return {ok:false,message:'শিক্ষার্থী পাওয়া যায়নি।'};
   const restriction=publicResultRestrictionForStudent_(student);
   if(restriction)return {ok:false,suspended:true,message:publicResultRestrictionNotice_(restriction)};
