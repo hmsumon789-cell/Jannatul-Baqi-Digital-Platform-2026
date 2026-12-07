@@ -2099,11 +2099,11 @@ function savePublicAdmissionApplication2026(data) {
     if(aidCol>=0&&av.slice(1).some(function(row){return String(row[aidCol]||'').trim().toLowerCase()===admissionId.toLowerCase();}))
       return {ok:false,duplicate:true,message:'এই আবেদন নম্বরটি ইতিমধ্যে ব্যবহৃত হয়েছে। নতুন হাতে লেখা আইডি নম্বর দিন।'};
     ensureStudentRegistryIdColumn2026_(ss);
-    src.StudentID=generateAdmissionStudentId2026_();
-    src.RegistrationID=generateStudentRegistryId2026_(ss);
+    src.StudentID=String(src.StudentID||generateAdmissionStudentId2026_(ss));
+    src.RegistrationID=String(src.RegistrationID||generateStudentRegistryId2026_(ss));
     src.FormID=String(src.FormID||admissionId);
     data.AdmissionID=admissionId; data.StudentID=src.StudentID; data.Status='PENDING'; data.TenantAccount='PUBLIC_LOGIN';
-    data.FormData=JSON.stringify(Object.assign({},form,{StudentID:src.StudentID}));
+    data.FormData=JSON.stringify(Object.assign({},form,{StudentID:src.StudentID,RegistrationID:src.RegistrationID}));
     const admissionSerial=nextSerial_(admissionSheet);
     admissionSheet.appendRow(ah.map(function(key){
       if(key==='Serial')return admissionSerial;
