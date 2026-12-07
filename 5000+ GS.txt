@@ -1745,8 +1745,8 @@ function searchAll(token,signal,query) {
   // Public login-page search has no session token; use the master workbook.
   // Authenticated dashboard searches use the account's isolated workbook.
   const ss=token?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
-  if(['std','thr','reg'].includes(signal)) ensureSheet_(ss,rule.sheet,HEADERS[rule.sheet]);
   if(signal==='reg') ensureStudentRegistryIdColumn2026_(ss);
+  if(['std','thr','reg'].includes(signal)) ensureSheet_(ss,rule.sheet,HEADERS[rule.sheet]);
   const q=query.toLowerCase();
   const matches=[];
   const seen={};
@@ -2755,8 +2755,9 @@ function saveRecordUnlocked_(token,sheetName,data) {
     ? mediaSpreadsheetForToken2026_(token)
     : SpreadsheetApp.getActiveSpreadsheet();
   if(['STUDENTS','TEACHERS','ADMISSIONS'].includes(sheetName)) {
+    if(sheetName==='STUDENTS') ensureStudentRegistryIdColumn2026_(ss);
     ensureSheet_(ss,sheetName,HEADERS[sheetName]);
-    if(sheetName==='STUDENTS') { ensureStudentRegistryIdColumn2026_(ss); ensureStudentWorkflowColumns_(ss); }
+    if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_(ss);
     if(sheetName==='TEACHERS') ensureTeacherApprovalColumns_(ss);
   }
   const sh=ss.getSheetByName(sheetName);
