@@ -1741,7 +1741,9 @@ function searchAll(token,signal,query) {
   if(!rule) return {ok:false,message:'সংকেত সঠিক নয়।'};
   // Resolve the authenticated account's spreadsheet once; searchAll uses it
   // for admission drafts and document history as well as tenant-aware sheets.
-  const ss=mediaSpreadsheetForToken2026_(token);
+  // Public login-page search has no session token; use the master workbook.
+  // Authenticated dashboard searches use the account's isolated workbook.
+  const ss=token?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
   if(['std','thr'].includes(signal)) ensureSheet_(ss,rule.sheet,HEADERS[rule.sheet]);
   const q=query.toLowerCase();
   const matches=[];
