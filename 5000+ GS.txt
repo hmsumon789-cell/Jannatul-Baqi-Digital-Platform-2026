@@ -2137,6 +2137,14 @@ function savePublicAdmissionApplication2026(data) {
   } finally { lock.releaseLock(); }
 }
 
+function getNextStudentIdentifiers2026(token) {
+  let ss=SpreadsheetApp.getActiveSpreadsheet();
+  if(token){auth_(token);ss=mediaSpreadsheetForToken2026_(token);}
+  ensureSheet_(ss,SHEETS.STUDENTS,HEADERS[SHEETS.STUDENTS]);
+  ensureStudentRegistryIdColumn2026_(ss);
+  return {ok:true,studentId:generateAdmissionStudentId2026_(ss),registrationId:generateStudentRegistryId2026_(ss)};
+}
+
 function saveAdmissionDraft2026(token,data,action) {
   return withStudentIdentityLock_(function(){return saveAdmissionDraft2026Unlocked_(token,data,action);});
 }
