@@ -2756,7 +2756,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
     : SpreadsheetApp.getActiveSpreadsheet();
   if(['STUDENTS','TEACHERS','ADMISSIONS'].includes(sheetName)) {
     ensureSheet_(ss,sheetName,HEADERS[sheetName]);
-    if(sheetName==='STUDENTS') ensureStudentWorkflowColumns_(ss);
+    if(sheetName==='STUDENTS') { ensureStudentRegistryIdColumn2026_(ss); ensureStudentWorkflowColumns_(ss); }
     if(sheetName==='TEACHERS') ensureTeacherApprovalColumns_(ss);
   }
   const sh=ss.getSheetByName(sheetName);
@@ -3702,7 +3702,7 @@ function getClasses_(){
 function getSignals_(){
   // Public three-letter uppercase codes; normalizeSignalCode_ maps them to legacy internal keys.
   return [
-    ['STD','ছাত্র/ছাত্রী প্রোফাইল'],['THR','শিক্ষক/শিক্ষিকা'],['OLP','অনলাইন পেমেন্ট'],['MRS','মার্কশিট'],['RJT','রেজাল্ট'],
+    ['STD','ছাত্র/ছাত্রী প্রোফাইল'],['REG','রেজিস্ট্রি আইডি'],['THR','শিক্ষক/শিক্ষিকা'],['OLP','অনলাইন পেমেন্ট'],['MRS','মার্কশিট'],['RJT','রেজাল্ট'],
     ['ADM','নতুন অ্যাডমিন তালিকা'],['NPN','নতুন পরীক্ষার্থী নিবন্ধন'],['NPT','নিবন্ধনকৃত পুরুষ মাদ্রাসা'],
     ['NMT','নিবন্ধনকৃত মহিলা মাদ্রাসা'],['OFD','অনলাইন/মোবাইল ফলাফল'],['CFT','সার্টিফিকেট/সনদপত্র'],
     ['IDC','আইডি কার্ড'],['ADC','এডমিট কার্ড'],['RCT','রিসিট'],['TCP','টিসি/ছাড়পত্র'],['SJS','শ্রেনি/ক্লাশ-জামাত'],
