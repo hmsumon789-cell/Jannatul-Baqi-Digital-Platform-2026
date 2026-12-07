@@ -3433,11 +3433,23 @@ function countMadrasa_(g,token){ return listRows_(SHEETS.MADRASAS,token,10000).f
 function attendanceToday_(token){ const today=Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd'); let p=0,a=0; listRows_(SHEETS.ATTENDANCE,token,10000).forEach(function(r){if(String(r.Date||'').slice(0,10)===today){if(String(r.Status||'').toLowerCase().includes('present')||String(r.Status||'').includes('উপস্থিত'))p++;if(String(r.Status||'').toLowerCase().includes('absent')||String(r.Status||'').includes('অনুপস্থিত'))a++;}}); return {present:p,absent:a}; }
 function auth_(token){
   if(!token)throw new Error('SESSION_EXPIRED');
-  const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties(),sessionKey='SESSION:'+token,activeKey='ACTIVE_SESSION:'+token,raw=cache.get(sessionKey);
+  const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties(),sessionKey='SESSION:'+token,activeKey='ACTIVE_SESSION:'+token;
   const reject=function(){cache.remove(sessionKey);props.deleteProperty(activeKey);throw new Error('SESSION_EXPIRED');};
-  if(!raw)reject();
-  let s,active;
-  try{s=JSON.parse(raw);active=JSON.parse(props.getProperty(activeKey)||'null');}catch(e){reject();}
+  let raw=cache.get(sessionKey),active;
+  try{active=JSON.parse(props.getProperty(activeKey)||'null');}catch(e){reject();}
+  if(!active)reject();
+  // CacheService may evict entries before their TTL. Recover only from the
+  // persistent active-session record and preserve the original six-hour limit.
+  if(!raw){
+    const createdAt=Number(active.createdAt||0),age=Date.now()-createdAt;
+    if(!Number.isFinite(createdAt)||createdAt<=0||age<0||age>=21600000)reject();
+    const type=String(active.accountType||'').trim().toLowerCase(),username=String(active.username||'').trim();
+    if(!username||!['admin','madrasa'].includes(type))reject();
+    raw=JSON.stringify({username:username,accountType:type,at:createdAt,sessionVersion:getUserSessionVersion_(type,username)});
+    cache.put(sessionKey,raw,Math.max(1,Math.ceil((21600000-age)/1000)));
+  }
+  let s;
+  try{s=JSON.parse(raw);}catch(e){reject();}
   const type=String(s.accountType||'').trim().toLowerCase(),username=String(s.username||'').trim();
   if(!username||!['admin','madrasa'].includes(type)||!active)reject();
   if(String(active.accountType||'').trim().toLowerCase()!==type||String(active.username||'').trim().toLowerCase()!==username.toLowerCase())reject();
