@@ -6628,8 +6628,8 @@ function submitMyCustomDomain2026(token,domain){
   if(!lock.tryLock(10000))return {ok:false,message:'অন্য কাজ চলছে। কিছুক্ষণ পরে চেষ্টা করুন।'};
   try{
     const session=auth_(token),type=String(session.accountType||'admin').toLowerCase(),username=String(session.username||'').trim();
-    domain=String(domain||'').trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/\\/$/,'').replace(/^www\\./,'');
-    if(domain.length>253||! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain))
+    domain=String(domain||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'').replace(/^www\./,'');
+    if(domain.length>253||! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))
       return {ok:false,message:'সঠিক ডোমেইন লিখুন। যেমন: example.com'};
     const master=masterSpreadsheet_(),regName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,account=findBy_(regName,'Username',username);
     if(!account)return {ok:false,message:'অ্যাকাউন্ট যাচাই করা যায়নি।'};
@@ -6663,7 +6663,7 @@ function verifyCustomDomainDns2026(token,domainId){
     const q='_jb-verify.'+domain;
     const response=UrlFetchApp.fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(q)+'&type=TXT',{headers:{accept:'application/dns-json'},muteHttpExceptions:true});
     const data=JSON.parse(response.getContentText()||'{}'),answers=data.Answer||[];
-    const found=answers.some(a=>String(a.data||'').replace(/^"|"$/g,'').replace(/\\\\032/g,' ')===expected);
+    const found=answers.some(a=>String(a.data||'').replace(/^"|"$/g,'').replace(/\\032/g,' ')===expected);
     if(!found)return {ok:false,message:'DNS TXT রেকর্ড এখনো পাওয়া যায়নি। DNS প্রচার সম্পন্ন হলে আবার চেষ্টা করুন।'};
     sh.getRange(rowNo+1,ix.Status+1).setValue('DNS_VERIFIED_PENDING_CLOUDFLARE');
     sh.getRange(rowNo+1,ix.VerifiedAt+1).setValue(now_());
