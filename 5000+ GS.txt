@@ -6210,7 +6210,7 @@ function saveInstitutionProfile2026(token,payload){
 
 /* ===== KERANIGANJ REGIONAL BOARD PORTAL DATA — 2026-11-09 ===== */
 const BOARD_PORTAL_HEADERS_20261109 = {
-  BOARD_MADRASAS:['Serial','MadrasaID','Name','BoardRegNo','Principal','Address','Mobile','Email','Status','CreatedAt'],
+  BOARD_MADRASAS:['Serial','MadrasaID','Name','BoardRegNo','Principal','Address','Mobile','Email','Status','CreatedAt','Domain','DomainStatus'],
   BOARD_EXAMINEES:['Serial','ExamRegID','Name','Father','Madrasa','ClassName','Exam','Mobile','Status','Result','CreatedAt'],
   BOARD_PAYMENTS:['Serial','PaymentID','Name','Type','Amount','Method','Reference','Status','CreatedAt'],
   BOARD_EXPENSES:['Serial','ExpenseID','Category','Amount','Note','CreatedAt'],
@@ -6254,12 +6254,22 @@ function registerBoardMadrasa(data){
   try{
     data=data||{};
     var name=boardPortalText_20261109(data.name,180),principal=boardPortalText_20261109(data.principal,120),address=boardPortalText_20261109(data.address,500),mobile=boardPortalText_20261109(data.mobile,30);
+    var domain=String(data.preferredDomain||'').trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/\\/$/,'').replace(/^www\\./,'');
+    if(domain&&!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+com$/.test(domain))return {ok:false,message:'সঠিক .com ডোমেইন লিখুন। যেমন: islamiccindergarten.com'};
     if(!name||!principal||!address||!mobile)return {ok:false,message:'মাদ্রাসার নাম, মুহতামিম, ঠিকানা ও মোবাইল আবশ্যক।'};
-    var ss=ensureBoardPortalSheets_20261109(),sh=ss.getSheetByName('BOARD_MADRASAS'),id=boardPortalNextId_20261109('KB-MR',sh);
-    var lock=LockService.getScriptLock();lock.waitLock(10000);
-    try{sh.appendRow([sh.getLastRow(),id,name,boardPortalText_20261109(data.boardRegNo,80),principal,address,mobile,boardPortalText_20261109(data.email,120),'PENDING',now_()]);}
-    finally{lock.releaseLock()}
-    return {ok:true,id:id,message:'মাদ্রাসা নিবন্ধনের আবেদন জমা হয়েছে। বোর্ড যাচাইয়ের অপেক্ষায় আছে।'};
+    var ss=ensureBoardPortalSheets_20261109(),sh=ss.getSheetByName('BOARD_MADRASAS');
+    var headers=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
+    ['Domain','DomainStatus'].forEach(function(k){if(headers.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);headers.push(k);}});
+    if(domain){
+      var existing=boardPortalRows_20261109('BOARD_MADRASAS').some(function(x){return String(x.Domain||'').trim().toLowerCase()===domain;});
+      if(existing)return {ok:false,message:'এই ডোমেইনটি অন্য একটি মাদ্রাসার আবেদনে দেওয়া হয়েছে। অন্য ডোমেইন লিখুন।'};
+    }
+    var id=boardPortalNextId_20261109('KB-MR',sh),lock=LockService.getScriptLock();lock.waitLock(10000);
+    try{
+      var rowData={Serial:sh.getLastRow(),MadrasaID:id,Name:name,BoardRegNo:boardPortalText_20261109(data.boardRegNo,80),Principal:principal,Address:address,Mobile:mobile,Email:boardPortalText_20261109(data.email,120),Status:'PENDING',CreatedAt:now_(),Domain:domain,DomainStatus:domain?'সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায়':''};
+      sh.appendRow(headers.map(function(k){return rowData[k]===undefined?'':rowData[k];}));
+    }finally{lock.releaseLock()}
+    return {ok:true,id:id,domain:domain,message:'মাদ্রাসা নিবন্ধনের আবেদন জমা হয়েছে।'+(domain?' ডোমেইনটি সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে।':' বোর্ড যাচাইয়ের অপেক্ষায় আছে।')};
   }catch(e){return {ok:false,message:String(e&&e.message||e)}}
 }
 function registerBoardExaminee(data){
@@ -6291,7 +6301,7 @@ function getBoardPublicLists(type){
     var rows,items;
     if(String(type)==='madrasa'){
       rows=boardPortalRows_20261109('BOARD_MADRASAS');
-      items=rows.map(function(x){return {id:x.MadrasaID,name:x.Name,address:x.Address,status:x.Status==='APPROVED'?'অনুমোদিত':'যাচাইাধীন'}})
+      items=rows.map(function(x){return {id:x.MadrasaID,name:x.Name,address:x.Address,domain:String(x.Domain||'').trim(),domainStatus:String(x.DomainStatus||'').trim()||'সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায়',status:x.Status==='APPROVED'?'অনুমোদিত':'যাচাইাধীন'}})
     }else if(String(type)==='examinee'){
       rows=boardPortalRows_20261109('BOARD_EXAMINEES');
       items=rows.map(function(x){return {id:x.ExamRegID,name:x.Name,madrasa:x.Madrasa,className:x.ClassName,exam:x.Exam}})
