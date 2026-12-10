@@ -6604,16 +6604,7 @@ function customDomainSheet2026_(){
   return ensureSheet_(masterSpreadsheet_(),SHEETS.CUSTOM_DOMAINS,HEADERS.CUSTOM_DOMAINS);
 }
 function customDomainRootCheck2026_(token){
-  const session=auth_(token);
-  if(String(session.accountType||'').toLowerCase()==='madrasa')return false;
-  const sh=masterSpreadsheet_().getSheetByName(SHEETS.ADMINS);
-  if(!sh||sh.getLastRow()<2)return false;
-  const values=sh.getDataRange().getValues(),h=values[0].map(String),ui=h.indexOf('Username'),ri=h.indexOf('Role');
-  if(ui<0||ri<0)return false;
-  const rows=values.slice(1).filter(r=>String(r[ui]||'').trim().toLowerCase()===String(session.username||'').trim().toLowerCase());
-  if(rows.length!==1)return false;
-  const role=String(rows[0][ri]||'').toUpperCase().replace(/\s+/g,'_');
-  return role==='SUPER_ADMIN'||role==='SUPERADMIN';
+  try{return isSuperAdmin_(token)===true;}catch(e){return false;}
 }
 function getMyCustomDomain2026(token){
   try{
@@ -6664,7 +6655,9 @@ function verifyCustomDomainDns2026(token,domainId){
     const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),ix={};h.forEach((x,i)=>ix[x]=i);
     const rowNo=v.findIndex((r,i)=>i>0&&String(r[ix.DomainID])===String(domainId));
     if(rowNo<1)return {ok:false,message:'ডোমেইন রেকর্ড পাওয়া যায়নি।'};
-    const row=v[rowNo],domain=String(row[ix.Domain]||''),expected='jannatulbaqi-verification='+String(row[ix.VerificationToken]||'');
+    const row=v[rowNo],currentStatus=String(row[ix.Status]||'').toUpperCase();
+    if(currentStatus!=='PENDING_DNS')return {ok:false,message:'শুধু PENDING_DNS অবস্থার আবেদন যাচাই করা যাবে। বর্তমান অবস্থা: '+currentStatus};
+    const domain=String(row[ix.Domain]||''),expected='jannatulbaqi-verification='+String(row[ix.VerificationToken]||'');
     const q='_jb-verify.'+domain;
     const response=UrlFetchApp.fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(q)+'&type=TXT',{headers:{accept:'application/dns-json'},muteHttpExceptions:true});
     const data=JSON.parse(response.getContentText()||'{}'),answers=data.Answer||[];
