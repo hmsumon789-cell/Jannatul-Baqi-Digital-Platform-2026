@@ -27,7 +27,7 @@ const SHEETS = {
   CONFIG:'CONFIG', AUDIT:'AUDIT', OTP_LOG:'OTP_LOG', EXECUTIVES:'EXECUTIVES',
   ADVISERS:'ADVISERS', FOUNDERS:'FOUNDERS', LOCATION_MASTER:'LOCATION_MASTER',
   MADRASAS:'MADRASAS', SALARY:'SALARY', CERTIFICATES:'CERTIFICATES',
-  ID_CARDS:'ID_CARDS', ADMIT_CARDS:'ADMIT_CARDS', RECEIPTS:'RECEIPTS', ONLINE_SERVICES:'ONLINE_SERVICES'
+  ID_CARDS:'ID_CARDS', ADMIT_CARDS:'ADMIT_CARDS', RECEIPTS:'RECEIPTS', ONLINE_SERVICES:'ONLINE_SERVICES', CUSTOM_DOMAINS:'CUSTOM_DOMAINS'
 };
 
 const HEADERS = {
@@ -60,7 +60,8 @@ const HEADERS = {
   ID_CARDS:['Serial','CardID','StudentID','IssueDate','Data'],
   ADMIT_CARDS:['Serial','AdmitID','StudentID','Exam','IssueDate','Data'],
   RECEIPTS:['Serial','ReceiptID','RefID','Type','Amount','Date','Data'],
-  ONLINE_SERVICES:['Serial','ServiceID','ServiceCode','DocKey','PersonID','Name','Title','IssueDate','PdfFileId','PdfUrl','Data','HTML','Status','CreatedAt']
+  ONLINE_SERVICES:['Serial','ServiceID','ServiceCode','DocKey','PersonID','Name','Title','IssueDate','PdfFileId','PdfUrl','Data','HTML','Status','CreatedAt'],
+  CUSTOM_DOMAINS:['Serial','DomainID','Domain','AccountType','Username','AccountID','VerificationToken','Status','RequestedAt','VerifiedAt','ReviewedBy','ReviewedAt','Note']
 };
 
 function doGet(e) {
@@ -6596,3 +6597,97 @@ function getBoardExamPendingCandidates20261114(token){
     return {ok:true,candidates:rows.slice(-300).reverse().map(function(x){return {id:x.ExamRegID,name:x.Name,father:x.Father,madrasa:x.Madrasa,className:x.ClassName,exam:x.Exam};})};
   }catch(e){return {ok:false,message:String(e&&e.message||e)}}
 }
+
+
+/* ===== TENANT CUSTOM DOMAIN REGISTRY — SAFE STAGED SETUP ===== */
+function customDomainSheet2026_(){
+  return ensureSheet_(masterSpreadsheet_(),SHEETS.CUSTOM_DOMAINS,HEADERS.CUSTOM_DOMAINS);
+}
+function customDomainRootCheck2026_(token){
+  const session=auth_(token);
+  if(String(session.accountType||'').toLowerCase()==='madrasa')return false;
+  const sh=masterSpreadsheet_().getSheetByName(SHEETS.ADMINS);
+  if(!sh||sh.getLastRow()<2)return false;
+  const values=sh.getDataRange().getValues(),h=values[0].map(String),ui=h.indexOf('Username'),ri=h.indexOf('Role');
+  if(ui<0||ri<0)return false;
+  const rows=values.slice(1).filter(r=>String(r[ui]||'').trim().toLowerCase()===String(session.username||'').trim().toLowerCase());
+  if(rows.length!==1)return false;
+  const role=String(rows[0][ri]||'').toUpperCase().replace(/\\s+/g,'_');
+  return role==='SUPER_ADMIN'||role==='SUPERADMIN';
+}
+function getMyCustomDomain2026(token){
+  try{
+    const session=auth_(token),type=String(session.accountType||'admin').toLowerCase(),username=String(session.username||'').trim();
+    const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),ui=h.indexOf('Username'),ti=h.indexOf('AccountType');
+    const rows=v.slice(1).filter(r=>String(r[ui]||'').trim().toLowerCase()===username.toLowerCase()&&String(r[ti]||'').toLowerCase()===type);
+    return {ok:true,items:rows.map(r=>objectFrom_(h,r))};
+  }catch(e){return {ok:false,message:'ডোমেইন তথ্য লোড হয়নি: '+String(e&&e.message||e)};}
+}
+function submitMyCustomDomain2026(token,domain){
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'অন্য কাজ চলছে। কিছুক্ষণ পরে চেষ্টা করুন।'};
+  try{
+    const session=auth_(token),type=String(session.accountType||'admin').toLowerCase(),username=String(session.username||'').trim();
+    domain=String(domain||'').trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/\\/$/,'').replace(/^www\\./,'');
+    if(domain.length>253||! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain))
+      return {ok:false,message:'সঠিক ডোমেইন লিখুন। যেমন: example.com'};
+    const master=masterSpreadsheet_(),regName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,account=findBy_(regName,'Username',username);
+    if(!account)return {ok:false,message:'অ্যাকাউন্ট যাচাই করা যায়নি।'};
+    const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),di=h.indexOf('Domain'),si=h.indexOf('Status');
+    for(let i=1;i<v.length;i++){
+      if(String(v[i][di]||'').toLowerCase()===domain && !['REJECTED','CANCELLED'].includes(String(v[i][si]||'').toUpperCase()))
+        return {ok:false,message:'এই ডোমেইনটি ইতিমধ্যে নিবন্ধিত বা যাচাইয়ের অপেক্ষায় আছে।'};
+    }
+    const tokenValue=Utilities.getUuid().replace(/-/g,'');
+    const id='DOM-'+Utilities.getUuid().slice(0,8).toUpperCase();
+    sh.appendRow([sh.getLastRow(),id,domain,type,username,String(account.AdminID||account.MadrasaID||''),tokenValue,'PENDING_DNS',now_(),'','','','']);
+    log_(username,'custom-domain-request',domain);
+    return {ok:true,domain:domain,domainId:id,status:'PENDING_DNS',recordName:'_jb-verify.'+domain,recordType:'TXT',recordValue:'jannatulbaqi-verification='+tokenValue,message:'ডোমেইন আবেদন জমা হয়েছে। DNS-এ TXT রেকর্ড যোগ করে যাচাই করুন।'};
+  }catch(e){return {ok:false,message:'ডোমেইন আবেদন জমা হয়নি: '+String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
+}
+function listCustomDomainsForSuperAdmin2026(token){
+  try{
+    if(!customDomainRootCheck2026_(token))return {ok:false,message:'শুধু Super Admin ডোমেইন তালিকা দেখতে পারবেন।'};
+    const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String);
+    return {ok:true,items:v.slice(1).map(r=>objectFrom_(h,r)).reverse()};
+  }catch(e){return {ok:false,message:'ডোমেইন তালিকা পাওয়া যায়নি: '+String(e&&e.message||e)};}
+}
+function verifyCustomDomainDns2026(token,domainId){
+  try{
+    if(!customDomainRootCheck2026_(token))return {ok:false,message:'শুধু Super Admin DNS যাচাই করতে পারবেন।'};
+    const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),ix={};h.forEach((x,i)=>ix[x]=i);
+    const rowNo=v.findIndex((r,i)=>i>0&&String(r[ix.DomainID])===String(domainId));
+    if(rowNo<1)return {ok:false,message:'ডোমেইন রেকর্ড পাওয়া যায়নি।'};
+    const row=v[rowNo],domain=String(row[ix.Domain]||''),expected='jannatulbaqi-verification='+String(row[ix.VerificationToken]||'');
+    const q='_jb-verify.'+domain;
+    const response=UrlFetchApp.fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(q)+'&type=TXT',{headers:{accept:'application/dns-json'},muteHttpExceptions:true});
+    const data=JSON.parse(response.getContentText()||'{}'),answers=data.Answer||[];
+    const found=answers.some(a=>String(a.data||'').replace(/^"|"$/g,'').replace(/\\\\032/g,' ')===expected);
+    if(!found)return {ok:false,message:'DNS TXT রেকর্ড এখনো পাওয়া যায়নি। DNS প্রচার সম্পন্ন হলে আবার চেষ্টা করুন।'};
+    sh.getRange(rowNo+1,ix.Status+1).setValue('DNS_VERIFIED_PENDING_CLOUDFLARE');
+    sh.getRange(rowNo+1,ix.VerifiedAt+1).setValue(now_());
+    sh.getRange(rowNo+1,ix.ReviewedBy+1).setValue(String(auth_(token).username||''));
+    sh.getRange(rowNo+1,ix.ReviewedAt+1).setValue(now_());
+    return {ok:true,message:'DNS TXT যাচাই সফল। Cloudflare Custom Hostname যুক্ত করা এখনো বাকি।'};
+  }catch(e){return {ok:false,message:'DNS যাচাই করা যায়নি: '+String(e&&e.message||e)};}
+}
+function setCustomDomainReview2026(token,domainId,decision,note){
+  try{
+    if(!customDomainRootCheck2026_(token))return {ok:false,message:'শুধু Super Admin ডোমেইন পর্যালোচনা করতে পারবেন।'};
+    const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),ix={};h.forEach((x,i)=>ix[x]=i);
+    const rowNo=v.findIndex((r,i)=>i>0&&String(r[ix.DomainID])===String(domainId));
+    if(rowNo<1)return {ok:false,message:'ডোমেইন রেকর্ড পাওয়া যায়নি।'};
+    const old=String(v[rowNo][ix.Status]||'');
+    if(String(decision).toUpperCase()==='REJECT'){
+      sh.getRange(rowNo+1,ix.Status+1).setValue('REJECTED');
+    }else if(String(decision).toUpperCase()==='APPROVE'&&old==='DNS_VERIFIED_PENDING_CLOUDFLARE'){
+      sh.getRange(rowNo+1,ix.Status+1).setValue('APPROVED_PENDING_CLOUDFLARE');
+    }else return {ok:false,message:'আগে DNS যাচাই সফল হতে হবে।'};
+    sh.getRange(rowNo+1,ix.ReviewedBy+1).setValue(String(auth_(token).username||''));
+    sh.getRange(rowNo+1,ix.ReviewedAt+1).setValue(now_());
+    sh.getRange(rowNo+1,ix.Note+1).setValue(String(note||'').slice(0,500));
+    return {ok:true,message:'পর্যালোচনার অবস্থা সংরক্ষিত হয়েছে। Cloudflare সংযোগ সম্পন্ন না হওয়া পর্যন্ত ডোমেইন Active হবে না।'};
+  }catch(e){return {ok:false,message:'পর্যালোচনা সংরক্ষণ হয়নি: '+String(e&&e.message||e)};}
+}
+/* ===== END TENANT CUSTOM DOMAIN REGISTRY ===== */
