@@ -6612,7 +6612,7 @@ function customDomainRootCheck2026_(token){
   if(ui<0||ri<0)return false;
   const rows=values.slice(1).filter(r=>String(r[ui]||'').trim().toLowerCase()===String(session.username||'').trim().toLowerCase());
   if(rows.length!==1)return false;
-  const role=String(rows[0][ri]||'').toUpperCase().replace(/\\s+/g,'_');
+  const role=String(rows[0][ri]||'').toUpperCase().replace(/\s+/g,'_');
   return role==='SUPER_ADMIN'||role==='SUPERADMIN';
 }
 function getMyCustomDomain2026(token){
@@ -6631,8 +6631,13 @@ function submitMyCustomDomain2026(token,domain){
     domain=String(domain||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'').replace(/^www\./,'');
     if(domain.length>253||! /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))
       return {ok:false,message:'সঠিক ডোমেইন লিখুন। যেমন: example.com'};
-    const master=masterSpreadsheet_(),regName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,account=findBy_(regName,'Username',username);
-    if(!account)return {ok:false,message:'অ্যাকাউন্ট যাচাই করা যায়নি।'};
+    const master=masterSpreadsheet_(),regName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,reg=master.getSheetByName(regName);
+    if(!reg||reg.getLastRow()<2)return {ok:false,message:'অ্যাকাউন্ট রেজিস্ট্রি পাওয়া যায়নি।'};
+    const rv=reg.getDataRange().getValues(),rh=rv[0].map(function(x){return String(x||'').trim();}),rui=rh.indexOf('Username');
+    if(rui<0)return {ok:false,message:'অ্যাকাউন্ট রেজিস্ট্রিতে Username কলাম পাওয়া যায়নি।'};
+    const matches=rv.slice(1).filter(function(row){return String(row[rui]||'').trim().toLowerCase()===username.toLowerCase();});
+    if(matches.length!==1)return {ok:false,message:'অ্যাকাউন্টটি এককভাবে যাচাই করা যায়নি।'};
+    const account=objectFrom_(rh,matches[0]);
     const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),di=h.indexOf('Domain'),si=h.indexOf('Status');
     for(let i=1;i<v.length;i++){
       if(String(v[i][di]||'').toLowerCase()===domain && !['REJECTED','CANCELLED'].includes(String(v[i][si]||'').toUpperCase()))
@@ -6650,7 +6655,7 @@ function listCustomDomainsForSuperAdmin2026(token){
   try{
     if(!customDomainRootCheck2026_(token))return {ok:false,message:'শুধু Super Admin ডোমেইন তালিকা দেখতে পারবেন।'};
     const sh=customDomainSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String);
-    return {ok:true,items:v.slice(1).map(r=>objectFrom_(h,r)).reverse()};
+    return {ok:true,items:v.slice(1).map(function(r){const item=objectFrom_(h,r);delete item.VerificationToken;return item;}).reverse()};
   }catch(e){return {ok:false,message:'ডোমেইন তালিকা পাওয়া যায়নি: '+String(e&&e.message||e)};}
 }
 function verifyCustomDomainDns2026(token,domainId){
