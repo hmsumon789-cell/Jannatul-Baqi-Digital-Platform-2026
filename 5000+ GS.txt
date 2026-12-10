@@ -760,6 +760,8 @@ function registerMadrasa(data){
   // dashboard registration must be treated identically for every account.
   const pick=function(){for(let i=0;i<arguments.length;i++){const v=data[arguments[i]];if(v!==undefined&&v!==null&&String(v).trim()!=='')return v;}return '';};
   const name=String(pick('name','Name','NameBN')).trim(), year=String(pick('foundedYear','FoundedYear','year')).trim(), username=String(pick('username','Username')).trim(), password=String(data.password!==undefined?data.password:(data.Password||'')), address=String(pick('address','Address')).trim(), email=String(pick('email','Email')).trim(), mobile=String(pick('mobile','Mobile')).trim(), photo=String(pick('photo','Photo'));
+  const preferredDomain=String(pick('preferredDomain','PreferredDomain','Domain')).trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/\\s+/g,'').replace(/^www\\./,'').replace(/\\/$/,'');
+  if(preferredDomain&&!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(preferredDomain))return {ok:false,message:'সঠিক ওয়েবসাইট ডোমেইন লিখুন। যেমন: www.example.com'};
   const missing=[];
   if(!username)missing.push('Username');
   if(!password)missing.push('Password');
@@ -772,7 +774,7 @@ function registerMadrasa(data){
   if(hasMasterUsername2026_(username)) return {ok:false,message:'এই Username আগে থেকেই ব্যবহার হচ্ছে।'};
   const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.MADRASAS), n=nextSerial_(sh), id='MR-'+String(n).padStart(4,'0');
   let hdr=sh.getRange(1,1,1,Math.max(sh.getLastColumn(),1)).getValues()[0];
-  ['BoardRegistration','GenderType','Founder','Muhtamim','NameAR','NameEN','HeaderPhoto','Wallpaper','HeaderTextColor','HeaderBackgroundColor'].forEach(function(k){if(hdr.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);hdr.push(k);}});
+  ['BoardRegistration','GenderType','Founder','Muhtamim','NameAR','NameEN','HeaderPhoto','Wallpaper','HeaderTextColor','HeaderBackgroundColor','Domain','DomainStatus'].forEach(function(k){if(hdr.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);hdr.push(k);}});
   hdr=sh.getRange(1,1,1,Math.max(sh.getLastColumn(),1)).getValues()[0];
   if(hdr.indexOf('Email')<0) sh.getRange(1,hdr.length+1).setValue('Email');
   const hdr2=sh.getRange(1,1,1,Math.max(sh.getLastColumn(),1)).getValues()[0];
@@ -781,7 +783,7 @@ function registerMadrasa(data){
   /* Add review columns only after the legacy Email/Photo columns exist; write by header name to avoid column shifts. */
   ensureAccountReviewColumns_();
   ensureAccountAppearanceColumns_();
-  const rowData={Serial:n,MadrasaID:id,GenderType:String(data.genderType||''),BoardRegistration:String(data.boardRegistration||''),Name:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),FoundedYear:year,Founder:String(data.founder||''),Muhtamim:String(data.muhtamim||''),Address:address,Mobile:mobile,StaffCount:Number(data.staffCount||0),StudentCount:Number(data.studentCount||0),Level:'',Status:'PENDING',CreatedAt:now_(),Username:username,Password:'',PasswordHash:hash_(password),ActiveDepartments:deps,OtherDepartment:String(data.otherDepartment||''),Ownership:String(data.ownership||''),ApprovedBy:'',ApprovedAt:'',Permissions:'',Email:email,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),HeaderBackgroundColor:String(data.headerBackgroundColor||'#1e3a8a'),ReviewStatus:'',ReviewedBy:'',ReviewedAt:'',ReviewNote:''};
+  const rowData={Serial:n,MadrasaID:id,GenderType:String(data.genderType||''),BoardRegistration:String(data.boardRegistration||''),Name:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),FoundedYear:year,Founder:String(data.founder||''),Muhtamim:String(data.muhtamim||''),Address:address,Mobile:mobile,StaffCount:Number(data.staffCount||0),StudentCount:Number(data.studentCount||0),Level:'',Status:'PENDING',CreatedAt:now_(),Username:username,Password:'',PasswordHash:hash_(password),ActiveDepartments:deps,OtherDepartment:String(data.otherDepartment||''),Ownership:String(data.ownership||''),ApprovedBy:'',ApprovedAt:'',Permissions:'',Email:email,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),HeaderBackgroundColor:String(data.headerBackgroundColor||'#1e3a8a'),ReviewStatus:'',ReviewedBy:'',ReviewedAt:'',ReviewNote:'',Domain:preferredDomain,DomainStatus:preferredDomain?'সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায়':''};
   const tenant=provisionNewAccountTenant2026_('madrasa',rowData);
   if(!tenant.ok)return {ok:false,message:'মাদ্রাসার আলাদা ডেটাবেস তৈরি করা যায়নি: '+tenant.message};
   rowData.TenantSpreadsheetId=tenant.id; rowData.TenantDatabaseStatus=tenant.status;
