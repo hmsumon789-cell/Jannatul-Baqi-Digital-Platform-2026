@@ -1846,7 +1846,7 @@ window.loadResultSlidePublisherList2026=async function(){if(!window._jbIsSuperAd
 window.archiveResultSlidePublisher2026=async function(id){if(!window._jbIsSuperAdmin2026||!token)return;if(!confirm('এই তথ্যটি অনলাইন ফলাফল স্লাইড থেকে সরাবেন?'))return;try{var r=await call('archivePublicResultSlide2026',token,id);resultSlideStatus2026((r&&r.message)||'পরিবর্তন সম্পন্ন হয়নি।');if(r&&r.ok)await loadResultSlidePublisherList2026();}catch(e){resultSlideStatus2026('সার্ভার ত্রুটি: '+(e&&e.message||e));}};
 
 async function loadDashboardExtras2026(){try{var x=await call('getDashboardExtras',token);if(!x||!x.ok)return;renderStats(x.stats||{});renderNotices(x.notices||[]);media=x.media||[];renderMedia()}catch(e){console.warn('Dashboard extras load failed:',e)}}
-async function loadApp(){const r=await call('getBootstrap',token);if(!r||!r.ok)return;var ub=currentUser||r.currentAdmin||{};var rr=String(ub.Role||ub.role||'').toUpperCase().replace(/\s+/g,'_');var isSuper=(rr==='SUPER_ADMIN'||rr==='SUPERADMIN'||String(ub.Username||ub.username||'').toLowerCase()==='superadmin');window._jbIsSuperAdmin2026=isSuper;if($('superAdminResultControlBtn'))$('superAdminResultControlBtn').style.display=isSuper?'inline-flex':'none';if($('accountManagerBtn'))$('accountManagerBtn').style.display=isSuper?'inline-block':'none';if($('sheetWin'))$('sheetWin').dataset.allowed=isSuper?'yes':'no';var sheetBtn=document.querySelector('.sheet-btn');if(sheetBtn)sheetBtn.style.display=isSuper?'inline-block':'none';modules=r.modules||[];renderModules();renderStats(r.stats||{});renderNotices(r.notices||[]);media=r.media||[];renderMedia();fillFeatureSelect();if(typeof loadInstitutionDocumentary2026==='function')await loadInstitutionDocumentary2026();if(isSuper)fillSheets();else if($('sheetSelect'))$('sheetSelect').innerHTML='';dragWindow($('formWin'));startSessionWatch();applyAccountBranding20261104();if(!window._jbDeviceInfoPromptScheduled2026){window._jbDeviceInfoPromptScheduled2026=true;window.setTimeout(function(){collectSessionDeviceInfo()},1500)}}
+async function loadApp(){const r=await call('getBootstrap',token);if(!r||!r.ok)return;var ub=currentUser||r.currentAdmin||{};var rr=String(ub.Role||ub.role||'').toUpperCase().replace(/\s+/g,'_');var isSuper=(rr==='SUPER_ADMIN'||rr==='SUPERADMIN'||String(ub.Username||ub.username||'').toLowerCase()==='superadmin');window._jbIsSuperAdmin2026=isSuper;if($('superAdminResultControlBtn'))$('superAdminResultControlBtn').style.display=isSuper?'inline-flex':'none';if($('accountManagerBtn'))$('accountManagerBtn').style.display=isSuper?'inline-block':'none';if(typeof window.ensureTenantDomainButton2026==='function')window.ensureTenantDomainButton2026(isSuper);if($('sheetWin'))$('sheetWin').dataset.allowed=isSuper?'yes':'no';var sheetBtn=document.querySelector('.sheet-btn');if(sheetBtn)sheetBtn.style.display=isSuper?'inline-block':'none';modules=r.modules||[];renderModules();renderStats(r.stats||{});renderNotices(r.notices||[]);media=r.media||[];renderMedia();fillFeatureSelect();if(typeof loadInstitutionDocumentary2026==='function')await loadInstitutionDocumentary2026();if(isSuper)fillSheets();else if($('sheetSelect'))$('sheetSelect').innerHTML='';dragWindow($('formWin'));startSessionWatch();applyAccountBranding20261104();if(!window._jbDeviceInfoPromptScheduled2026){window._jbDeviceInfoPromptScheduled2026=true;window.setTimeout(function(){collectSessionDeviceInfo()},1500)}}
 function renderModules(){const l=$('leftModules'),r=$('rightModules');l.innerHTML='';r.innerHTML='';modules.forEach((m,i)=>{const b=document.createElement('button');b.className='module';b.textContent=m[1];b.onclick=()=>openModule(m[0]);(i<Math.ceil(modules.length/2)?l:r).appendChild(b)});window.openAllSettings=function(){var w=$('allSettingsWin');if(!w){w=document.createElement('div');w.id='allSettingsWin';w.className='window';w.style.cssText='width:min(900px,94vw);z-index:1000100;';w.innerHTML='<div class="win-head"><b>⚙️ অল সেটিংস</b><button class="secondary" type="button" onclick="closeWindow(\'allSettingsWin\')">✕</button></div><div class="win-body"><h3>সকল সেটিংস</h3><div class="form-grid"><div><b>🎨 থিম</b><p><select class="field jb-mode-select-20261017" aria-label="মোড নির্বাচন" onchange="setMode(this.value)"><option value="offwhite">🤍 Off-White</option><option value="dark">🌙 Dark</option><option value="light">☀️ Light</option><option value="gold">🟡 Golden</option></select></p></div><div><b>🌐 ভাষা</b><select class="field" onchange="setLang(this.value)"><option value="bn">বাংলা</option><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option></select></div><div><b>🔎 সংকেত / All Search</b><p>উপরের সংকেত নির্বাচন করে ইউনিক ID দিয়ে All Search ব্যবহার করুন।</p><button class="secondary" onclick="document.getElementById(\'appSignal\').focus();closeWindow(\'allSettingsWin\')">🔎 Search Settings</button></div><div><b>📊 সরাসরি শিট</b><p><button class="secondary" onclick="openWindow(\'sheetWin\')">📊 সরাসরি শিট</button></p></div><div><b>🔐 Account অনুমোদন</b><p><button class="secondary" onclick="openAccountManager()">🔐 Account Approval</button></p></div><div><b>🖥️ Header / Taskbar</b><p>হোম + ৩ মোড + সংকেত + All Search + লগআউট লাইনটি Taskbar-এর ঠিক উপরে থাকবে।</p></div><div><b>🎬 Media</b><p>ভিডিও 50 MB/50টি · ফটো 20 MB/100টি · অডিও 50 MB/50টি।</p></div><div><b>🇧🇩 সময়</b><p>বাংলাদেশ সময় (Asia/Dhaka) অনুযায়ী ঘড়ি ও তারিখ দেখানো হবে।</p></div></div></div>';document.body.appendChild(w)}openWindow('allSettingsWin')};var bs=[...document.querySelectorAll('#leftModules .module,#rightModules .module')],target=bs.find(function(x){var t=(x.textContent||'').replace(/\s+/g,'');return t.indexOf('পরামর্শ')>=0&&(t.indexOf('অভিযোগ')>=0||t.indexOf('যোগ')>=0)});if(!target)target=bs.find(function(x){return (x.textContent||'').indexOf('পরামর্শ')>=0});if(target&&!document.getElementById('allSettingsBtn')){var z=document.createElement('button');z.id='allSettingsBtn';z.className='module';z.type='button';z.textContent='⚙️ অল সেটিংস';z.onclick=window.openAllSettings;target.insertAdjacentElement('afterend',z)}else if(!target&&!document.getElementById('allSettingsBtn')){var z2=document.createElement('button');z2.id='allSettingsBtn';z2.className='module';z2.type='button';z2.textContent='⚙️ অল সেটিংস';z2.onclick=window.openAllSettings;l.appendChild(z2)}if(typeof window.jbSetLang2026==="function")window.jbSetLang2026(localStorage.lang||"bn")}
 function fillFeatureSelect(){const s=$('featureSelect');if(!s)return;s.innerHTML='<option value="">সকল ফিচার তালিকা</option>';modules.forEach(m=>{const o=document.createElement('option');o.value=m[0];o.textContent=m[1];s.appendChild(o)});var extras=[['__lists','📋 সকল তালিকা'],['__examDashboard','📝 পরীক্ষা ড্যাশবোর্ড'],['__documentBuilder','📄 Document Builder'],['__onlineAdmissionPanel','📝 অনলাইন ভর্তি + আবেদন প্যানেল'],['__allSettings','⚙️ অল সেটিংস'],['__accountReview','🕵️ প্রাথমিক যাচাই'],['__quickService','☎ যোগাযোগ + দ্রুত সেবা']];if(window._jbIsSuperAdmin2026)extras.push(['__superAdminResultControl','🔐 সুপার অ্যাডমিন ফলাফল নিয়ন্ত্রণ'],['__accountManager','🔐 Account অনুমোদন'],['__sheet','📊 মূল শীটে প্রবেশ']);extras.forEach(function(x){if(!s.querySelector('option[value="'+x[0]+'"]')){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];s.appendChild(o)}})}
 function removeRequestedDashboardTiles2026(){
@@ -21886,3 +21886,56 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 </style>
 <!-- ===== END DESKTOP DASHBOARD TITLE ROW SINGLE-LINE FIX ===== -->
+
+
+<!-- ===== TENANT CUSTOM DOMAIN UI — STAGED DNS VERIFICATION ===== -->
+<script id="tenant-custom-domain-ui-2026">
+(function(){
+ function el(id){return document.getElementById(id)}
+ function addText(parent,tag,value){var n=document.createElement(tag);n.textContent=String(value==null?'':value);parent.appendChild(n);return n}
+ window.ensureTenantDomainButton2026=function(isSuper){
+   var host=document.querySelector('#app .dashboard-title-right')||document.querySelector('#app .dashboard-title-bar');
+   if(!host||el('tenantCustomDomainBtn2026'))return;
+   var b=document.createElement('button');b.id='tenantCustomDomainBtn2026';b.type='button';b.className='secondary';b.textContent='🌐 নিজের .com ডোমেইন';b.onclick=window.openTenantCustomDomain2026;host.appendChild(b);
+ };
+ window.openTenantCustomDomain2026=async function(){
+   var w=el('tenantCustomDomainWin2026');
+   if(!w){
+     w=document.createElement('div');w.id='tenantCustomDomainWin2026';w.className='window';w.style.cssText='width:min(900px,96vw);z-index:1000200';
+     w.innerHTML='<div class="win-head"><b>🌐 নিজস্ব .com ডোমেইন সংযোগ</b><button class="secondary" type="button" onclick="closeWindow(\'tenantCustomDomainWin2026\')">✕</button></div><div class="win-body"><p>নিজের কেনা ডোমেইন লিখে আবেদন করুন। আবেদন জমার পর দেখানো TXT রেকর্ডটি আপনার DNS-এ যোগ করতে হবে।</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tenantCustomDomainInput2026" class="field" style="flex:1;min-width:220px" placeholder="example.com"><button class="primary" type="button" onclick="submitTenantCustomDomain2026()">আবেদন জমা</button></div><div id="tenantCustomDomainStatus2026" style="margin:12px 0;font-weight:800"></div><div id="tenantCustomDomainRecords2026"></div><hr><h3>আমার ডোমেইন আবেদন</h3><div id="tenantCustomDomainMine2026"></div><div id="tenantCustomDomainAdmin2026"></div></div>';
+     document.body.appendChild(w);
+   }
+   openWindow('tenantCustomDomainWin2026');
+   await loadTenantCustomDomain2026();
+ };
+ window.submitTenantCustomDomain2026=async function(){
+   var input=el('tenantCustomDomainInput2026'),status=el('tenantCustomDomainStatus2026');
+   if(!input||!input.value.trim())return;
+   status.textContent='আবেদন জমা হচ্ছে...';
+   try{var r=await call('submitMyCustomDomain2026',token,input.value.trim());status.textContent=(r&&r.message)||'আবেদন জমা হয়নি।';
+     if(r&&r.ok){input.value='';var box=el('tenantCustomDomainRecords2026');box.innerHTML='';var table=document.createElement('div');table.style.cssText='padding:12px;border:1px solid #b68b36;border-radius:10px;margin:8px 0';addText(table,'b','DNS-এ নিচের TXT রেকর্ড যোগ করুন');[['Type',r.recordType],['Name',r.recordName],['Value',r.recordValue]].forEach(function(pair){var p=document.createElement('p');addText(p,'b',pair[0]+': ');addText(p,'code',pair[1]);table.appendChild(p)});box.appendChild(table);await loadTenantCustomDomain2026();}
+   }catch(e){status.textContent='সার্ভার ত্রুটি: '+(e&&e.message||e);}
+ };
+ window.loadTenantCustomDomain2026=async function(){
+   var mine=el('tenantCustomDomainMine2026');if(!mine)return;mine.textContent='লোড হচ্ছে...';
+   try{var r=await call('getMyCustomDomain2026',token);mine.innerHTML='';if(!r||!r.ok){mine.textContent=(r&&r.message)||'তথ্য পাওয়া যায়নি';return;}
+     if(!(r.items||[]).length){mine.textContent='এখনো কোনো ডোমেইন আবেদন নেই।';}
+     (r.items||[]).forEach(function(x){var card=document.createElement('div');card.style.cssText='padding:10px;border:1px solid #ddd;border-radius:9px;margin:7px 0';addText(card,'b',x.Domain);addText(card,'p','অবস্থা: '+x.Status+' · আবেদন: '+x.RequestedAt);mine.appendChild(card)});
+     if(window._jbIsSuperAdmin2026)await loadTenantCustomDomainAdmin2026();
+   }catch(e){mine.textContent='সার্ভার ত্রুটি: '+(e&&e.message||e);}
+ };
+ window.loadTenantCustomDomainAdmin2026=async function(){
+   var box=el('tenantCustomDomainAdmin2026');if(!box||!window._jbIsSuperAdmin2026)return;
+   box.innerHTML='<h3>Super Admin — সব ডোমেইন আবেদন</h3>';
+   var r=await call('listCustomDomainsForSuperAdmin2026',token);if(!r||!r.ok){addText(box,'p',(r&&r.message)||'তালিকা পাওয়া যায়নি');return;}
+   (r.items||[]).forEach(function(x){
+     var c=document.createElement('div');c.style.cssText='padding:10px;border:1px solid #b68b36;border-radius:9px;margin:8px 0';
+     addText(c,'b',x.Domain+' — '+x.Status);addText(c,'p','Account: '+x.AccountType+' / '+x.Username+' · '+x.DomainID);
+     if(x.Status==='PENDING_DNS'){var v=document.createElement('button');v.className='secondary';v.textContent='DNS যাচাই';v.onclick=async function(){v.disabled=true;var z=await call('verifyCustomDomainDns2026',token,x.DomainID);alert((z&&z.message)||'যাচাই সম্পন্ন হয়নি');await loadTenantCustomDomainAdmin2026()};c.appendChild(v);}
+     if(x.Status==='DNS_VERIFIED_PENDING_CLOUDFLARE'){var a=document.createElement('button');a.className='primary';a.textContent='অনুমোদন (Cloudflare বাকি)';a.onclick=async function(){var z=await call('setCustomDomainReview2026',token,x.DomainID,'APPROVE','DNS verified');alert((z&&z.message)||'');await loadTenantCustomDomainAdmin2026()};c.appendChild(a);}
+     if(!['REJECTED','APPROVED_PENDING_CLOUDFLARE'].includes(x.Status)){var d=document.createElement('button');d.className='secondary';d.textContent='বাতিল';d.style.marginLeft='6px';d.onclick=async function(){if(!confirm('এই ডোমেইন আবেদন বাতিল করবেন?'))return;var z=await call('setCustomDomainReview2026',token,x.DomainID,'REJECT','Super Admin rejected');alert((z&&z.message)||'');await loadTenantCustomDomainAdmin2026()};c.appendChild(d);}
+     box.appendChild(c);
+   });
+ };
+})();
+</script>
