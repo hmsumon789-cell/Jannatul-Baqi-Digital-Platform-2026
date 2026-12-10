@@ -760,8 +760,8 @@ function registerMadrasa(data){
   // dashboard registration must be treated identically for every account.
   const pick=function(){for(let i=0;i<arguments.length;i++){const v=data[arguments[i]];if(v!==undefined&&v!==null&&String(v).trim()!=='')return v;}return '';};
   const name=String(pick('name','Name','NameBN')).trim(), year=String(pick('foundedYear','FoundedYear','year')).trim(), username=String(pick('username','Username')).trim(), password=String(data.password!==undefined?data.password:(data.Password||'')), address=String(pick('address','Address')).trim(), email=String(pick('email','Email')).trim(), mobile=String(pick('mobile','Mobile')).trim(), photo=String(pick('photo','Photo'));
-  const preferredDomain=String(pick('preferredDomain','PreferredDomain','Domain')).trim().toLowerCase().replace(/^https?:\\/\\//,'').replace(/\\s+/g,'').replace(/^www\\./,'').replace(/\\/$/,'');
-  if(preferredDomain&&!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(preferredDomain))return {ok:false,message:'সঠিক ওয়েবসাইট ডোমেইন লিখুন। যেমন: www.example.com'};
+  const preferredDomain=String(pick('preferredDomain','PreferredDomain','Domain')).trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\s+/g,'').replace(/^www\./,'').replace(/\/$/,'');
+  if(preferredDomain&&!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(preferredDomain))return {ok:false,message:'সঠিক ওয়েবসাইট ডোমেইন লিখুন। যেমন: www.example.com'};
   const missing=[];
   if(!username)missing.push('Username');
   if(!password)missing.push('Password');
