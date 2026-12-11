@@ -21980,3 +21980,28 @@ body.jb-custom-account #app .header-top::after{
 })();
 </script>
 <!-- ===== END REOPEN FORM WINDOW AFTER CLOSE ===== -->
+
+<!-- ===== FORM WINDOW INLINE DISPLAY RESET ON EVERY OPEN — 2026-12-11 ===== -->
+<script id="jb-formwin-inline-display-reset-on-open-20261211">
+(function(){
+  var previousOpenWindow=window.openWindow;
+  if(typeof previousOpenWindow!=='function'||previousOpenWindow.__jbFormWinDisplayReset20261211)return;
+  var wrappedOpenWindow=function(id){
+    var target=document.getElementById(id);
+    if(target&&id==='formWin'){
+      target.style.removeProperty('display');
+      target.classList.remove('minimized');
+      target.style.height='';
+    }
+    var result=previousOpenWindow.apply(this,arguments);
+    if(target&&id==='formWin'){
+      target.style.removeProperty('display');
+      target.classList.add('show');
+    }
+    return result;
+  };
+  wrappedOpenWindow.__jbFormWinDisplayReset20261211=true;
+  window.openWindow=wrappedOpenWindow;
+})();
+</script>
+<!-- ===== END FORM WINDOW INLINE DISPLAY RESET ===== -->
