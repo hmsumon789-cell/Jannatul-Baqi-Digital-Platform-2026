@@ -2072,7 +2072,32 @@ var approvedLoginType='admin';
 function openApprovedLogin(){openWindow('approvedLoginWin');setApprovedLoginType('admin');setTimeout(function(){if($('approvedLoginUser'))$('approvedLoginUser').focus()},80)}
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
-async function approvedLoginSubmit(){var u=$('approvedLoginUser').value.trim(),p=$('approvedLoginPass').value;if(!u||!p){$('approvedLoginMsg').textContent='Username ও Password দিন।';return;}var btn=$('approvedLoginBtn');btn.disabled=true;btn.textContent='⏳ লগইন হচ্ছে...';try{var fn=approvedLoginType==='madrasa'?'loginMadrasa':'loginNewAdmin';var r=await call(fn,u,p);if(!r||!r.ok){$('approvedLoginMsg').textContent=(r&&r.message)||'লগইন ব্যর্থ হয়েছে।';return;}token=r.token;currentUser=r.user||{};closeWindow('approvedLoginWin');$('loginPage').style.display='none';$('app').classList.add('show');await loadApp();toast('✅ লগইন সফল হয়েছে।');}catch(e){$('approvedLoginMsg').textContent='সার্ভার ত্রুটি: '+(e&&e.message?e.message:e)}finally{btn.disabled=false;btn.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login'}}
+
+function renderPendingMadrasaProfile(user){
+  user=user||{};
+  var page=document.getElementById('pendingMadrasaScreen');
+  if(!page){
+    page=document.createElement('section');page.id='pendingMadrasaScreen';
+    page.style.cssText='position:fixed;inset:0;z-index:2147483000;overflow:auto;background:linear-gradient(135deg,#edf7ef,#fff7df);padding:22px;display:flex;align-items:flex-start;justify-content:center;font-family:Arial,sans-serif;color:#173b2b';
+    page.innerHTML='<div style="width:min(820px,100%);margin:20px auto;background:#fff;border:4px solid #a9822b;border-radius:20px;padding:clamp(18px,4vw,34px);box-shadow:0 14px 40px #0002;text-align:center"><div id="pendingMadrasaLogoWrap" style="margin:0 auto 12px"></div><h1 id="pendingMadrasaName" style="margin:8px 0;font-size:clamp(24px,4vw,36px)"></h1><h2 id="pendingMadrasaArabic" style="margin:4px 0;font-size:22px"></h2><h3 id="pendingMadrasaEnglish" style="margin:4px 0;font-size:18px"></h3><div id="pendingMadrasaInfo" style="line-height:1.9;margin:18px 0"></div><div style="padding:14px;border:2px solid #b58a2b;border-radius:12px;background:#fff8df;font-weight:900;line-height:1.8">আপনার আবেদন গ্রহণ করা হয়েছে।<br>Super Admin অনুমোদনের অপেক্ষায়।<br>অনুমোদনের আগে সব মডিউল বন্ধ থাকবে।</div><button type="button" id="pendingMadrasaLogout" style="margin-top:20px;padding:12px 30px;border:0;border-radius:999px;background:#176b45;color:#fff;font-size:17px;font-weight:900;cursor:pointer">লগআউট</button></div>';
+    document.body.appendChild(page);
+    page.querySelector('#pendingMadrasaLogout').addEventListener('click',function(){location.reload()});
+  }
+  var logoWrap=page.querySelector('#pendingMadrasaLogoWrap');logoWrap.innerHTML='';
+  if(user.Photo){var img=document.createElement('img');img.src=String(user.Photo);img.alt='মাদ্রাসার লোগো';img.style.cssText='width:112px;height:112px;object-fit:contain;border-radius:50%;border:2px solid #16834b;background:transparent';logoWrap.appendChild(img);}
+  page.querySelector('#pendingMadrasaName').textContent=user.Name||'';
+  page.querySelector('#pendingMadrasaArabic').textContent=user.NameAR||'';
+  page.querySelector('#pendingMadrasaEnglish').textContent=user.NameEN||'';
+  var info=page.querySelector('#pendingMadrasaInfo');info.innerHTML='';
+  [['ঠিকানা',user.Address],['হটলাইন',user.Mobile],['ইমেইল',user.Email],['প্রতিষ্ঠাতা',user.Founder],['মুহতামিম',user.Muhtamim],['প্রতিষ্ঠা সন',user.FoundedYear],['ওয়েবসাইট',user.Domain?('www.'+user.Domain):'']].forEach(function(pair){
+    if(!pair[1])return;var row=document.createElement('div'),b=document.createElement('b');b.textContent=pair[0]+': ';row.appendChild(b);row.appendChild(document.createTextNode(String(pair[1])));info.appendChild(row);
+  });
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('app').classList.remove('show');
+  page.style.display='flex';
+}
+
+async function approvedLoginSubmit(){var u=$('approvedLoginUser').value.trim(),p=$('approvedLoginPass').value;if(!u||!p){$('approvedLoginMsg').textContent='Username ও Password দিন।';return;}var btn=$('approvedLoginBtn');btn.disabled=true;btn.textContent='⏳ লগইন হচ্ছে...';try{var fn=approvedLoginType==='madrasa'?'loginMadrasa':'loginNewAdmin';var r=await call(fn,u,p);if(!r||!r.ok){$('approvedLoginMsg').textContent=(r&&r.message)||'লগইন ব্যর্থ হয়েছে।';return;}if(r.pending&&approvedLoginType==='madrasa'){closeWindow('approvedLoginWin');renderPendingMadrasaProfile(r.user||{});return;}token=r.token;currentUser=r.user||{};closeWindow('approvedLoginWin');$('loginPage').style.display='none';$('app').classList.add('show');await loadApp();toast('✅ লগইন সফল হয়েছে।');}catch(e){$('approvedLoginMsg').textContent='সার্ভার ত্রুটি: '+(e&&e.message?e.message:e)}finally{btn.disabled=false;btn.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login'}}
 </script>
 <script id="account-approval-manager-js">
 (function(){
