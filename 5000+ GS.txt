@@ -66,6 +66,14 @@ const HEADERS = {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (String(p.madrasaAdmission || '') === '1') {
+    var madrasaId=String(p.madrasaId||'').trim();
+    var publicBrand=getPublicMadrasaAdmissionBranding2026_(madrasaId);
+    var publicHtml=publicBrand.ok?buildPublicMadrasaOnlineAdmissionHtml2026_(publicBrand):buildPublicMadrasaAdmissionErrorHtml2026_(publicBrand.message);
+    return HtmlService.createHtmlOutput(publicHtml)
+      .setTitle((publicBrand.nameBn||APP.nameEn)+' | Online Admission')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   if (String(p.admission || '') === '1') {
     return HtmlService.createHtmlOutput(buildPublicOnlineAdmissionHtml2026_())
       .setTitle(APP.nameEn + ' | Online Admission')
@@ -6701,3 +6709,137 @@ function setCustomDomainReview2026(token,domainId,decision,note){
   }catch(e){return {ok:false,message:'পর্যালোচনা সংরক্ষণ হয়নি: '+String(e&&e.message||e)};}
 }
 /* ===== END TENANT CUSTOM DOMAIN REGISTRY ===== */
+
+// ===== TENANT-SPECIFIC PUBLIC ONLINE ADMISSION — 2026-12-11 =====
+function resolvePublicMadrasaAdmissionAccount2026_(madrasaId) {
+  madrasaId=String(madrasaId||'').trim();
+  if(!madrasaId) return {ok:false,message:'মাদ্রাসার পরিচিতি পাওয়া যায়নি।'};
+  const master=masterSpreadsheet_();
+  const sh=master.getSheetByName(SHEETS.MADRASAS);
+  if(!sh||sh.getLastRow()<2) return {ok:false,message:'মাদ্রাসার তথ্য পাওয়া যায়নি।'};
+  const values=sh.getDataRange().getValues();
+  const headers=values[0].map(function(v){return String(v||'').trim();});
+  const idCol=headers.indexOf('MadrasaID');
+  if(idCol<0) return {ok:false,message:'মাদ্রাসার পরিচিতি যাচাই করা যাচ্ছে না।'};
+  const matches=values.slice(1).filter(function(row){return String(row[idCol]||'').trim().toLowerCase()===madrasaId.toLowerCase();});
+  if(matches.length!==1) return {ok:false,message:'এই মাদ্রাসার নির্দিষ্ট রেকর্ড পাওয়া যায়নি।'};
+  const account=objectFrom_(headers,matches[0]);
+  if(String(account.Status||'').trim().toUpperCase()!=='ACTIVE') return {ok:false,message:'এই মাদ্রাসার অনলাইন ভর্তি ফর্ম এখনো অনুমোদিত/সক্রিয় নয়।'};
+  const databaseId=String(account.TenantSpreadsheetId||'').trim();
+  if(!databaseId||String(account.TenantDatabaseStatus||'').trim().toUpperCase()!=='ACTIVE')
+    return {ok:false,message:'মাদ্রাসার নিজস্ব ডেটাবেস এখনো প্রস্তুত নয়।'};
+  return {ok:true,account:account,databaseId:databaseId};
+}
+function admissionBrandFromMadrasaAccount2026_(account) {
+  account=account||{};
+  return {
+    ok:true,madrasaId:String(account.MadrasaID||''),
+    nameBn:String(account.Name||account.NameBN||'মাদ্রাসা'),
+    nameAr:String(account.NameAR||''),nameEn:String(account.NameEN||''),
+    address:String(account.Address||''),hotline:String(account.Mobile||''),
+    email:String(account.Email||''),logo:String(account.Photo||'')
+  };
+}
+function getPublicMadrasaAdmissionBranding2026_(madrasaId) {
+  const resolved=resolvePublicMadrasaAdmissionAccount2026_(madrasaId);
+  if(!resolved.ok)return resolved;
+  return admissionBrandFromMadrasaAccount2026_(resolved.account);
+}
+function getTenantAdmissionBranding2026(token) {
+  const session=auth_(token);
+  if(String(session.accountType||'').toLowerCase()!=='madrasa')
+    return {ok:false,message:'এই সুবিধাটি শুধু মাদ্রাসা অ্যাকাউন্টের জন্য।'};
+  const master=masterSpreadsheet_();
+  const sh=master.getSheetByName(SHEETS.MADRASAS);
+  const account=findByInSpreadsheet_(master,SHEETS.MADRASAS,'Username',String(session.username||'').trim());
+  if(!account||String(account.Status||'').trim().toUpperCase()!=='ACTIVE')
+    return {ok:false,message:'মাদ্রাসা অ্যাকাউন্ট সক্রিয় নয়।'};
+  if(!String(account.TenantSpreadsheetId||'').trim()||String(account.TenantDatabaseStatus||'').trim().toUpperCase()!=='ACTIVE')
+    return {ok:false,message:'মাদ্রাসার নিজস্ব ডেটাবেস প্রস্তুত নয়।'};
+  const brand=admissionBrandFromMadrasaAccount2026_(account);
+  const baseUrl=ScriptApp.getService().getUrl();
+  brand.admissionUrl=baseUrl+'?madrasaAdmission=1&madrasaId='+encodeURIComponent(brand.madrasaId);
+  brand.qrUrl='https://quickchart.io/qr?size=220&margin=2&text='+encodeURIComponent(brand.admissionUrl);
+  return brand;
+}
+function buildPublicMadrasaAdmissionErrorHtml2026_(message) {
+  const safe=String(message||'এই ভর্তি ফর্মটি এখন পাওয়া যাচ্ছে না।').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});
+  return '<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial,sans-serif;background:#f5f7f4;padding:24px"><main style="max-width:650px;margin:30px auto;background:white;border:2px solid #b78b2b;border-radius:14px;padding:24px;text-align:center"><h2>অনলাইন ভর্তি ফর্ম</h2><p>'+safe+'</p></main></body></html>';
+}
+function buildPublicMadrasaOnlineAdmissionHtml2026_(brand) {
+  brand=brand||{};
+  const esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  const url=ScriptApp.getService().getUrl()+'?madrasaAdmission=1&madrasaId='+encodeURIComponent(String(brand.madrasaId||''));
+  const qr='https://quickchart.io/qr?size=220&margin=2&text='+encodeURIComponent(url);
+  const base=buildPublicOnlineAdmissionHtml2026_();
+  const head='<header class="head" style="display:grid;grid-template-columns:76px minmax(0,1fr) 76px;gap:12px;align-items:center"><img src="'+esc(brand.logo)+'" alt="মাদ্রাসার লোগো" style="width:70px;height:70px;object-fit:contain;justify-self:center"><div><h1>'+esc(brand.nameBn)+'</h1>'+(brand.nameAr?'<p dir="rtl">'+esc(brand.nameAr)+'</p>':'')+(brand.nameEn?'<p>'+esc(brand.nameEn)+'</p>':'')+'<p>'+esc(brand.address)+'<br>হটলাইন: '+esc(brand.hotline)+(brand.email?' · '+esc(brand.email):'')+'</p><p>অনলাইন ভর্তি আবেদন ফর্ম</p></div><div><img src="'+esc(qr)+'" alt="নিজস্ব ভর্তি ফর্মের QR কোড" style="width:70px;height:70px;object-fit:contain"><small>নিজস্ব ভর্তি ফর্ম</small></div></header>';
+  return base.replace(/<header class="head">[\s\S]*?<\/header>/,head)
+    .replace('}).savePublicAdmissionApplication2026(payload);','}).saveTenantPublicAdmissionApplication2026('+JSON.stringify(String(brand.madrasaId||''))+',payload);')
+    .replace('<title>অনলাইন ভর্তি আবেদন</title>','<title>'+esc(brand.nameBn)+' | অনলাইন ভর্তি আবেদন</title>');
+}
+function saveTenantPublicAdmissionApplication2026(madrasaId,data) {
+  data=data||{};
+  const resolved=resolvePublicMadrasaAdmissionAccount2026_(madrasaId);
+  if(!resolved.ok)return {ok:false,message:resolved.message};
+  const account=resolved.account,ss=SpreadsheetApp.openById(resolved.databaseId);
+  let form=data.FormData;
+  if(typeof form==='string'){try{form=JSON.parse(form);}catch(e){form={};}}
+  if(!form||typeof form!=='object'||Array.isArray(form))form={};
+  const src=buildStudentFromAdmission_(data,form);
+  const admissionId=String(data.AdmissionID||data.FormID||'').trim();
+  const name=String(src.NameBN||'').trim(),father=String(src.FatherBN||'').trim();
+  const dob=String(src.DOB||'').trim(),mobile=String(src.Mobile||src.MobileID||'').trim();
+  const studentClass=String(src.Class||'').trim(),address=String(src.Address||'').trim();
+  if(!admissionId)return {ok:false,message:'আবেদন নম্বর পাওয়া যায়নি।'};
+  if(!name||!father||!dob||!mobile||!studentClass||!address)return {ok:false,message:'নাম, পিতার নাম, জন্মতারিখ, মোবাইল, শ্রেণি ও ঠিকানা পূরণ করুন।'};
+  if(admissionId.length>80||name.length>150||mobile.length>30)return {ok:false,message:'প্রদত্ত তথ্যের দৈর্ঘ্য সঠিক নয়।'};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(15000))return {ok:false,message:'একই সময়ে অন্য আবেদন জমা হচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+  try {
+    const admissionSheet=ss.getSheetByName(SHEETS.ADMISSIONS)||ensureSheet_(ss,SHEETS.ADMISSIONS,HEADERS[SHEETS.ADMISSIONS]);
+    const studentSheet=ss.getSheetByName(SHEETS.STUDENTS)||ensureSheet_(ss,SHEETS.STUDENTS,HEADERS[SHEETS.STUDENTS]);
+    ensureTenantSheetColumn_(admissionSheet);ensureTenantSheetColumn_(studentSheet);
+    ensureStudentRegistryIdColumn2026_(ss);
+    const ah=admissionSheet.getRange(1,1,1,admissionSheet.getLastColumn()).getValues()[0].map(String);
+    const av=admissionSheet.getDataRange().getDisplayValues(),aidCol=ah.indexOf('AdmissionID');
+    if(aidCol>=0&&av.slice(1).some(function(row){return String(row[aidCol]||'').trim().toLowerCase()===admissionId.toLowerCase();}))
+      return {ok:false,duplicate:true,message:'এই আবেদন নম্বরটি ইতিমধ্যে ব্যবহৃত হয়েছে।'};
+    src.StudentID=String(src.StudentID||generateAdmissionStudentId2026_(ss));
+    src.RegistrationID=String(src.RegistrationID||generateStudentRegistryId2026_(ss));
+    src.FormID=String(src.FormID||admissionId);
+    const tenantKey=String(account.Username||account.MadrasaID||'').trim();
+    const formData=JSON.stringify(Object.assign({},form,{StudentID:src.StudentID,RegistrationID:src.RegistrationID}));
+    const admissionSerial=nextSerial_(admissionSheet);
+    admissionSheet.appendRow(ah.map(function(key){
+      if(key==='Serial')return admissionSerial;
+      if(key==='CreatedAt')return now_();
+      if(key==='TenantAccount')return tenantKey;
+      if(key==='Status')return 'PENDING';
+      if(key==='AdmissionID')return admissionId;
+      if(key==='StudentID')return src.StudentID;
+      if(key==='FormData')return formData;
+      return data[key]!==undefined?data[key]:'';
+    }));
+    const shHeaders=studentSheet.getRange(1,1,1,studentSheet.getLastColumn()).getValues()[0].map(String);
+    const studentSerial=nextSerial_(studentSheet);
+    studentSheet.appendRow(shHeaders.map(function(key){
+      if(key==='Serial')return studentSerial;
+      if(key==='StudentID')return src.StudentID;
+      if(key==='FormID')return admissionId;
+      if(key==='রেজি:আইডি')return src.RegistrationID;
+      if(key==='CreatedAt')return now_();
+      if(key==='ApprovalStatus')return 'PENDING';
+      if(key==='SourceType')return 'PUBLIC_ADMISSION';
+      if(key==='SourceAccount'||key==='TenantAccount')return tenantKey;
+      if(key==='ApprovedBy'||key==='ApprovedAt')return '';
+      if(key==='AcademicYear')return String(data.Session||new Date().getFullYear());
+      return src[key]!==undefined?src[key]:'';
+    }));
+    SpreadsheetApp.flush();
+    let autoDocuments=null;
+    try{autoDocuments=ensureAutoPersonDocuments_('STUDENTS',src,src.StudentID,ss);}catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
+    return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID},studentWorkflow:{studentId:src.StudentID,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
+  }catch(err){return {ok:false,message:'ভর্তি আবেদন সংরক্ষণ করা যায়নি: '+String(err&&err.message||err)};}
+  finally{lock.releaseLock();}
+}
+// ===== END TENANT-SPECIFIC PUBLIC ONLINE ADMISSION =====
