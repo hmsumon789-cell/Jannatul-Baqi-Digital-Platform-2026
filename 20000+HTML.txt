@@ -22054,3 +22054,50 @@ body.jb-custom-account #app .header-top::after{
 })();
 </script>
 <!-- ===== END FORM WINDOW INLINE DISPLAY RESET ===== -->
+
+
+<!-- ===== TENANT-SPECIFIC MONEY RECEIPT + PDF BRANDING — 2026-12-11 ===== -->
+<script id="jb-tenant-money-receipt-branding-20261211">
+(function(){
+ 'use strict';
+ var cache=null,loading=null;
+ function getBrand(){
+  if(cache)return Promise.resolve(cache);
+  if(loading)return loading;
+  if(typeof token==='undefined'||!token||typeof call!=='function')return Promise.resolve(null);
+  loading=Promise.resolve(call('getTenantAdmissionBranding2026',token)).then(function(r){
+   if(r&&r.ok){cache={nameBn:r.nameBn||r.nameEn||'',nameAr:r.nameAr||'',nameEn:r.nameEn||'',address:r.address||'',hotline:r.hotline||'',logo:r.logo||'',qrUrl:r.qrUrl||''};return cache;}
+   return null;
+  }).catch(function(e){console.warn('Tenant receipt branding lookup failed:',e);return null;}).then(function(v){loading=null;return v;});
+  return loading;
+ }
+ function setText(root,selector,value){var n=root.querySelector(selector);if(n&&value&&n.textContent!==String(value))n.textContent=String(value);}
+ function setImage(root,selector,value){var n=root.querySelector(selector);if(!n)return;if(value){if(n.getAttribute('src')!==String(value))n.src=value;n.style.display='';}else{if(n.hasAttribute('src'))n.removeAttribute('src');n.style.display='none';}}
+ function apply(root,b){
+  if(!root||!b)return;
+  var h=root.querySelector('.receipt-main-header');
+  if(h){setText(h,'.lc-name',b.nameBn||b.nameEn);setText(h,'.lc-address',b.address);setText(h,'.lc-hotline',b.hotline?'হটলাইন: '+b.hotline:'');setImage(h,'.lc-logo',b.logo);setImage(h,'.lc-qr',b.qrUrl);var q=h.querySelector('.lc-qr-label');if(q&&q.textContent!=='প্রতিষ্ঠানের QR কোড')q.textContent='প্রতিষ্ঠানের QR কোড';var wm=root.querySelector('.or-watermark');if(wm&&b.logo&&wm.getAttribute('src')!==b.logo)wm.src=b.logo;}
+  var ah=root.querySelector('.adm-receipt-header-20261010');
+  if(ah){setText(ah,'.adm-rh-name',b.nameBn||b.nameEn);setText(ah,'.adm-rh-address',b.address);setText(ah,'.adm-rh-hotline',b.hotline?'হটলাইন: '+b.hotline:'');var imgs=ah.querySelectorAll('img');if(imgs[0])setImage(ah,'img',b.logo);if(imgs[1])setImage(ah,'img:nth-of-type(2)',b.qrUrl);}
+  var fh=root.querySelector('.jb-finance-receipt-head');
+  if(fh){setText(fh,'.jb-finance-school b',b.nameBn||b.nameEn);setText(fh,'.jb-finance-school span',b.address);setText(fh,'.jb-finance-school strong',b.hotline?'হটলাইন: '+b.hotline:'');setImage(fh,'.jb-finance-logo img',b.logo);setImage(fh,'.jb-finance-qr img',b.qrUrl);var ql=fh.querySelector('.jb-finance-qr small');if(ql&&ql.textContent!=='প্রতিষ্ঠানের QR')ql.textContent='প্রতিষ্ঠানের QR';var fm=root.querySelector('.jb-finance-watermark');if(fm&&b.logo&&fm.getAttribute('src')!==b.logo)fm.src=b.logo;}
+  var dh=root.querySelector('.jb-institution-header-2026');
+  if(dh){setText(dh,'.jb-inst-name-2026',b.nameBn||b.nameEn);setText(dh,'.jb-inst-address-2026',b.address);setText(dh,'.jb-hotline-2026',b.hotline?'হটলাইন: '+b.hotline:'');setImage(dh,'.jb-receipt-logo-2026',b.logo);setImage(dh,'.jb-receipt-mainqr-2026',b.qrUrl);}
+ }
+ function scan(){
+  if(!document.getElementById('onlinePaymentReceiptWin')&&!document.getElementById('admReceiptOverlay2026')&&!document.getElementById('jbFinanceReceiptPrint2026')&&!document.querySelector('#jbDocPreviewWrap .jb-doc-preview'))return;
+  getBrand().then(function(b){if(!b)return;['onlinePaymentReceiptWin','admReceiptOverlay2026','jbFinanceReceiptPrint2026','jbDocPreviewWrap'].forEach(function(id){var n=document.getElementById(id);if(n)apply(n,b);});});
+ }
+ var oldOnline=window.showOnlinePaymentReceipt;
+ if(typeof oldOnline==='function'&&!oldOnline.__jbTenantReceiptBrand20261211){var online=function(){var r=oldOnline.apply(this,arguments);setTimeout(scan,30);return r;};online.__jbTenantReceiptBrand20261211=true;window.showOnlinePaymentReceipt=online;}
+ var oldAdmission=window.showAdmissionReceipt2026;
+ if(typeof oldAdmission==='function'&&!oldAdmission.__jbTenantReceiptBrand20261211){var admission=function(){var r=oldAdmission.apply(this,arguments);setTimeout(scan,30);return r;};admission.__jbTenantReceiptBrand20261211=true;window.showAdmissionReceipt2026=admission;}
+ var oldFinanceSave=window.jbFinanceSave2026;
+ if(typeof oldFinanceSave==='function'&&!oldFinanceSave.__jbTenantReceiptBrand20261211){var financeSave=function(){var r=oldFinanceSave.apply(this,arguments);Promise.resolve(r).finally(function(){setTimeout(scan,60)});return r;};financeSave.__jbTenantReceiptBrand20261211=true;window.jbFinanceSave2026=financeSave;}
+ var oldFinanceSearch=window.jbFinanceSearchReceipt2026;
+ if(typeof oldFinanceSearch==='function'&&!oldFinanceSearch.__jbTenantReceiptBrand20261211){var financeSearch=function(){var r=oldFinanceSearch.apply(this,arguments);Promise.resolve(r).finally(function(){setTimeout(scan,60)});return r;};financeSearch.__jbTenantReceiptBrand20261211=true;window.jbFinanceSearchReceipt2026=financeSearch;}
+ if(document.body)new MutationObserver(function(){scan()}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',scan);setTimeout(scan,500);
+})();
+</script>
+<!-- ===== END TENANT-SPECIFIC MONEY RECEIPT + PDF BRANDING ===== -->
