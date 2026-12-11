@@ -1084,13 +1084,41 @@ function getKeraniganjBoardLogoEditor2026(token){
 }
 function saveKeraniganjBoardLogo2026(token,imageDataUrl){
   try{
-    const username=keraniganjBoardLogoAdmin2026_(token),data=String(imageDataUrl||'').trim();
+    const data=String(imageDataUrl||'').trim();
     const match=data.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
     if(!match)return {ok:false,message:'PNG, JPG অথবা WEBP লোগো নির্বাচন করুন।'};
     if(match[2].replace(/\s/g,'').length>7*1024*1024)return {ok:false,message:'লোগোর আকার ৫ MB-এর বেশি হতে পারবে না।'};
-    const stored=storeAccountImage_(data,username,'keraniganj-board-logo');
+    const stored=storeAccountImage_(data,'keraniganj-board','keraniganj-board-logo');
     PropertiesService.getScriptProperties().setProperty('KERANIGANJ_BOARD_LOGO_2026',stored);
     return {ok:true,logo:accountImageUrl_(stored),message:'আঞ্চলিক শিক্ষাবোর্ডের লোগো সফলভাবে সংরক্ষণ হয়েছে।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+function getKeraniganjBoardHeaderPhotos2026(){
+  try{
+    const p=PropertiesService.getScriptProperties(),ids=JSON.parse(p.getProperty('KERANIGANJ_BOARD_HEADER_PHOTOS_2026')||'[]');
+    return {ok:true,photos:(Array.isArray(ids)?ids:[]).map(function(id){return {id:String(id),url:accountImageUrl_('DRIVE:'+String(id))};}).filter(function(x){return !!x.url;})};
+  }catch(e){return {ok:false,photos:[],message:String(e&&e.message||e)};}
+}
+function addKeraniganjBoardHeaderPhoto2026(imageDataUrl){
+  try{
+    const data=String(imageDataUrl||'').trim(),match=data.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+    if(!match)return {ok:false,message:'PNG, JPG অথবা WEBP হেডার ছবি নির্বাচন করুন।'};
+    if(match[2].replace(/\s/g,'').length>7*1024*1024)return {ok:false,message:'হেডার ছবির আকার ৫ MB-এর বেশি হতে পারবে না।'};
+    const props=PropertiesService.getScriptProperties(),ids=JSON.parse(props.getProperty('KERANIGANJ_BOARD_HEADER_PHOTOS_2026')||'[]');
+    if(!Array.isArray(ids)||ids.length>=8)return {ok:false,message:'সর্বোচ্চ ৮টি হেডার ছবি রাখা যাবে।'};
+    const stored=storeAccountImage_(data,'keraniganj-board','board-header-photo'),id=stored.indexOf('DRIVE:')===0?stored.slice(6):'';
+    if(!id)return {ok:false,message:'হেডার ছবি সংরক্ষণ করা যায়নি।'};
+    ids.push(id);props.setProperty('KERANIGANJ_BOARD_HEADER_PHOTOS_2026',JSON.stringify(ids));
+    return {ok:true,photo:{id:id,url:accountImageUrl_(stored)},message:'হেডারের ছবি সংরক্ষণ হয়েছে।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+function deleteKeraniganjBoardHeaderPhoto2026(index){
+  try{
+    const props=PropertiesService.getScriptProperties(),ids=JSON.parse(props.getProperty('KERANIGANJ_BOARD_HEADER_PHOTOS_2026')||'[]'),i=Number(index);
+    if(!Array.isArray(ids)||!Number.isInteger(i)||i<0||i>=ids.length)return {ok:false,message:'নির্বাচিত হেডার ছবি পাওয়া যায়নি।'};
+    const id=String(ids[i]||'');ids.splice(i,1);props.setProperty('KERANIGANJ_BOARD_HEADER_PHOTOS_2026',JSON.stringify(ids));
+    if(id){try{DriveApp.getFileById(id).setTrashed(true);}catch(ignore){}}
+    return {ok:true,photos:ids.map(function(x){return {id:String(x),url:accountImageUrl_('DRIVE:'+String(x))};}).filter(function(x){return !!x.url;}),message:'নির্বাচিত হেডার ছবি মুছে ফেলা হয়েছে।'};
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
 /* ===== END KERANIGANJ BOARD SHARED LOGO ===== */
