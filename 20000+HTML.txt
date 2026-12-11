@@ -22163,3 +22163,71 @@ body.jb-custom-account #app .header-top::after{
 })();
 </script>
 <!-- ===== END TENANT-SPECIFIC MONEY RECEIPT + PDF BRANDING ===== -->
+
+
+<!-- ===== UNIVERSAL WINDOW CLOSE BUTTON FIX — 2026-12-11 ===== -->
+<style id="jb-universal-window-close-20261211">
+.window .jb-universal-window-close-20261211{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 auto!important;min-width:42px!important;height:32px!important;padding:0 9px!important;
+  margin-left:6px!important;border:2px solid #b42318!important;border-radius:8px!important;
+  background:#b42318!important;color:#fff!important;font-size:14px!important;font-weight:1000!important;
+  line-height:1!important;cursor:pointer!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;z-index:2147483647!important;
+}
+.window .jb-universal-window-close-20261211:hover{background:#8f1710!important}
+.window .win-head,.window .windowHead{display:flex!important;align-items:center!important;gap:7px!important}
+.window .win-head> b,.window .windowHead> b{min-width:0}
+</style>
+<script id="jb-universal-window-close-20261211-js">
+(function(){
+  'use strict';
+  var BUTTON_CLASS='jb-universal-window-close-20261211';
+  function hideLegacyCloseButtons(head){
+    Array.prototype.forEach.call(head.querySelectorAll('button'),function(b){
+      if(b.classList.contains(BUTTON_CLASS))return;
+      var label=((b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.textContent||'')).trim().toLowerCase();
+      if(/বন্ধ করুন|close window|^\\s*[✕×x]\\s*$/.test(label)){
+        b.style.setProperty('display','none','important');
+      }
+    });
+  }
+  function closeWindowSafely(w){
+    if(!w)return;
+    var id=w.id;
+    try{
+      if(id&&typeof window.closeWindow==='function')window.closeWindow(id);
+    }catch(e){}
+    w.classList.remove('show','minimized','win-fullscreen-2026','jb-result-fullscreen-20261108');
+    w.style.setProperty('display','none','important');
+    if(id==='formWin'){w.style.height='';w.style.removeProperty('display');w.classList.remove('show');w.style.setProperty('display','none','important');}
+    var task=document.querySelector('[data-window-id="'+id+'"],[data-target-window="'+id+'"]');
+    if(task)task.remove();
+  }
+  function ensure(w){
+    if(!w||!w.classList||!w.classList.contains('window'))return;
+    var head=w.querySelector(':scope > .win-head,:scope > .windowHead')||w.querySelector('.win-head,.windowHead');
+    if(!head)return;
+    var b=head.querySelector('.'+BUTTON_CLASS);
+    if(!b){
+      hideLegacyCloseButtons(head);
+      b=document.createElement('button');
+      b.type='button';b.className='secondary '+BUTTON_CLASS;
+      b.textContent='✕ বন্ধ';b.title='এই মডিউল বন্ধ করুন';
+      b.setAttribute('aria-label','এই মডিউল বন্ধ করুন');
+      b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();closeWindowSafely(w);});
+      head.appendChild(b);
+    }
+  }
+  function scan(root){
+    (root||document).querySelectorAll('.window').forEach(ensure);
+    if(root&&root.nodeType===1&&root.matches('.window'))ensure(root);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){scan(document);});
+  else scan(document);
+  if(document.body)new MutationObserver(function(ms){
+    ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(n){if(n.nodeType===1)scan(n);});});
+  }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<!-- ===== END UNIVERSAL WINDOW CLOSE BUTTON FIX ===== -->
