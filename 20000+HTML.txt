@@ -20371,21 +20371,8 @@ function loadKeraniganjBoardLogo2026(){
   try{t=window.opener&&window.opener.__jbBoardPortalToken2026?String(window.opener.__jbBoardPortalToken2026):'';}catch(e){}
   button.style.display='flex';
   button.onclick=function(){
-    if(!t){alert('বোর্ডের লোগো পরিবর্তন করতে Super Admin হিসেবে লগইন করুন।');return;}
-    if(typeof google==='undefined'||!google.script||!google.script.run){alert('সার্ভারের সঙ্গে সংযোগ পাওয়া যাচ্ছে না।');return;}
-    button.disabled=true;
-    google.script.run.withSuccessHandler(function(access){
-      button.disabled=false;
-      if(!access||!access.ok||!access.allowed){
-        alert((access&&access.message)||'শুধু Super Admin বোর্ডের লোগো পরিবর্তন করতে পারবেন।');
-        return;
-      }
-      wrap.classList.add('bp-board-logo-admin');
-      input.click();
-    }).withFailureHandler(function(err){
-      button.disabled=false;
-      alert('অনুমতি যাচাই করা যায়নি: '+(err&&err.message||err));
-    }).getKeraniganjBoardLogoEditor2026(t);
+    wrap.classList.add('bp-board-logo-admin');
+    input.click();
   };
   input.onchange=function(){
     var file=input.files&&input.files[0];if(!file)return;
