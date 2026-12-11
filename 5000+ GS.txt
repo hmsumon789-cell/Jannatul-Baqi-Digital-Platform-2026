@@ -1084,7 +1084,7 @@ function accountImageUrl_(value){
     const f=DriveApp.getFileById(id);
     try{f.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);}catch(e){}
     let rk='';try{rk=String(f.getResourceKey()||'');}catch(e){}
-    return mediaDriveUrl_(id,rk);
+    return 'https://drive.google.com/thumbnail?id='+id+'&sz=w1000'+(rk?'&resourcekey='+encodeURIComponent(rk):'');
   }catch(e){return '';}
 }
 function ensureAccountAppearanceColumns_(){
