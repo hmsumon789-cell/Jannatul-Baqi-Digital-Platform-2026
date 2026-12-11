@@ -16656,9 +16656,9 @@ function rebuild(type){
  };
  // If a location selector has not been added by the safe location binder yet, preserve the entire field container and bind it later.
  var root=document.createElement('div');root.id='admAdmissionRedesign20261011';
- var header='<div class="adm-redesign-head"><img id="admAdmissionRedesignLogo2026" alt="মাদ্রাসার মূল লোগো" src="'+esc(originalLogo)+'"><div><div class="adm-brand-bn">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div><div class="adm-brand-ar">المدرسة الجنة الباقية للبنات ودار الايتام</div><div class="adm-brand-en">Jannatul Baky Mohila Madrasha &amp; Eatimkhana</div><div class="adm-brand-meta">উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০<br>হটলাইন: 01823316630 · ইমেইল: hmatik90@gmail.com</div></div><img id="admAdmissionRedesignQR2026" alt="মূল পেজের QR কোড" src="'+esc(originalQR)+'"></div>';
+ var header='<div class="adm-redesign-head" id="admTenantAdmissionHeader2026" style="display:none"><img id="admAdmissionRedesignLogo2026" alt="মাদ্রাসার লোগো" style="visibility:hidden"><div><div class="adm-brand-bn"></div><div class="adm-brand-ar" style="display:none"></div><div class="adm-brand-en" style="display:none"></div><div class="adm-brand-meta"></div></div><img id="admAdmissionRedesignQR2026" alt="নিজস্ব অনলাইন ভর্তি ফর্মের QR কোড" style="visibility:hidden"></div>';
  var idTools='<div class="adm-id-tools"><div class="adm-id-action-row-20261016"><button type="button" class="secondary" onclick="jbAdmissionShowRules2026()">📜 ভর্তি নিয়মাবলি + শর্ত দেখুন</button><button type="button" class="secondary" onclick="jbAdmissionHandwrittenUpload2026()">⬆️ হাতে লেখা ফর্ম আপলোড</button><button type="button" class="secondary" onclick="jbAdmissionDownload2026(true)">⬇️ হাতে লেখা ফর্ম ডাউনলোড</button></div><div class="adm-student-reg-row-20261207"><label>Student ID<input id="admStudentAutoID20261207" class="field" readonly placeholder="স্বয়ংক্রিয়ভাবে তৈরি হবে"></label><label>রেজি: আইডি<input id="admRegistrationID20261207" class="field" readonly placeholder="স্বয়ংক্রিয়ভাবে তৈরি হবে"></label></div><div class="adm-id-fields-20261016"><label>সিস্টেম অটো আইডি<input id="admSystemID2026" class="field" readonly value="'+esc(autoId)+'"></label><label>হাতে লেখা আইডি নং (আবশ্যক)<input id="admManualID2026" class="field" placeholder="হাতে লেখা আইডি লিখুন / পুরাতন ID দিয়ে খুঁজুন" required></label><div><label>&nbsp;</label><button type="button" class="secondary" onclick="jbAdmissionLoadDraft2026()">🔎 ID দিয়ে তথ্য খুঁজুন</button></div></div></div>';
- var letter='<div class="adm-letter"><b>বরাবর,</b><br>মাননীয় প্রিন্সিপাল/মুহতামিম সাহেব<br>জান্নাতুল বাক্বী মহিলা মাদ্রাসা লিল্লাহ বোর্ডিং ও এতিমখানা<br>উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</div>';
+ var letter='<div class="adm-letter"><b>বরাবর,</b><br>মাননীয় প্রিন্সিপাল/মুহতামিম সাহেব<br><span id="admTenantAdmissionLetterName2026"></span><br><span id="admTenantAdmissionLetterAddress2026"></span></div>';
  var rootTop=header+idTools+'<div class="adm-section"><h3 class="adm-section-title">ভর্তি ফর্ম</h3>'+letter+'</div>';
  root.innerHTML=rootTop;
  var oldParent=oldGrid.parentNode;
@@ -16739,12 +16739,17 @@ function rebuild(type){
      var en=el('admAdmissionRedesign20261011').querySelector('.adm-brand-en');
      var meta=el('admAdmissionRedesign20261011').querySelector('.adm-brand-meta');
      var logo=el('admAdmissionRedesignLogo2026'),qr=el('admAdmissionRedesignQR2026');
+      var ownHeader=el('admTenantAdmissionHeader2026');
+      var letterName=el('admTenantAdmissionLetterName2026'),letterAddress=el('admTenantAdmissionLetterAddress2026');
      if(bn)bn.textContent=brand.nameBn||'';
      if(ar){ar.textContent=brand.nameAr||'';ar.style.display=brand.nameAr?'':'none';}
      if(en){en.textContent=brand.nameEn||'';en.style.display=brand.nameEn?'':'none';}
      if(meta)meta.innerHTML=esc(brand.address||'')+'<br>হটলাইন: '+esc(brand.hotline||'')+(brand.email?' · ইমেইল: '+esc(brand.email):'');
      if(logo){logo.src=brand.logo||'';logo.alt=(brand.nameBn||'')+' লোগো';logo.style.visibility=brand.logo?'visible':'hidden';}
      if(qr){qr.src=brand.qrUrl||'';qr.alt='নিজস্ব অনলাইন ভর্তি ফর্মের QR কোড';}
+      if(letterName)letterName.textContent=brand.nameBn||brand.nameEn||'';
+      if(letterAddress)letterAddress.textContent=brand.address||'';
+      if(ownHeader)ownHeader.style.display=(brand.nameBn||brand.nameEn||brand.address||brand.logo||brand.qrUrl)?'':'none';
    }).catch(function(){});
  }
  if(!window.jbAdmissionEditingExisting2026){
