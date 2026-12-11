@@ -829,8 +829,11 @@ function loginMadrasa(username,password){
   const accountStatus=String(account.Status||'').trim().toUpperCase();
   if(String(account.PasswordHash||'')!==hash_(password))return {ok:false,message:'Password সঠিক নয়।'};
   if(accountStatus==='PENDING'){
-    const safeUser={accountType:'madrasa',Status:'PENDING',MadrasaID:String(account.MadrasaID||''),Name:String(account.Name||''),NameAR:String(account.NameAR||''),NameEN:String(account.NameEN||''),Address:String(account.Address||''),Mobile:String(account.Mobile||''),Email:String(account.Email||''),Photo:accountImageUrl_(account.Photo||account.Logo||''),Domain:String(account.Domain||''),DomainStatus:String(account.DomainStatus||''),Founder:String(account.Founder||''),Muhtamim:String(account.Muhtamim||''),FoundedYear:String(account.FoundedYear||'')};
-    return {ok:true,pending:true,user:safeUser,message:'লগইন সফল হয়েছে। Super Admin অনুমোদন না দেওয়া পর্যন্ত শুধু নিজের মাদ্রাসার পরিচিতি দেখা যাবে; সব মডিউল বন্ধ থাকবে।'};
+    const session=Utilities.getUuid();
+    registerActiveSession_(session,String(account.Username||username).trim(),'madrasa');
+    const safeUser={accountType:'madrasa',Status:'PENDING',MadrasaID:String(account.MadrasaID||''),Name:String(account.Name||''),NameBN:String(account.Name||''),NameAR:String(account.NameAR||''),NameEN:String(account.NameEN||''),Address:String(account.Address||''),Mobile:String(account.Mobile||''),Email:String(account.Email||''),Photo:accountImageUrl_(account.Photo||account.Logo||''),Domain:String(account.Domain||''),DomainStatus:String(account.DomainStatus||''),Founder:String(account.Founder||''),Muhtamim:String(account.Muhtamim||''),FoundedYear:String(account.FoundedYear||'')};
+    log_(String(account.Username||username),'login_pending','SESSION','Pending madrasa dashboard login');
+    return {ok:true,pending:true,token:session,user:safeUser,message:'লগইন সফল হয়েছে। আপনার নিজস্ব ড্যাশবোর্ড ও মডিউল দেখা যাবে; Super Admin অনুমোদনের আগে কোনো কার্যক্রম করা যাবে না।'};
   }
   if(accountStatus!=='ACTIVE')return {ok:false,message:'এই Madrasa Account অনুমোদিত/সক্রিয় নয়। বোর্ড বা Super Admin-এর সঙ্গে যোগাযোগ করুন।'};
   return createDirectSession_(username,'madrasa',account.PasswordHash);
@@ -877,6 +880,7 @@ function getModulesForSession_(token){
   if(s.accountType==='madrasa'){
     const m=findBy_(SHEETS.MADRASAS,'Username',s.username)||{};
     if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(m.Status||'PENDING').toUpperCase())) return [];
+    if(String(m.Status||'').toUpperCase()==='PENDING') return all;
     const allowed=String(m.Permissions||'').split(',').map(x=>x.trim()).filter(Boolean);
     return all.filter(x=>allowed.includes(x[0]));
   }
@@ -892,6 +896,7 @@ function listTenantAwareRows2026_(token,sheet,limit) {
   const registrySheet=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
   const account=findBy_(registrySheet,'Username',username);
   if(!account) throw new Error('TENANT_ACCOUNT_NOT_FOUND');
+  if(type==='madrasa'&&String(account.Status||'').toUpperCase()==='PENDING') throw new Error('Super Admin অনুমোদনের আগে প্রতিষ্ঠানের তথ্য/রেকর্ড ব্যবহার করা যাবে না।');
   if(isRootSession_(session,account)) return listRows_(sheet,token,limit);
   const status=String(account.TenantDatabaseStatus||'').trim().toUpperCase();
   if(status!=='ACTIVE') return listRows_(sheet,token,limit);
@@ -1035,6 +1040,7 @@ function requireFeature_(token,feature){
   const s=auth_(token); const a=findBy_(SHEETS.ADMINS,'Username',s.username)||{};
   const role=String(a.Role||'').toUpperCase(); if(role==='SUPER_ADMIN'||role==='SUPERADMIN') return true;
   const source=s.accountType==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',s.username):a;
+  if(s.accountType==='madrasa'&&String(source.Status||'').toUpperCase()==='PENDING') throw new Error('Super Admin অনুমোদন না দেওয়া পর্যন্ত এই মডিউলের কোনো কার্যক্রম করা যাবে না।');
   if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(source.Status||'PENDING').toUpperCase())) throw new Error('এই অ্যাকাউন্টটি স্থগিত/বাতিল করা হয়েছে। Super Admin-এর সঙ্গে যোগাযোগ করুন।');
   const allowed=String(source.Permissions||'').split(',').map(x=>x.trim());
   if(!allowed.includes(feature)) throw new Error('এই মডিউল ব্যবহারের অনুমতি এখনো দেওয়া হয়নি। Super Admin-এর অনুমোদন প্রয়োজন।');
@@ -1702,7 +1708,10 @@ function getBootstrap(token) {
 }
 
 function getDashboardExtras(token) {
-  auth_(token);
+  const dashboardSession=auth_(token);
+  if(dashboardSession.accountType==='madrasa'&&dashboardSession.pending){
+    return {ok:true,stats:{income:0,expense:0,cash:0,due:0,students:0,teachers:0,staff:0,executives:0,femaleMadrasa:0,maleMadrasa:0,attendanceToday:{present:0,absent:0}},media:[],notices:[]};
+  }
   let stats = {income:0,expense:0,cash:0,due:0,students:0,teachers:0,executives:0,femaleMadrasa:0,maleMadrasa:0,attendanceToday:{present:0,absent:0}};
   let media = [];
   let notices = [];
@@ -3587,9 +3596,11 @@ function auth_(token){
   const values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),userCol=headers.indexOf('Username'),statusCol=headers.indexOf('Status'),roleCol=headers.indexOf('Role');
   if(userCol<0||statusCol<0)reject();
   const matches=values.slice(1).filter(function(row){return String(row[userCol]||'').trim().toLowerCase()===username.toLowerCase();});
-  if(matches.length!==1||String(matches[0][statusCol]||'').trim().toUpperCase()!=='ACTIVE')reject();
+  const liveStatus=String(matches.length===1?matches[0][statusCol]||'':'').trim().toUpperCase();
+  if(matches.length!==1||!(liveStatus==='ACTIVE'||(type==='madrasa'&&liveStatus==='PENDING')))reject();
   const role=roleCol<0?'':String(matches[0][roleCol]||'').toUpperCase().replace(/\s+/g,'_');
   if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))reject();
+  s.pending=(type==='madrasa'&&liveStatus==='PENDING');
   return s;
 }
 function authAccountBranding_(token){return auth_(token);}
