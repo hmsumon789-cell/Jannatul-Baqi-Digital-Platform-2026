@@ -6754,8 +6754,8 @@ function getTenantAdmissionBranding2026(token) {
   const account=findByInSpreadsheet_(master,SHEETS.MADRASAS,'Username',String(session.username||'').trim());
   if(!account||String(account.Status||'').trim().toUpperCase()!=='ACTIVE')
     return {ok:false,message:'মাদ্রাসা অ্যাকাউন্ট সক্রিয় নয়।'};
-  if(!String(account.TenantSpreadsheetId||'').trim()||String(account.TenantDatabaseStatus||'').trim().toUpperCase()!=='ACTIVE')
-    return {ok:false,message:'মাদ্রাসার নিজস্ব ডেটাবেস প্রস্তুত নয়।'};
+  // Branding lives in the authenticated madrasa's master-registry row.
+  // Do not hide the dashboard header merely because tenant database status is pending.
   const brand=admissionBrandFromMadrasaAccount2026_(account);
   const baseUrl=ScriptApp.getService().getUrl();
   brand.admissionUrl=baseUrl+'?madrasaAdmission=1&madrasaId='+encodeURIComponent(brand.madrasaId);
