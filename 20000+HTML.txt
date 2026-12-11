@@ -14567,7 +14567,18 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);else scan();
   [250,700,1400,2600].forEach(function(ms){setTimeout(scan,ms)});
-  if(document.body)new MutationObserver(function(){scan()}).observe(document.body,{childList:true,subtree:true});
+  function wrapPrint(name,onlyReceipt){
+  var original=window[name];
+  if(typeof original!=='function'||original.__jbTenantReceiptPrint20261211)return;
+  var wrapped=async function(){
+   if(!onlyReceipt||(typeof window.jbDocCurrentKey==='function'&&window.jbDocCurrentKey()==='receipts')){await getBrand();scan();}
+   return original.apply(this,arguments);
+  };
+  wrapped.__jbTenantReceiptPrint20261211=true;window[name]=wrapped;
+ }
+ ['printAdmissionReceipt2026','printOnlineReceipt','openOnlineReceiptPdfWindow2026','jbFinancePrintReceipt2026','jbFinanceDownloadReceipt2026'].forEach(function(n){wrapPrint(n,false);});
+ ['jbPrint','jbDownload'].forEach(function(n){wrapPrint(n,true);});
+ if(document.body)new MutationObserver(function(){scan()}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 <!-- ===== END RECEIPT PRINT VIEW DASHBOARD HEADER ===== -->
