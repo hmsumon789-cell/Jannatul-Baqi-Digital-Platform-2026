@@ -1063,6 +1063,37 @@ function accountAssetsFolder_(username){
   }
   return folder;
 }
+/* ===== KERANIGANJ BOARD SHARED LOGO — 2026-12-11 ===== */
+function keraniganjBoardLogoAdmin2026_(token){
+  const session=auth_(token);
+  const type=String(session.accountType||'').trim().toLowerCase();
+  const username=String(session.username||'').trim();
+  if(type!=='admin'||!username)throw new Error('শুধু Super Admin বোর্ডের লোগো পরিবর্তন করতে পারবেন।');
+  const account=findBy_(SHEETS.ADMINS,'Username',username)||{};
+  const role=String(account.Role||'').trim().toUpperCase().replace(/\s+/g,'_');
+  if(role!=='SUPER_ADMIN'&&role!=='SUPERADMIN'&&username.toLowerCase()!=='superadmin')throw new Error('শুধু Super Admin বোর্ডের লোগো পরিবর্তন করতে পারবেন।');
+  return username;
+}
+function getKeraniganjBoardLogo2026(){
+  try{const raw=PropertiesService.getScriptProperties().getProperty('KERANIGANJ_BOARD_LOGO_2026')||'';return {ok:true,logo:raw?accountImageUrl_(raw):''};}
+  catch(e){return {ok:false,logo:'',message:String(e&&e.message||e)};}
+}
+function getKeraniganjBoardLogoEditor2026(token){
+  try{keraniganjBoardLogoAdmin2026_(token);const r=getKeraniganjBoardLogo2026();return {ok:true,allowed:true,logo:r.logo||''};}
+  catch(e){return {ok:false,allowed:false,message:String(e&&e.message||e)};}
+}
+function saveKeraniganjBoardLogo2026(token,imageDataUrl){
+  try{
+    const username=keraniganjBoardLogoAdmin2026_(token),data=String(imageDataUrl||'').trim();
+    const match=data.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+    if(!match)return {ok:false,message:'PNG, JPG অথবা WEBP লোগো নির্বাচন করুন।'};
+    if(match[2].replace(/\s/g,'').length>7*1024*1024)return {ok:false,message:'লোগোর আকার ৫ MB-এর বেশি হতে পারবে না।'};
+    const stored=storeAccountImage_(data,username,'keraniganj-board-logo');
+    PropertiesService.getScriptProperties().setProperty('KERANIGANJ_BOARD_LOGO_2026',stored);
+    return {ok:true,logo:accountImageUrl_(stored),message:'আঞ্চলিক শিক্ষাবোর্ডের লোগো সফলভাবে সংরক্ষণ হয়েছে।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+/* ===== END KERANIGANJ BOARD SHARED LOGO ===== */
 function storeAccountImage_(dataUrl,username,kind){
   const raw=String(dataUrl||'').trim();
   if(!raw||raw.indexOf('DRIVE:')===0)return raw;
