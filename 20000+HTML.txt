@@ -16730,6 +16730,23 @@ function rebuild(type){
  function placePostField2026(){var post=takeLabel('adPostSelect');if(!post)return;var g=root.querySelector('#admPermanentAddressSection2026 .adm-grid');if(!g||g.contains(post))return;var wardLabel=takeLabel('adWardSelect');if(wardLabel&&wardLabel.parentNode===g)wardLabel.after(post);else g.appendChild(post)}
  setTimeout(placePostField2026,300);setTimeout(placePostField2026,900);
  body.insertBefore(root,body.firstChild);
+ // For madrasa accounts only, replace the master header with this account's own identity and public-form QR.
+ if(typeof token!=='undefined'&&token){
+   Promise.resolve(call('getTenantAdmissionBranding2026',token)).then(function(brand){
+     if(!brand||!brand.ok||!el('admAdmissionRedesign20261011'))return;
+     var bn=el('admAdmissionRedesign20261011').querySelector('.adm-brand-bn');
+     var ar=el('admAdmissionRedesign20261011').querySelector('.adm-brand-ar');
+     var en=el('admAdmissionRedesign20261011').querySelector('.adm-brand-en');
+     var meta=el('admAdmissionRedesign20261011').querySelector('.adm-brand-meta');
+     var logo=el('admAdmissionRedesignLogo2026'),qr=el('admAdmissionRedesignQR2026');
+     if(bn)bn.textContent=brand.nameBn||'';
+     if(ar){ar.textContent=brand.nameAr||'';ar.style.display=brand.nameAr?'':'none';}
+     if(en){en.textContent=brand.nameEn||'';en.style.display=brand.nameEn?'':'none';}
+     if(meta)meta.innerHTML=esc(brand.address||'')+'<br>হটলাইন: '+esc(brand.hotline||'')+(brand.email?' · ইমেইল: '+esc(brand.email):'');
+     if(logo){logo.src=brand.logo||'';logo.alt=(brand.nameBn||'')+' লোগো';logo.style.visibility=brand.logo?'visible':'hidden';}
+     if(qr){qr.src=brand.qrUrl||'';qr.alt='নিজস্ব অনলাইন ভর্তি ফর্মের QR কোড';}
+   }).catch(function(){});
+ }
  if(!window.jbAdmissionEditingExisting2026){
    var studentIdBox=el('admStudentAutoID20261207'),registryIdBox=el('admRegistrationID20261207');
    if(studentIdBox)studentIdBox.value='তৈরি হচ্ছে...';if(registryIdBox)registryIdBox.value='তৈরি হচ্ছে...';
