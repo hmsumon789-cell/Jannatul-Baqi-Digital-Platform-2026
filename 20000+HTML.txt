@@ -20367,13 +20367,8 @@ function loadKeraniganjBoardLogo2026(){
     if(url){img.src=url;img.style.display='block';if(fallback)fallback.style.display='none';}
     else{img.removeAttribute('src');img.style.display='none';if(fallback)fallback.style.display='grid';}
   }
-  var t='';
-  try{t=window.opener&&window.opener.__jbBoardPortalToken2026?String(window.opener.__jbBoardPortalToken2026):'';}catch(e){}
-  button.style.display='flex';
-  button.onclick=function(){
-    wrap.classList.add('bp-board-logo-admin');
-    input.click();
-  };
+  button.style.display='inline-flex';
+  button.onclick=function(){input.click();};
   input.onchange=function(){
     var file=input.files&&input.files[0];if(!file)return;
     if(!/^image\/(png|jpeg|webp)$/i.test(file.type)||file.size>5*1024*1024){
@@ -20388,7 +20383,7 @@ function loadKeraniganjBoardLogo2026(){
         showLogo(result.logo||'');alert(result.message||'লোগো সংরক্ষণ হয়েছে।');input.value='';
       }).withFailureHandler(function(err){
         button.disabled=false;alert('লোগো সংরক্ষণ হয়নি: '+(err&&err.message||err));
-      }).saveKeraniganjBoardLogo2026(t,String(reader.result||''));
+      }).saveKeraniganjBoardLogo2026('',String(reader.result||''));
     };
     reader.onerror=function(){alert('ছবিটি পড়া যায়নি।');};
     reader.readAsDataURL(file);
@@ -20398,6 +20393,66 @@ function loadKeraniganjBoardLogo2026(){
       .withFailureHandler(function(){showLogo('');}).getKeraniganjBoardLogo2026();
   }
 }
+function loadKeraniganjBoardHeaderControls2026(){
+  var head=document.querySelector('.head'),photoInput=document.getElementById('bpBoardHeaderPhotoFile');
+  var logoButton=document.getElementById('bpBoardLogoEdit'),prev=document.getElementById('bpBoardHeaderPrev');
+  var play=document.getElementById('bpBoardHeaderPlay'),del=document.getElementById('bpBoardHeaderDelete');
+  var next=document.getElementById('bpBoardHeaderNext');
+  if(!head||!photoInput||!prev||!play||!del||!next)return;
+  var presets=[
+    'linear-gradient(110deg,#f6ebc9,#fffdf3,#e5f1e5)',
+    'linear-gradient(110deg,#0b3d2e,#176044,#b78a2d)',
+    'linear-gradient(110deg,#f4d56b,#fff4c7,#d9ad43)',
+    'linear-gradient(110deg,#f4f8e9,#fffdf7,#e9f3ed)'
+  ];
+  var photos=[],index=0,timer=null,playing=true;
+  function allCount(){return presets.length+photos.length;}
+  function render(){
+    if(index<presets.length){head.style.backgroundImage=presets[index];head.style.backgroundSize='cover';}
+    else{var p=photos[index-presets.length];head.style.backgroundImage='linear-gradient(110deg,rgba(255,253,243,.78),rgba(255,253,243,.62)),url("'+String(p.url).replace(/"/g,'%22')+'")';head.style.backgroundSize='cover';head.style.backgroundPosition='center';}
+  }
+  function show(n){var count=allCount();if(!count)return;index=(n+count)%count;render();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}}
+  function start(){stop();if(playing)timer=setInterval(function(){show(index+1);},6000);}
+  prev.onclick=function(){show(index-1);start();};
+  next.onclick=function(){show(index+1);start();};
+  play.onclick=function(){playing=!playing;play.textContent=playing?'Ⅱ স্থির':'▶ চালু';if(playing)start();else stop();};
+  del.onclick=function(){
+    if(index<presets.length){alert('ডিফল্ট ব্যাকগ্রাউন্ড মুছতে পারবেন না। পরের/আগের ব্যাকগ্রাউন্ড নির্বাচন করুন।');return;}
+    var photoIndex=index-presets.length;
+    if(!confirm('নির্বাচিত হেডার ব্যাকগ্রাউন্ড ছবিটি মুছে ফেলবেন?'))return;
+    del.disabled=true;
+    google.script.run.withSuccessHandler(function(r){
+      del.disabled=false;if(!r||!r.ok){alert((r&&r.message)||'ছবি মুছে ফেলা যায়নি।');return;}
+      photos=r.photos||[];index=Math.min(index,presets.length+photos.length-1);show(index);alert(r.message||'ছবি মুছে ফেলা হয়েছে।');
+    }).withFailureHandler(function(e){del.disabled=false;alert('ছবি মুছতে সমস্যা: '+(e&&e.message||e));})
+      .deleteKeraniganjBoardHeaderPhoto2026(photoIndex);
+  };
+  photoInput.onchange=function(){
+    var files=Array.prototype.slice.call(photoInput.files||[]).filter(function(f){return /^image\/(png|jpeg|webp)$/i.test(f.type)&&f.size<=5*1024*1024;});
+    if(!files.length){alert('PNG, JPG অথবা WEBP ছবি দিন; প্রতিটি সর্বোচ্চ ৫ MB।');photoInput.value='';return;}
+    var n=0;
+    function uploadNext(){
+      if(n>=files.length){photoInput.value='';start();return;}
+      var file=files[n++],reader=new FileReader();
+      reader.onload=function(){
+        google.script.run.withSuccessHandler(function(r){
+          if(!r||!r.ok){alert((r&&r.message)||'হেডার ছবি সংরক্ষণ হয়নি।');uploadNext();return;}
+          photos.push(r.photo);show(presets.length+photos.length-1);uploadNext();
+        }).withFailureHandler(function(e){alert('হেডার ছবি সংরক্ষণ হয়নি: '+(e&&e.message||e));uploadNext();})
+          .addKeraniganjBoardHeaderPhoto2026(String(reader.result||''));
+      };
+      reader.onerror=function(){alert('ছবিটি পড়া যায়নি: '+file.name);uploadNext();};
+      reader.readAsDataURL(file);
+    }
+    stop();uploadNext();
+  };
+  if(typeof google!=='undefined'&&google.script&&google.script.run){
+    google.script.run.withSuccessHandler(function(r){photos=r&&r.ok&&Array.isArray(r.photos)?r.photos:[];show(0);start();})
+      .withFailureHandler(function(){show(0);start();}).getKeraniganjBoardHeaderPhotos2026();
+  }else show(0);
+}
+
 function openPortal(){
 window.__jbBoardMode2026=true;
 var boardUrl=new URL(location.href);boardUrl.searchParams.set('board','1');
@@ -20474,8 +20529,16 @@ button.nav:active,button.act:active{transform:translateY(3px);box-shadow:0 2px 0
 @keyframes bpModuleShine2026{0%,28%{transform:translateX(-100%) rotate(8deg)}70%,100%{transform:translateX(100%) rotate(8deg)}}
 @media(max-width:620px){.bp-result-choices{grid-template-columns:1fr}.bp-result-choices .act{min-height:64px!important}button.nav{height:58px!important;min-height:58px!important;max-height:58px!important}}
 @media(prefers-reduced-motion:reduce){button.nav,button.act,button.nav::after,button.act::after{animation:none!important;transition:none!important}}
+/* Board header control row: logo + persistent background slider controls */
+.head{position:relative!important;overflow:hidden!important;background-size:cover!important;background-position:center!important}
+.head>div{position:relative;z-index:2}
+.bp-header-controls{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:7px auto 0;padding:5px 7px;border:2px solid #b68a2e;border-radius:999px;background:rgba(255,253,243,.88);max-width:100%}
+.bp-head-control{display:inline-flex!important;align-items:center;justify-content:center;min-height:30px!important;padding:4px 9px!important;border:2px solid #176044!important;border-radius:999px!important;background:linear-gradient(120deg,#087f5b,#2474c8)!important;color:#fff!important;font:800 12px inherit!important;white-space:nowrap;cursor:pointer}
+.bp-head-upload{cursor:pointer}
+.bp-board-logo-edit{position:static!important;display:inline-flex!important;width:auto!important;height:30px!important}
+@media(max-width:620px){.bp-header-controls{gap:3px;padding:4px;border-radius:14px}.bp-head-control{min-height:27px!important;padding:3px 6px!important;font-size:11px!important}.head{grid-template-columns:64px minmax(0,1fr) 64px!important;gap:5px!important;padding:7px!important}.logo{width:56px!important;height:56px!important}}
 /* ===== END REGIONAL BOARD BUTTON + RESULT DESIGN ===== */
-</style></head><body><div class="wrap"><header class="frame"><div class="head"><div class="logo" id="bpBoardLogoWrap"><span id="bpBoardLogoFallback">۞</span><img id="bpBoardLogo" alt="আঞ্চলিক শিক্ষাবোর্ডের লোগো" style="display:none"><button type="button" class="bp-board-logo-edit" id="bpBoardLogoEdit" title="বোর্ডের লোগো পরিবর্তন করুন" aria-label="বোর্ডের লোগো পরিবর্তন করুন">✏️</button><input id="bpBoardLogoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div><div class="ar">اتفاق المدارس القومية كراني غنج داكا بنغلاديش</div><div class="en">ITTEFAQUL MADARISIL QAWMIA KERANIGANJ DHAKA</div><div class="bn">ইত্তেফাকুল মাদারিসিল ক্বাওমিয়্যাহ কেরাণীগঞ্জ ঢাকা</div><div class="sub">(কেরাণীগঞ্জ কওমি মাদ্রাসা আঞ্চলিক শিক্ষাবোর্ড)</div><div class="meta">অস্থায়ী কার্যালয়: রসুলপুর জামিয়‘আ ইলামিয়া, আব্দুল্লাহপুর, কেরাণীগঞ্জ ঢাকা</div><div class="hot">হটলাইন: 01823316630 - 01726358370</div></div><div class="board-qr-wrap"><img id="bpBoardQR" src="${boardQR}" alt="আঞ্চলিক শিক্ষাবোর্ড পোর্টালের QR কোড"></div></div></header>
+</style></head><body><div class="wrap"><header class="frame"><div class="head"><div class="logo" id="bpBoardLogoWrap"><span id="bpBoardLogoFallback">۞</span><img id="bpBoardLogo" alt="আঞ্চলিক শিক্ষাবোর্ডের লোগো" style="display:none"><input id="bpBoardLogoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div><div class="ar">اتفاق المدارس القومية كراني غنج داكا بنغلاديش</div><div class="en">ITTEFAQUL MADARISIL QAWMIA KERANIGANJ DHAKA</div><div class="bn">ইত্তেফাকুল মাদারিসিল ক্বাওমিয়্যাহ কেরাণীগঞ্জ ঢাকা</div><div class="sub">(কেরাণীগঞ্জ কওমি মাদ্রাসা আঞ্চলিক শিক্ষাবোর্ড)</div><div class="meta">অস্থায়ী কার্যালয়: রসুলপুর জামিয়‘আ ইলামিয়া, আব্দুল্লাহপুর, কেরাণীগঞ্জ ঢাকা</div><div class="hot">হটলাইন: 01823316630 - 01726358370</div><div class="bp-header-controls" id="bpHeaderControls"><button type="button" class="bp-head-control" id="bpBoardLogoEdit" title="বোর্ডের লোগো পরিবর্তন করুন">✏️ লোগো</button><button type="button" class="bp-head-control" id="bpBoardHeaderPrev" title="আগের ব্যাকগ্রাউন্ড">❮</button><button type="button" class="bp-head-control" id="bpBoardHeaderPlay">Ⅱ স্থির</button><button type="button" class="bp-head-control" id="bpBoardHeaderDelete" title="নির্বাচিত ছবি মুছুন">🗑 মুছুন</button><button type="button" class="bp-head-control" id="bpBoardHeaderNext" title="পরের ব্যাকগ্রাউন্ড">❯</button><label class="bp-head-control bp-head-upload" for="bpBoardHeaderPhotoFile">⬆ ছবি লোড<input id="bpBoardHeaderPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label><input id="bpBoardHeaderPhotoFileDummy" type="hidden"></div></div><div class="board-qr-wrap"><img id="bpBoardQR" src="${boardQR}" alt="আঞ্চলিক শিক্ষাবোর্ড পোর্টালের QR কোড"></div></div></header>
 <div class="ticker"><b>সর্বশেষ সংবাদ</b><marquee id="bpNews">কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ডের ডিজিটাল পোর্টালে আপনাকে স্বাগতম</marquee></div>
 <div class="board-display-controls" aria-label="ভাষা ও রং নির্বাচন">
  <label class="board-control-left">🎨 মোড
@@ -20537,7 +20600,7 @@ button.nav:active,button.act:active{transform:translateY(3px);box-shadow:0 2px 0
 <section class="panel" id="bpResults"><h2>অনলাইন ফলাফল দেখুন</h2><div class="bp-result-stats" id="bpResultStats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 18px;align-items:stretch"><div style="border:1px solid #c9a44c;border-radius:14px;padding:12px 6px;text-align:center;background:linear-gradient(145deg,#fffdf5,#f5e8bd);color:#47330b"><strong style="display:block;font-size:13px">মোট পরীক্ষার্থী সংখ্যা</strong><b id="bpTotalExaminees" style="display:block;font-size:clamp(20px,3vw,30px);margin-top:5px">—</b></div><div style="border:1px solid #c9a44c;border-radius:14px;padding:12px 6px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#fffdf5,#f5e8bd)"><button class="act" type="button" data-bp-result-mode="personal" style="width:100%;min-height:48px">👤 ব্যক্তিগত ফলাফল দেখুন</button></div><div style="border:1px solid #c9a44c;border-radius:14px;padding:12px 6px;text-align:center;background:linear-gradient(145deg,#fffdf5,#f5e8bd);color:#47330b"><strong style="display:block;font-size:13px">মোট প্রকাশিত ফলাফল সংখ্যা</strong><b id="bpTotalPublishedResults" style="display:block;font-size:clamp(20px,3vw,30px);margin-top:5px">—</b></div></div><div class="bp-result-choices" id="bpResultChoices" style="display:grid"><button class="act" type="button" data-bp-result-mode="madrasa">🏫 মাদ্রাসাওয়ারী ফলাফল দেখুন</button></div><div id="bpPersonalResultArea" style="display:none"><form id="bpResultForm"><div class="field"><label>পরীক্ষার্থী নিবন্ধন আইডি *</label><input name="id" required></div><div class="actions"><button type="submit" class="act">🔎 ব্যক্তিগত ফলাফল দেখুন</button></div></form><p id="bpResult" class="note">প্রকাশিত ফলাফল দেখতে পরীক্ষার্থী নিবন্ধন আইডি লিখুন।</p><div class="actions"><button class="act" type="button" id="bpResultBackPersonal">↩ ফলাফলের ধরন নির্বাচন</button></div></div><div id="bpMadrasaResultArea" style="display:none"><form id="bpMadrasaResultForm"><div class="grid"><div class="field"><label>মাদ্রাসার নাম *</label><input name="madrasa" required placeholder="পরীক্ষার্থী নিবন্ধনে ব্যবহৃত মাদ্রাসার নাম"></div><div class="field"><label>পরীক্ষার নাম (ঐচ্ছিক)</label><input name="exam" placeholder="যেমন: বার্ষিক পরীক্ষা"></div></div><div class="actions"><button type="submit" class="act">🔎 মাদ্রাসার প্রকাশিত ফলাফল দেখুন</button></div></form><div id="bpMadrasaResult" class="note">মাদ্রাসার নাম লিখে প্রকাশিত ফলাফল খুঁজুন।</div><div class="actions"><button class="act" type="button" id="bpResultBackMadrasa">↩ ফলাফলের ধরন নির্বাচন</button></div></div></section>
 <section class="panel" id="bpDocs"><h2>ডকুমেন্টস</h2><p class="note">বোর্ডের বিজ্ঞপ্তি, নিবন্ধন নির্দেশিকা, পরীক্ষার রুটিন ও প্রয়োজনীয় ডকুমেন্ট এখানে প্রকাশ করা হবে।</p></section><section class="panel" id="bpContact"><h2>যোগাযোগ + দ্রুত সেবা</h2><p>অস্থায়ী কার্যালয়: রসুলপুর জামিয়‘আ ইলামিয়া, আব্দুল্লাহপুর, কেরাণীগঞ্জ ঢাকা</p><p>হটলাইন: 01823316630 - 01726358370</p></section></main>
 <aside class="side rightside"><h3>নিবন্ধন ও সেবা</h3><button class="nav right" data-bp="bpMadrasaReg">＋ নতুন মাদ্রাসা নিবন্ধন করুন</button><button class="nav right" data-bp="bpExamineeReg">＋ নতুন পরীক্ষার্থী নিবন্ধন করুন</button><button class="nav right" data-bp="bpMadrasaList">▤ নিবন্ধনকৃত মাদ্রাসার তালিকা দেখুন</button><button class="nav right" data-bp="bpExamineeList">▤ নিবন্ধনকৃত পরীক্ষার্থী তালিকা দেখুন</button><button class="nav right" data-bp="bpPayment">৳ অনলাইন পেমেন্ট করুন</button></aside></div><div class="footer">© ইত্তেফাকুল মাদারিসিল ক্বাওমিয়্যাহ কেরাণীগঞ্জ ঢাকা • আঞ্চলিক শিক্ষাবোর্ড</div></div><div id="boardToast" class="toast"></div></body></html>`;
-document.open();document.write(page);document.close();setupBoardPage();loadKeraniganjBoardLogo2026();
+document.open();document.write(page);document.close();setupBoardPage();loadKeraniganjBoardLogo2026();loadKeraniganjBoardHeaderControls2026();
 var bpMode=document.getElementById('bpMode'),bpLanguage=document.getElementById('bpLanguage');
 if(bpMode)bpMode.addEventListener('change',function(){
  document.body.classList.remove('bp-mode-dark','bp-mode-gold','bp-mode-offwhite');
