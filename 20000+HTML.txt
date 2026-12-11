@@ -20236,14 +20236,25 @@ window.openKeraniganjBoardPortal2026=function(){
  }catch(e){try{boardTab.close()}catch(ignore){}alert('বোর্ড পেজ খোলা যায়নি: '+(e&&e.message||e));}
 };
 window.openBoardMadrasaRegistration2026=function(){
+ var registrationWindow=window.open('about:blank','_blank');
+ if(!registrationWindow){alert('নতুন নিবন্ধন উইন্ডো খোলার জন্য Browser-এর popup অনুমতি দিন।');return;}
  try{
-  var target=new URL(window.location.href);
-  target.searchParams.set('board','1');
-  target.searchParams.set('boardSection','bpMadrasaReg');
-  target.hash='';
-  var registrationWindow=window.open(target.toString(),'_blank');
-  if(!registrationWindow)alert('নতুন নিবন্ধন উইন্ডো খোলার জন্য Browser-এর popup অনুমতি দিন।');
- }catch(e){alert('নতুন নিবন্ধন উইন্ডো খোলা যায়নি: '+(e&&e.message||e));}
+  if(typeof google==='undefined'||!google.script||!google.script.run)throw new Error('সার্ভারের সঙ্গে সংযোগ পাওয়া যাচ্ছে না।');
+  google.script.run.withSuccessHandler(function(r){
+   if(r&&r.ok&&r.url){
+    var target=new URL(String(r.url).split('#')[0]);
+    target.searchParams.set('board','1');
+    target.searchParams.set('boardSection','bpMadrasaReg');
+    registrationWindow.location.replace(target.toString());
+   }else{
+    registrationWindow.close();
+    alert((r&&r.message)||'মূল Web App URL পাওয়া যায়নি।');
+   }
+  }).withFailureHandler(function(e){
+   registrationWindow.close();
+   alert('নিবন্ধন ফর্ম খোলা যায়নি: '+(e&&e.message||e));
+  }).getMainWebAppUrl();
+ }catch(e){try{registrationWindow.close()}catch(ignore){}alert('নিবন্ধন ফর্ম খোলা যায়নি: '+(e&&e.message||e));}
 };
 function setupBoardPage(){
  function el(id){return document.getElementById(id)}
