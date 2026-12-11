@@ -801,7 +801,7 @@ body{background-color:#f4f6f8;}
     <div class="login-auth-qr-row">
       <div class="login-auth-left">
         <div class="super-admin-head">সুপার অ্যাডমিন</div>
-        <button class="approved-admin secondary" type="button" onclick="openApprovedLogin()">অনুমোদিত অ্যাডমিন</button>
+        <button class="approved-admin secondary" type="button" onclick="openApprovedLogin()">অনুমোদিত মাদ্রাসা+অ্যাডমিন লগইন</button>
         <div class="login-grid">
           <input id="username" class="field" placeholder="ইউজার নেম">
           <div class="pass-wrap"><input id="password" class="field" type="password" placeholder="পাসওয়ার্ড"><button class="eye" type="button" onclick="togglePassword()">👁</button></div>
@@ -2069,7 +2069,7 @@ body.gold .account-card,body.gold .account-tab,body.gold .account-actions-ui but
 </style>
 <script id="approved-account-login-js">
 var approvedLoginType='admin';
-function openApprovedLogin(){openWindow('approvedLoginWin');setApprovedLoginType('admin');setTimeout(function(){if($('approvedLoginUser'))$('approvedLoginUser').focus()},80)}
+function openApprovedLogin(){var u=new URL(window.location.href);u.search='';u.hash='';u.searchParams.set('approvedLogin','1');window.open(u.toString(),'_blank');}
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
 
@@ -2097,7 +2097,7 @@ function renderPendingMadrasaProfile(user){
   page.style.display='flex';
 }
 
-async function approvedLoginSubmit(){var u=$('approvedLoginUser').value.trim(),p=$('approvedLoginPass').value;if(!u||!p){$('approvedLoginMsg').textContent='Username ও Password দিন।';return;}var btn=$('approvedLoginBtn');btn.disabled=true;btn.textContent='⏳ লগইন হচ্ছে...';try{var fn=approvedLoginType==='madrasa'?'loginMadrasa':'loginNewAdmin';var r=await call(fn,u,p);if(!r||!r.ok){$('approvedLoginMsg').textContent=(r&&r.message)||'লগইন ব্যর্থ হয়েছে।';return;}if(r.pending&&approvedLoginType==='madrasa'){closeWindow('approvedLoginWin');renderPendingMadrasaProfile(r.user||{});return;}token=r.token;currentUser=r.user||{};closeWindow('approvedLoginWin');$('loginPage').style.display='none';$('app').classList.add('show');await loadApp();toast('✅ লগইন সফল হয়েছে।');}catch(e){$('approvedLoginMsg').textContent='সার্ভার ত্রুটি: '+(e&&e.message?e.message:e)}finally{btn.disabled=false;btn.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login'}}
+async function approvedLoginSubmit(){var u=$('approvedLoginUser').value.trim(),p=$('approvedLoginPass').value;if(!u||!p){$('approvedLoginMsg').textContent='Username ও Password দিন।';return;}var btn=$('approvedLoginBtn');btn.disabled=true;btn.textContent='⏳ লগইন হচ্ছে...';try{var fn=approvedLoginType==='madrasa'?'loginMadrasa':'loginNewAdmin';var r=await call(fn,u,p);if(!r||!r.ok){$('approvedLoginMsg').textContent=(r&&r.message)||'লগইন ব্যর্থ হয়েছে।';return;}if(r.pending&&approvedLoginType==='madrasa'){document.body.classList.remove('jb-approved-login-standalone-2026');closeWindow('approvedLoginWin');renderPendingMadrasaProfile(r.user||{});return;}token=r.token;currentUser=r.user||{};document.body.classList.remove('jb-approved-login-standalone-2026');closeWindow('approvedLoginWin');$('loginPage').style.display='none';$('app').classList.add('show');await loadApp();toast('✅ লগইন সফল হয়েছে।');}catch(e){$('approvedLoginMsg').textContent='সার্ভার ত্রুটি: '+(e&&e.message?e.message:e)}finally{btn.disabled=false;btn.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login'}}
 </script>
 <script id="account-approval-manager-js">
 (function(){
