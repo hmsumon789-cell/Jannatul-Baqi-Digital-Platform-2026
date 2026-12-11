@@ -6148,9 +6148,25 @@ function listAllDocuments2026(token,query){
 /* ===== END UNIFIED ALL DOCUMENTS SERVER STORAGE ===== */
 
 /* ===== Institution introduction, committee and per-person photos — 2026 ===== */
-function institutionProfileSheet2026_(){
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
-  return ensureSheet_(ss,'INSTITUTION_PROFILE_2026',['Key','Name','Role','PhotoUrl','UpdatedAt','Text']);
+function institutionProfileSheet2026_(token){
+  const ss=token?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
+  const sh=ensureSheet_(ss,'INSTITUTION_PROFILE_2026',['Key','Name','Role','PhotoUrl','UpdatedAt','Text']);
+  if(token&&ss.getId()===masterSpreadsheet_().getId()&&!tenantIdentity_(token).root)ensureTenantSheetColumn_(sh);
+  return sh;
+}
+function institutionProfileRows2026_(token,sh){
+  const values=sh.getDataRange().getValues(),identity=token?tenantIdentity_(token):null;
+  if(!identity||identity.root||sh.getParent().getId()!==masterSpreadsheet_().getId())return values;
+  const headers=values[0].map(function(x){return String(x||'').trim();}),tenantCol=headers.indexOf('TenantAccount');
+  if(tenantCol<0)return [values[0]];
+  return [values[0]].concat(values.slice(1).filter(function(row){return String(row[tenantCol]||'').trim()===identity.key;}));
+}
+function appendInstitutionProfileRow2026_(token,sh,row){
+  const identity=token?tenantIdentity_(token):null;
+  if(identity&&!identity.root&&sh.getParent().getId()===masterSpreadsheet_().getId()){
+    ensureTenantSheetColumn_(sh);row=row.concat([identity.key]);
+  }
+  sh.appendRow(row);
 }
 function institutionPhotoFolder2026_(){
   const props=PropertiesService.getScriptProperties(),key='INSTITUTION_PROFILE_PHOTO_FOLDER_ID_2026',existing=props.getProperty(key);
@@ -6158,24 +6174,25 @@ function institutionPhotoFolder2026_(){
   const folder=DriveApp.createFolder('Jannatul Baqi Institution Profile Photos 2026');props.setProperty(key,folder.getId());return folder;
 }
 function getInstitutionProfile2026(token){
-  auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রতিষ্ঠান পরিচিতি সম্পাদনা করতে পারবেন।'};
-  const sh=institutionProfileSheet2026_(),rows=sh.getDataRange().getValues();let history='';const people=[];
+  const session=auth_(token);requireFeature_(token,'intro');
+  const identity=tenantIdentity_(token),root=identity.root;
+  if(!root&&identity.type!=='madrasa')return {ok:false,message:'শুধু Super Admin অথবা মাদ্রাসা অ্যাকাউন্ট পরিচিতি দেখতে পারবে।'};
+  const sh=institutionProfileSheet2026_(token),rows=institutionProfileRows2026_(token,sh);let history='';const people=[];
   for(let i=1;i<rows.length;i++){const row=rows[i],key=String(row[0]||'');if(key==='HISTORY')history=String(row[5]||'');else if(key)people.push({id:key,name:String(row[1]||''),group:String(row[2]||''),photoUrl:String(row[3]||''),contribution:String(row[5]||'')});}
-  return {ok:true,history:history,people:people};
+  return {ok:true,history:history,people:people,tenantMode:!root};
 }
 
 function getInstitutionDocumentary2026(token){
-  auth_(token); requireFeature_(token,'intro');
-  const sh=institutionProfileSheet2026_();
-  const rows=sh.getDataRange().getValues();
-  const people=[];
+  auth_(token);requireFeature_(token,'intro');
+  const identity=tenantIdentity_(token);
+  const sh=institutionProfileSheet2026_(token),rows=institutionProfileRows2026_(token,sh),people=[];
   for(let i=1;i<rows.length;i++){
     const row=rows[i],key=String(row[0]||'');
     if(key&&key!=='HISTORY'&&String(row[1]||'').trim()){
       people.push({id:key,name:String(row[1]||''),group:String(row[2]||''),photoUrl:String(row[3]||''),contribution:String(row[5]||'')});
     }
   }
-  return {ok:true,people:people};
+  return {ok:true,people:people,tenantMode:!identity.root};
 }
 function saveInstitutionPhoto2026(token,personId,dataUrl,fileName,mimeType){
   auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin ছবি সংরক্ষণ করতে পারবেন。'};
@@ -6190,28 +6207,30 @@ function saveInstitutionPhoto2026(token,personId,dataUrl,fileName,mimeType){
   return {ok:true,url:'https://drive.google.com/uc?export=view&id='+encodeURIComponent(file.getId()),fileId:file.getId()};
 }
 function saveInstitutionMember2026(token,payload){
-  auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin নতুন সদস্য যুক্ত করতে পারবেন।'};
+  auth_(token);requireFeature_(token,'intro');
+  const identity=tenantIdentity_(token),root=identity.root,tenantMadrasa=!root&&identity.type==='madrasa';
+  if(!root&&!tenantMadrasa)return {ok:false,message:'এই অ্যাকাউন্টে সদস্য যুক্ত করার অনুমতি নেই।'};
   payload=payload||{};
   const id=String(payload.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
   const name=String(payload.name||'').trim().slice(0,160);
   const role=String(payload.group||'').trim().slice(0,100);
   const contribution=String(payload.contribution||'').trim().slice(0,1200);
   const photoUrl=String(payload.photoUrl||'').trim();
-  if(!/^member_[0-9]+$/.test(id)||!name||!role||!contribution||!photoUrl)return {ok:false,message:'নাম, পদবী, ফটো ও অবদান—সব তথ্য দিতে হবে।'};
-  const sh=institutionProfileSheet2026_(),values=sh.getDataRange().getValues();
-  if(values.some(function(row){return String(row[0]||'')===id;}))return {ok:false,message:'এই সদস্য আইডি আগে থেকেই রয়েছে।'};
-  sh.appendRow([id,name,role,photoUrl,now_(),contribution]);
+  if(!/^member_[0-9]+$/.test(id)||!name||!role||!contribution||(!tenantMadrasa&&!photoUrl))return {ok:false,message:tenantMadrasa?'নাম, পদবী ও অবদান লিখুন।':'নাম, পদবী, ফটো ও অবদান—সব তথ্য দিতে হবে।'};
+  const sh=institutionProfileSheet2026_(token),values=institutionProfileRows2026_(token,sh);
+  if(values.slice(1).some(function(row){return String(row[0]||'')===id;}))return {ok:false,message:'এই সদস্য আইডি আগে থেকেই রয়েছে।'};
+  appendInstitutionProfileRow2026_(token,sh,[id,name,role,photoUrl,now_(),contribution]);
   log_(sessionUser_(token),'create','INSTITUTION_PROFILE_2026',name+' — '+role+' নতুন সদস্য যুক্ত');
   return {ok:true,message:'নতুন সদস্য সংরক্ষণ হয়েছে।'};
 }
 
 function saveInstitutionProfile2026(token,payload){
-  auth_(token); requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রতিষ্ঠান পরিচিতি সংরক্ষণ করতে পারবেন।'};
+  auth_(token);requireFeature_(token,'intro');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রতিষ্ঠান পরিচিতি সংরক্ষণ করতে পারবেন।'};
   payload=payload||{};const history=String(payload.history||'').trim(),people=Array.isArray(payload.people)?payload.people:[];
-  const sh=institutionProfileSheet2026_(),now=now_(),existing=sh.getDataRange().getValues(),rows=[['HISTORY','প্রতিষ্ঠানের সংক্ষিপ্ত ইতিহাস','পরিচিতি','',now,history]];
+  const sh=institutionProfileSheet2026_(token),now=now_(),existing=sh.getDataRange().getValues(),rows=[['HISTORY','প্রতিষ্ঠানের সংক্ষিপ্ত ইতিহাস','পরিচিতি','',now,history]];
   people.forEach(function(p){p=p||{};const id=String(p.id||'').replace(/[^a-zA-Z0-9_-]/g,'');if(!id)return;rows.push([id,String(p.name||'').trim(),String(p.group||''),String(p.photoUrl||''),now,'']);});
   existing.slice(1).forEach(function(row){const id=String(row[0]||'');if(id.indexOf('member_')===0)rows.push(row.slice(0,6));});
-  if(sh.getLastRow()>1)sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).clearContent();
+  if(sh.getLastRow()>1)sh.getRange(2,1,sh.getLastRow()-1,6).clearContent();
   sh.getRange(2,1,rows.length,6).setValues(rows);
   log_(sessionUser_(token),'update','INSTITUTION_PROFILE_2026','প্রতিষ্ঠান পরিচিতি ও ব্যক্তিদের ছবি/তথ্য সংরক্ষণ');
   return {ok:true,message:'প্রতিষ্ঠান পরিচিতি সংরক্ষণ হয়েছে।'};
