@@ -1038,7 +1038,7 @@ function setTeacherApplicationStatus(token,serial,status,reason){
 
 function requireFeature_(token,feature){
   const s=auth_(token); const a=findBy_(SHEETS.ADMINS,'Username',s.username)||{};
-  const role=String(a.Role||'').toUpperCase(); if(role==='SUPER_ADMIN'||role==='SUPERADMIN') return true;
+  const role=String(a.Role||'').toUpperCase(); if(s.accountType!=='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN')) return true;
   const source=s.accountType==='madrasa'?findBy_(SHEETS.MADRASAS,'Username',s.username):a;
   if(s.accountType==='madrasa'&&String(source.Status||'').toUpperCase()==='PENDING') throw new Error('Super Admin অনুমোদন না দেওয়া পর্যন্ত এই মডিউলের কোনো কার্যক্রম করা যাবে না।');
   if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(source.Status||'PENDING').toUpperCase())) throw new Error('এই অ্যাকাউন্টটি স্থগিত/বাতিল করা হয়েছে। Super Admin-এর সঙ্গে যোগাযোগ করুন।');
