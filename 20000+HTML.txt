@@ -1398,6 +1398,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  @keyframes loginCrescentOrbitMobile20261105{from{transform:rotate(195deg) translateX(118px) rotate(-195deg)}to{transform:rotate(555deg) translateX(118px) rotate(-555deg)}}
 }
 </style>
+
+<style id="jb-tenant-circular-logo-2026">body.jb-custom-account #app .header-content #headerLogo{border-radius:50%!important;object-fit:contain!important;background:transparent!important;border:0!important;overflow:hidden!important}</style>
 </head>
 <body>
 <div id="welcomeScreen">
@@ -10905,11 +10907,60 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='jbAccountLogoFile2026';input.onchange=function(){window.jbChangeAccountLogo2026(input);};content.appendChild(input);
     var button=document.createElement('button');button.type='button';button.className='jb-account-logo-edit-2026';button.title='নিজস্ব লোগো পরিবর্তন করুন';button.setAttribute('aria-label','নিজস্ব লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};content.appendChild(button);
   }
+  async function jbPrepareCircularLogo2026(file){
+    var source=await new Promise(function(resolve,reject){
+      var reader=new FileReader();
+      reader.onload=function(){resolve(String(reader.result||''));};
+      reader.onerror=reject;
+      reader.readAsDataURL(file);
+    });
+    var img=await new Promise(function(resolve,reject){
+      var image=new Image();
+      image.onload=function(){resolve(image);};
+      image.onerror=reject;
+      image.src=source;
+    });
+    var scale=Math.min(1,1024/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+    var w=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));
+    var h=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+    var raw=document.createElement('canvas');raw.width=w;raw.height=h;
+    var rctx=raw.getContext('2d',{willReadFrequently:true});
+    rctx.drawImage(img,0,0,w,h);
+    var frame=rctx.getImageData(0,0,w,h),px=frame.data,total=w*h;
+    var corners=[0,(w-1)*4,(h-1)*w*4,(total-1)*4].map(function(i){return [px[i],px[i+1],px[i+2],px[i+3]];});
+    var visited=new Uint8Array(total),queue=new Uint32Array(total),head=0,tail=0;
+    function closeToBackground(i){
+      if(px[i+3]===0)return true;
+      for(var c=0;c<corners.length;c++){
+        var bg=corners[c];if(bg[3]===0)continue;
+        var dr=px[i]-bg[0],dg=px[i+1]-bg[1],db=px[i+2]-bg[2];
+        if(dr*dr+dg*dg+db*db<=2304)return true;
+      }
+      return false;
+    }
+    function add(i){if(i>=0&&i<total&&!visited[i]){visited[i]=1;queue[tail++]=i;}}
+    add(0);add(w-1);add((h-1)*w);add(total-1);
+    while(head<tail){
+      var p=queue[head++],i=p*4;
+      if(!closeToBackground(i))continue;
+      px[i+3]=0;
+      var x=p%w;
+      if(x>0)add(p-1);if(x<w-1)add(p+1);
+      if(p>=w)add(p-w);if(p<total-w)add(p+w);
+    }
+    rctx.putImageData(frame,0,0);
+    var size=512,out=document.createElement('canvas');out.width=size;out.height=size;
+    var ctx=out.getContext('2d');
+    var ratio=Math.min(size/w,size/h),dw=w*ratio,dh=h*ratio;
+    ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,size/2,0,Math.PI*2);ctx.closePath();ctx.clip();
+    ctx.drawImage(raw,(size-dw)/2,(size-dh)/2,dw,dh);ctx.restore();
+    return out.toDataURL('image/png');
+  }
   window.jbChangeAccountLogo2026=async function(input){
     var file=input&&input.files&&input.files[0];if(!file)return;
     if(!/^image\/(png|jpeg|webp)$/i.test(file.type)||file.size>5*1024*1024){toast('PNG, JPG বা WEBP লোগো দিন; সর্বোচ্চ ৫ MB।');input.value='';return;}
     try{
-      var data=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};reader.onerror=reject;reader.readAsDataURL(file);});
+      var data=await jbPrepareCircularLogo2026(file);
       toast('⏳ নতুন লোগো সংরক্ষণ হচ্ছে…');
       var result=await call('saveOwnAccountLogo2026',token,data);
       if(!result||!result.ok){toast((result&&result.message)||'লোগো পরিবর্তন করা যায়নি।');return;}
