@@ -868,7 +868,7 @@ function createDirectSession_(username,type,expectedPasswordHash){
 }
 
 function getModulesForSession_(token){
-  const s = auth_(token);
+  const s = auth_(token,true);
   // Role check is intentionally first so Super Admin always receives the
   // complete feature list even if the ADMIN row has incomplete Permissions.
   if(s.accountType !== 'madrasa'){
@@ -1673,7 +1673,7 @@ function resetAccountPassword(token,type,id,newPassword){
   }catch(e){return {ok:false,message:'Password reset-এ ত্রুটি: '+String(e&&e.message||e)};}
   finally{if(lock)try{lock.releaseLock();}catch(e){}}
 }
-function checkSession(token){try{auth_(token);return {ok:true};}catch(e){var m=String(e&&e.message||e||'');if(m.indexOf('SESSION_EXPIRED')!==-1)return {ok:false,message:'SESSION_EXPIRED'};throw e;}}
+function checkSession(token){try{auth_(token,true);return {ok:true};}catch(e){var m=String(e&&e.message||e||'');if(m.indexOf('SESSION_EXPIRED')!==-1)return {ok:false,message:'SESSION_EXPIRED'};throw e;}}
 
 function logout(token) {
   token=String(token||'').trim();
@@ -1696,7 +1696,7 @@ function logout(token) {
 }
 
 function getBootstrap(token) {
-  auth_(token);
+  auth_(token,true);
   // Return only the data required to show the dashboard shell immediately.
   // Large optional dashboard datasets are loaded by getDashboardExtras().
   return {
@@ -1708,7 +1708,7 @@ function getBootstrap(token) {
 }
 
 function getDashboardExtras(token) {
-  const dashboardSession=auth_(token);
+  const dashboardSession=auth_(token,true);
   if(dashboardSession.accountType==='madrasa'&&dashboardSession.pending){
     return {ok:true,stats:{income:0,expense:0,cash:0,due:0,students:0,teachers:0,staff:0,executives:0,femaleMadrasa:0,maleMadrasa:0,attendanceToday:{present:0,absent:0}},media:[],notices:[]};
   }
@@ -3508,9 +3508,13 @@ function tenantCanSeeRow_(sheetName,headers,row,token) {
   return false;
 }
 function getInstitutionForSession_(token) {
-  const identity=tenantIdentity_(token);
-  if(identity.root)return APP;
-  const account=findBy_(identity.type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,'Username',identity.username)||{};
+  const session=auth_(token,true),type=String(session.accountType||'admin'),username=String(session.username||'').trim();
+  if(type!=='madrasa'){
+    const admin=findBy_(SHEETS.ADMINS,'Username',username)||{};
+    const role=String(admin.Role||'').toUpperCase().replace(/\s+/g,'_');
+    if(role==='SUPER_ADMIN'||role==='SUPERADMIN'||username.toLowerCase()==='superadmin')return APP;
+  }
+  const account=findBy_(type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,'Username',username)||{};
   const name=String(account.Name||account.NameBN||account.InstitutionName||'');
   return Object.assign({},APP,{nameBn:name,nameAr:String(account.NameAR||''),nameEn:String(account.NameEN||''),address:String(account.Address||''),hotline1:String(account.Mobile||account.Hotline||''),email1:String(account.Email||''),logo:accountImageUrl_(account.Photo||account.Logo||''),headerPhoto:accountImageUrl_(account.HeaderPhoto||''),wallpaper:accountImageUrl_(account.Wallpaper||account.BackgroundPhoto||''),headerTextColor:String(account.HeaderTextColor||'')});
 }
@@ -3567,7 +3571,7 @@ function countData_(s,token){ return listRows_(s,token,10000).length; }
 function sumCol_(s,key,token){ return listRows_(s,token,10000).reduce(function(total,row){return total+(Number(row[key])||0);},0); }
 function countMadrasa_(g,token){ return listRows_(SHEETS.MADRASAS,token,10000).filter(function(r){return String(r.GenderType||'')===g;}).length; }
 function attendanceToday_(token){ const today=Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd'); let p=0,a=0; listRows_(SHEETS.ATTENDANCE,token,10000).forEach(function(r){if(String(r.Date||'').slice(0,10)===today){if(String(r.Status||'').toLowerCase().includes('present')||String(r.Status||'').includes('উপস্থিত'))p++;if(String(r.Status||'').toLowerCase().includes('absent')||String(r.Status||'').includes('অনুপস্থিত'))a++;}}); return {present:p,absent:a}; }
-function auth_(token){
+function auth_(token,allowPending){
   if(!token)throw new Error('SESSION_EXPIRED');
   const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties(),sessionKey='SESSION:'+token,activeKey='ACTIVE_SESSION:'+token;
   const reject=function(){cache.remove(sessionKey);props.deleteProperty(activeKey);throw new Error('SESSION_EXPIRED');};
@@ -3597,13 +3601,13 @@ function auth_(token){
   if(userCol<0||statusCol<0)reject();
   const matches=values.slice(1).filter(function(row){return String(row[userCol]||'').trim().toLowerCase()===username.toLowerCase();});
   const liveStatus=String(matches.length===1?matches[0][statusCol]||'':'').trim().toUpperCase();
-  if(matches.length!==1||!(liveStatus==='ACTIVE'||(type==='madrasa'&&liveStatus==='PENDING')))reject();
+  if(matches.length!==1||!(liveStatus==='ACTIVE'||(allowPending===true&&type==='madrasa'&&liveStatus==='PENDING')))reject();
   const role=roleCol<0?'':String(matches[0][roleCol]||'').toUpperCase().replace(/\s+/g,'_');
   if(type==='madrasa'&&(role==='SUPER_ADMIN'||role==='SUPERADMIN'))reject();
   s.pending=(type==='madrasa'&&liveStatus==='PENDING');
   return s;
 }
-function authAccountBranding_(token){return auth_(token);}
+function authAccountBranding_(token){return auth_(token,true);}
 function getUserSessionVersion_(type,username){
   const normalizedType=String(type||'').trim().toLowerCase(),normalizedUser=String(username||'').trim().toLowerCase();
   if(!normalizedUser||!['admin','madrasa'].includes(normalizedType))return NaN;
@@ -3629,7 +3633,7 @@ function updateSessionDeviceInfo(token,info){
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {ok:false,message:'Session তথ্য আপডেট ব্যস্ত আছে। আবার চেষ্টা করুন।'};
   try{
-    const s=auth_(token),props=PropertiesService.getScriptProperties(),key='ACTIVE_SESSION:'+String(token||''),raw=props.getProperty(key);
+    const s=auth_(token,true),props=PropertiesService.getScriptProperties(),key='ACTIVE_SESSION:'+String(token||''),raw=props.getProperty(key);
     if(!raw)return {ok:false,message:'সক্রিয় Session পাওয়া যায়নি।'};
     const rec=JSON.parse(raw),type=String(s.accountType||'').trim().toLowerCase(),username=String(s.username||'').trim();
     if(!username||String(rec.username||'').trim().toLowerCase()!==username.toLowerCase()||String(rec.accountType||'').trim().toLowerCase()!==type)return {ok:false,message:'Session পরিচয় মিলছে না।'};
@@ -3696,6 +3700,7 @@ function getAccountBranding20261104(token){
 }
 function saveOwnAccountLogo2026(token,imageDataUrl){
   const session=authAccountBranding_(token);
+  if(session.pending)return {ok:false,message:'Super Admin অনুমোদনের আগে প্রতিষ্ঠানের সেটিংস পরিবর্তন করা যাবে না।'};
   const type=String(session.accountType||'admin').trim().toLowerCase();
   if(!['admin','madrasa'].includes(type))return {ok:false,message:'এই Account-এর Logo পরিবর্তনের অনুমতি নেই।'};
   const username=String(session.username||'').trim();
