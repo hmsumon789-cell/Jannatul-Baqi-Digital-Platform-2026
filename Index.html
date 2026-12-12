@@ -2069,7 +2069,7 @@ body.gold .account-card,body.gold .account-tab,body.gold .account-actions-ui but
 </style>
 <script id="approved-account-login-js">
 var approvedLoginType='admin';
-function openApprovedLogin(){openWindow('approvedLoginWin');setApprovedLoginType('admin');setTimeout(function(){if($('approvedLoginUser'))$('approvedLoginUser').focus()},80)}
+function openApprovedLogin(){var u=new URL(window.location.href);u.search='';u.hash='';u.searchParams.set('approvedLogin','1');window.open(u.toString(),'_blank');}
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
 
@@ -2743,7 +2743,39 @@ body{padding-top:0!important}
   window.listSave=function(i){var r=currentListRows[i]||{},row=document.getElementById('listRow'+i);if(!row)return;var data={},heads=LIST_HEADS[currentListKey]||[];heads.forEach(function(k){var x=row.querySelector('[data-edit-key="'+CSS.escape(k)+'"]');if(x)data[k]=x.value});if(!Object.keys(data).length)return toast('আগে ✏️ এডিট চাপুন।');var serial=r.Serial;call('updateRecord',token,LIST_SHEETS[currentListKey],serial,data).then(function(v){if(v&&v.ok){Object.keys(data).forEach(function(k){r[k]=data[k]});toast('সেভ/সংরক্ষণ সফল হয়েছে।');renderList()}else toast((v&&v.message)||'সেভ ব্যর্থ হয়েছে।')}).catch(function(e){toast('সেভ সার্ভার ত্রুটি: '+(e&&e.message?e.message:e))})};
   window.listPrintOne=function(i){var r=currentListRows[i]||{};var title=LIST_LABELS[currentListKey]||'তালিকা';var html='<h2>'+esc(title)+'</h2><table border="1" cellspacing="0" cellpadding="6">'+Object.keys(r).map(function(k){return '<tr><th>'+esc(k)+'</th><td>'+esc(r[k])+'</td></tr>'}).join('')+'</table>';var w=window.open('','_blank');w.document.write('<!doctype html><html><body>'+html+'</body></html>');w.document.close();w.print()};
   window.listDownloadOne=function(i){var r=currentListRows[i]||{};var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download=(LIST_LABELS[currentListKey]||'record')+'-'+(r.Serial||i+1)+'.json';document.body.appendChild(a);a.click();a.remove()};
-  window.printModuleList=function(){var box=$('moduleListBody');if(!box)return;var w=window.open('','_blank');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(LIST_LABELS[currentListKey]||'List')+'</title><style>body{font-family:Arial}.data-table{border-collapse:collapse;width:100%}.data-table th,.data-table td{border:1px solid #333;padding:5px}.list-actions{display:none!important}</style></head><body><h2>'+esc(LIST_LABELS[currentListKey]||'List')+'</h2>'+box.innerHTML+'</body></html>');w.document.close();setTimeout(function(){w.print()},300)};
+  window.printModuleList=function(){var box=$('moduleListBody');if(!box)return;var w=window.open('','_blank');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(LIST_LABELS[currentListKey]||'List')+'</title><style>body{font-family:Arial}.data-table{border-collapse:collapse;width:100%}.data-table th,.data-table td{border:1px solid #333;padding:5px}.list-actions{display:none!important}</style></head><body><h2>'+esc(LIST_LABELS[currentListKey]||'List')+'</h2>'+box.innerHTML+'
+<style id="approved-account-login-standalone-20261212">
+body.jb-approved-login-standalone-2026{margin:0!important;overflow:hidden!important;background:radial-gradient(circle at 50% 0,#fff8df,#e8f0e9)!important}
+body.jb-approved-login-standalone-2026 #welcomeScreen{display:none!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin{display:block!important;position:fixed!important;inset:0!important;top:0!important;left:0!important;transform:none!important;width:100vw!important;height:100vh!important;max-height:100vh!important;max-width:none!important;overflow:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:10000001!important;background:transparent!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .win-head{position:relative!important;top:auto!important;justify-content:center!important;padding:22px 16px!important;border:0!important;background:linear-gradient(120deg,#075d3b,#168b55,#b78b27)!important;color:#fff!important;font-size:clamp(20px,3vw,30px)!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .win-head button{display:none!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .win-body{width:min(620px,94vw)!important;margin:7vh auto!important;padding:clamp(18px,4vw,34px)!important;border:3px solid #b58a2b!important;border-radius:22px!important;background:#fff!important;color:#173b2b!important;box-shadow:0 14px 45px #0002!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .approved-login-note{margin-bottom:18px!important;padding:12px!important;border-radius:12px!important;background:#fff8df!important;line-height:1.8!important;text-align:center!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .approved-login-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin:16px 0!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin label{display:block!important;margin:13px 0!important;font-weight:900!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin label input{display:block!important;width:100%!important;min-height:48px!important;margin-top:7px!important;padding:10px 14px!important;border:2px solid #b98a16!important;border-radius:12px!important;background:#fff!important;color:#17251c!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .pass-wrap{display:flex!important;align-items:center!important;position:relative!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .pass-wrap input{padding-right:52px!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .pass-wrap .eye{position:absolute!important;right:8px!important;top:50%!important;transform:translateY(-50%)!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .approved-login-actions{display:grid!important;grid-template-columns:1fr!important;gap:10px!important;margin-top:18px!important}
+body.jb-approved-login-standalone-2026 #approvedLoginWin button{min-height:46px!important;border-radius:12px!important}
+@media(max-width:520px){body.jb-approved-login-standalone-2026 #approvedLoginWin .win-body{margin:3vh auto!important;padding:16px!important}body.jb-approved-login-standalone-2026 #approvedLoginWin .approved-login-tabs{grid-template-columns:1fr!important}}
+</style>
+<script id="approved-account-login-standalone-20261212">
+(function(){
+  try{
+    var params=new URLSearchParams(window.location.search);
+    if(params.get('approvedLogin')!=='1')return;
+    document.body.classList.add('jb-approved-login-standalone-2026');
+    if(typeof window.openWindow==='function')window.openWindow('approvedLoginWin');
+    else{var panel=document.getElementById('approvedLoginWin');if(panel)panel.classList.add('show');}
+    if(typeof window.setApprovedLoginType==='function')window.setApprovedLoginType('admin');
+    setTimeout(function(){var input=document.getElementById('approvedLoginUser');if(input)input.focus();},150);
+  }catch(e){console.error('Approved login page could not initialize',e);}
+})();
+</script>
+</body></html>');w.document.close();setTimeout(function(){w.print()},300)};
   window.downloadModuleList=function(){var data=JSON.stringify(currentListRows,null,2),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=(LIST_LABELS[currentListKey]||'List')+'.json';document.body.appendChild(a);a.click();a.remove()};
   window.listPayment=function(i){var r=currentListRows[i]||{};baseOpenModule('payment');setTimeout(function(){if($('pStudent'))$('pStudent').value=r.StudentID||r.StudentID||r.MadrasaID||r.AdminID||'';if($('pName'))$('pName').value=r.NameBN||r.Name||''},50)};
   window.openModule=function(key){if(LIST_LABELS[key])return showList(key);return baseOpenModule(key)};
