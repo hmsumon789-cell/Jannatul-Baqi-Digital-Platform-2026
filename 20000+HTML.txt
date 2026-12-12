@@ -22608,3 +22608,101 @@ body.jb-approved-login-standalone-2026 #approvedLoginWin .approved-login-actions
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',readLocation,{once:true});else readLocation();
 })();
 </script>
+
+<style id="approved-login-close-drag-and-clean-registration-20261212">
+/* Approved login: keep the ornamental page frame, but make the login panel movable. */
+body.jb-approved-login-standalone-2026 #approvedLoginWin{
+  position:fixed!important;inset:auto!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;width:min(920px,calc(100vw - 42px))!important;
+  height:auto!important;max-height:calc(100vh - 46px)!important;overflow:auto!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:18px!important;
+  box-shadow:0 16px 48px #102b1d45!important;background:transparent!important;
+  z-index:10000030!important;
+}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .win-head{display:none!important}
+body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212{
+  position:relative!important;cursor:move!important;user-select:none!important;padding-right:54px!important;
+}
+body.jb-approved-login-standalone-2026 .jb-approved-login-close-20261212{
+  position:absolute!important;right:8px!important;top:8px!important;z-index:20!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:38px!important;height:38px!important;border:2px solid #f6d98a!important;
+  border-radius:50%!important;background:#a52c24!important;color:#fff!important;
+  font-size:21px!important;font-weight:1000!important;cursor:pointer!important;
+}
+body.jb-approved-login-standalone-2026 #approvedLoginWin .win-body{
+  max-height:calc(100vh - 180px)!important;overflow:auto!important;margin:0 auto 12px!important;
+}
+body.jb-public-madrasa-registration-mode-20261212{overflow:hidden!important;background:#f7f1df!important}
+body.jb-public-madrasa-registration-mode-20261212 #app{
+  display:block!important;visibility:visible!important;min-height:100vh!important;
+  height:100vh!important;overflow:hidden!important;background:transparent!important;
+}
+body.jb-public-madrasa-registration-mode-20261212 #app>*:not(.window){display:none!important}
+body.jb-public-madrasa-registration-mode-20261212 #app .window:not(#formWin){display:none!important;visibility:hidden!important}
+body.jb-public-madrasa-registration-mode-20261212 #formWin{
+  display:block!important;visibility:visible!important;position:fixed!important;
+  left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  width:min(1100px,calc(100vw - 28px))!important;max-height:calc(100vh - 28px)!important;
+  overflow:auto!important;z-index:10000040!important;margin:0!important;
+}
+body.jb-public-madrasa-registration-mode-20261212 #formWin:not(.show){display:none!important}
+@media(max-width:600px){
+ body.jb-approved-login-standalone-2026 #approvedLoginWin{width:calc(100vw - 24px)!important;max-height:calc(100vh - 24px)!important}
+ body.jb-approved-login-standalone-2026 #approvedLoginWin .win-body{max-height:calc(100vh - 155px)!important}
+ body.jb-public-madrasa-registration-mode-20261212 #formWin{width:calc(100vw - 14px)!important;max-height:calc(100vh - 14px)!important}
+}
+</style>
+<script id="approved-login-close-drag-and-clean-registration-js-20261212">
+(function(){
+  var panelId='approvedLoginWin',brandClass='jb-approved-brand-head-20261212';
+  function returnToLogin(){
+    var panel=document.getElementById(panelId),login=document.getElementById('loginPage');
+    document.body.classList.remove('jb-approved-login-standalone-2026');
+    if(panel){panel.classList.remove('show');panel.style.display='none';}
+    if(login){login.classList.remove('jb-login-hidden-2026');login.style.display='';}
+  }
+  function installBrandControls(){
+    var panel=document.getElementById(panelId),brand=panel&&panel.querySelector('.'+brandClass);
+    if(!panel||!brand||brand.dataset.controlsReady==='1')return;
+    brand.dataset.controlsReady='1';
+    var close=document.createElement('button');
+    close.type='button';close.className='jb-approved-login-close-20261212';
+    close.textContent='×';close.title='লগইন পেজ বন্ধ করুন';close.setAttribute('aria-label','লগইন পেজ বন্ধ করুন');
+    close.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();returnToLogin();});
+    brand.appendChild(close);
+    var dragging=false,startX=0,startY=0,startLeft=0,startTop=0;
+    brand.addEventListener('pointerdown',function(e){
+      if(e.target.closest('button'))return;
+      var r=panel.getBoundingClientRect();dragging=true;
+      startX=e.clientX;startY=e.clientY;startLeft=r.left;startTop=r.top;
+      panel.style.transform='none';panel.style.left=r.left+'px';panel.style.top=r.top+'px';
+      try{brand.setPointerCapture(e.pointerId)}catch(x){}
+    });
+    brand.addEventListener('pointermove',function(e){
+      if(!dragging)return;
+      var maxX=Math.max(0,window.innerWidth-panel.offsetWidth),maxY=Math.max(0,window.innerHeight-60);
+      panel.style.left=Math.max(0,Math.min(maxX,startLeft+e.clientX-startX))+'px';
+      panel.style.top=Math.max(0,Math.min(maxY,startTop+e.clientY-startY))+'px';
+    });
+    function stop(){dragging=false}
+    brand.addEventListener('pointerup',stop);brand.addEventListener('pointercancel',stop);
+  }
+  function watch(){
+    var panel=document.getElementById(panelId);if(!panel)return;
+    installBrandControls();
+    if(window.MutationObserver&&!panel.dataset.brandWatch){
+      panel.dataset.brandWatch='1';
+      new MutationObserver(installBrandControls).observe(panel,{childList:true,subtree:true});
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
+  setTimeout(watch,250);setTimeout(watch,900);setTimeout(watch,1800);
+  window.addEventListener('resize',function(){
+    var p=document.getElementById(panelId);
+    if(p&&document.body.classList.contains('jb-approved-login-standalone-2026')){
+      p.style.left='50%';p.style.top='50%';p.style.transform='translate(-50%,-50%)';
+    }
+  });
+})();
+</script>
