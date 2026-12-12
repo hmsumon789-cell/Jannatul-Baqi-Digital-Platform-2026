@@ -3416,7 +3416,27 @@ body.jb-superadmin-logo-edit-2026 #app .jb-superadmin-logo-edit-2026{display:inl
 </style>
 <script id="approved-account-login-js">
 var approvedLoginType='admin';
-function openApprovedLogin(){var u=new URL(window.location.href);u.search='';u.hash='';u.searchParams.set('approvedLogin','1');window.open(u.toString(),'_blank');}
+function openApprovedLogin(){
+  var loginWindow=window.open('about:blank','_blank');
+  if(!loginWindow){window.toast('নতুন লগইন উইন্ডো খুলতে Pop-up অনুমতি দিন।');return;}
+  try{loginWindow.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>লগইন পেজ লোড হচ্ছে</title><body style="font-family:Arial,sans-serif;padding:32px;text-align:center;color:#075d3b">অনুমোদিত লগইন পেজ খোলা হচ্ছে...</body></html>');loginWindow.document.close();}catch(ignore){}
+  if(!window.google||!google.script||!google.script.run){
+    try{loginWindow.close();}catch(ignore){}
+    window.toast('Apps Script সংযোগ পাওয়া যায়নি। মূল ওয়েব অ্যাপ থেকে আবার চেষ্টা করুন।');
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(function(baseUrl){
+      if(!baseUrl){try{loginWindow.close();}catch(ignore){}window.toast('ওয়েব অ্যাপের ঠিকানা পাওয়া যায়নি।');return;}
+      var target=String(baseUrl)+(String(baseUrl).indexOf('?')>=0?'&':'?')+'approvedLogin=1';
+      loginWindow.location.replace(target);
+    })
+    .withFailureHandler(function(error){
+      try{loginWindow.close();}catch(ignore){}
+      window.toast('লগইন পেজ খোলা যায়নি: '+(error&&error.message?error.message:'সার্ভার ত্রুটি'));
+    })
+    .getApprovedLoginWebAppUrl2026();
+}
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
 function ensureSuperAdminLogoEditor20261130(){
@@ -22427,14 +22447,30 @@ body.jb-approved-login-standalone-2026 #approvedLoginWin button{min-height:46px!
 </style>
 <script id="approved-account-login-standalone-20261212">
 (function(){
+  var activated=false;
+  function activateApprovedLogin(params){
+    if(activated||!params||String(params.approvedLogin||'')!=='1')return;
+    activated=true;
+    function showLogin(){
+      document.body.classList.add('jb-approved-login-standalone-2026');
+      var panel=document.getElementById('approvedLoginWin');
+      if(panel)panel.classList.add('show');
+      if(typeof window.setApprovedLoginType==='function')window.setApprovedLoginType('admin');
+      setTimeout(function(){var input=document.getElementById('approvedLoginUser');if(input)input.focus();},150);
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',showLogin,{once:true});
+    else showLogin();
+  }
   try{
-    var params=new URLSearchParams(window.location.search);
-    if(params.get('approvedLogin')!=='1')return;
-    document.body.classList.add('jb-approved-login-standalone-2026');
-    if(typeof window.openWindow==='function')window.openWindow('approvedLoginWin');
-    else{var panel=document.getElementById('approvedLoginWin');if(panel)panel.classList.add('show');}
-    if(typeof window.setApprovedLoginType==='function')window.setApprovedLoginType('admin');
-    setTimeout(function(){var input=document.getElementById('approvedLoginUser');if(input)input.focus();},150);
-  }catch(e){console.error('Approved login page could not initialize',e);}
+    var directParams=new URLSearchParams(window.location.search);
+    if(directParams.get('approvedLogin')==='1')activateApprovedLogin({approvedLogin:'1'});
+  }catch(e){console.warn('Direct URL parameter check failed',e);}
+  try{
+    if(window.google&&google.script&&google.script.url&&typeof google.script.url.getLocation==='function'){
+      google.script.url.getLocation(function(location){
+        activateApprovedLogin(location&&location.parameter?location.parameter:{});
+      });
+    }
+  }catch(e){console.warn('Apps Script URL parameter check failed',e);}
 })();
 </script>
