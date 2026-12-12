@@ -64,8 +64,17 @@ const HEADERS = {
   CUSTOM_DOMAINS:['Serial','DomainID','Domain','AccountType','Username','AccountID','VerificationToken','Status','RequestedAt','VerifiedAt','ReviewedBy','ReviewedAt','Note']
 };
 
+function getApprovedLoginWebAppUrl2026() {
+  return ScriptApp.getService().getUrl();
+}
+
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (String(p.approvedLogin || '') === '1') {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('অনুমোদিত মাদ্রাসা ও অ্যাডমিন লগইন')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   if (String(p.boardMadrasaRegistration || '') === '1') {
     return HtmlService.createHtmlOutput(buildBoardMadrasaRegistrationHtml2026_())
       .setTitle('কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড | নতুন মাদ্রাসা নিবন্ধন')
