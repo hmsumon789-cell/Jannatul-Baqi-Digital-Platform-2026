@@ -2069,7 +2069,7 @@ body.gold .account-card,body.gold .account-tab,body.gold .account-actions-ui but
 </style>
 <script id="approved-account-login-js">
 var approvedLoginType='admin';
-function openApprovedLogin(){var u=new URL(window.location.href);u.search='';u.hash='';u.searchParams.set('approvedLogin','1');window.open(u.toString(),'_blank');}
+function openApprovedLogin(){var u=new URL(window.location.href);u.search='';u.hash='';u.searchParams.set('approvedLogin','1');var a=document.createElement('a');a.href=u.toString();a.target='_blank';a.rel='noopener noreferrer';a.style.display='none';document.body.appendChild(a);a.click();a.remove();}
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
 
