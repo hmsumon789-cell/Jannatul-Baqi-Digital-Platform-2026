@@ -3338,7 +3338,7 @@ function render(){
  btns[1].onclick=function(){playing=!playing;btns[1].textContent=playing?'Ⅱ স্থির':'▶ চালু';if(playing)startTimer();else stopTimer();};
  btns[2].onclick=function(){window.deleteCurrentHeaderSlide();};
  btns[3].onclick=function(){showIndex(idx+1);startTimer();};
- var header=box.closest('header.header')||box.parentElement;var clockRow=header&&header.querySelector('.header-clock-row-v2');if(clockRow){clockRow.insertBefore(controls,clockRow.firstChild);}else if(header){header.appendChild(controls);}else{box.appendChild(controls);}showIndex(idx);startTimer();
+ var header=box.closest('header.header')||box.parentElement;var clockRow=header&&header.querySelector('.header-clock-row-v2');if(clockRow){clockRow.insertBefore(controls,clockRow.firstChild);clockRow.querySelectorAll('.jb-superadmin-logo-edit-2026,.jb-account-logo-edit-2026').forEach(function(editButton){controls.appendChild(editButton);});}else if(header){header.appendChild(controls);}else{box.appendChild(controls);}showIndex(idx);startTimer();
 }
 window.loadHeaderPhotos=function(files){
  if(!files||!files.length)return;
@@ -3444,7 +3444,7 @@ function ensureSuperAdminLogoEditor20261130(){
   var isRoot=role==='SUPER_ADMIN'||role==='SUPERADMIN'||username==='superadmin';
   if(!isRoot)return;
   var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo');
-  var controlRow=document.querySelector('#app .header-clock-row-v2')||document.querySelector('#app .header-control-row');
+  var controlRow=document.querySelector('#app .header-clock-row-v2 .header-slider-controls')||document.querySelector('#app .header-clock-row-v2')||document.querySelector('#app .header-control-row');
   if(!content||!logo||!controlRow||document.querySelector('#app .jb-superadmin-logo-edit-2026'))return;
   document.body.classList.add('jb-superadmin-logo-edit-2026');
   var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='jbSuperAdminLogoFile2026';input.onchange=function(){window.jbChangeAccountLogo2026(input);};content.appendChild(input);
@@ -10942,7 +10942,7 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     if(typeof window.__refreshHeaderBackgroundSlides==='function')window.__refreshHeaderBackgroundSlides();
   }
   function ensureAccountLogoEditor2026(){
-    var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo'),controlRow=document.querySelector('#app .header-clock-row-v2')||document.querySelector('#app .header-control-row');if(!content||!logo||!controlRow||document.querySelector('#app .jb-account-logo-edit-2026'))return;
+    var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo'),controlRow=document.querySelector('#app .header-clock-row-v2 .header-slider-controls')||document.querySelector('#app .header-clock-row-v2')||document.querySelector('#app .header-control-row');if(!content||!logo||!controlRow||document.querySelector('#app .jb-account-logo-edit-2026'))return;
     var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='jbAccountLogoFile2026';input.onchange=function(){window.jbChangeAccountLogo2026(input);};content.appendChild(input);
     var button=document.createElement('button');button.type='button';button.className='jb-account-logo-edit-2026';button.title='নিজস্ব লোগো পরিবর্তন করুন';button.setAttribute('aria-label','নিজস্ব লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};controlRow.appendChild(button);
   }
@@ -23304,5 +23304,52 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
  #app .header-clock-row-v2 .jb-account-logo-edit-2026,
  #app .header-control-row .jb-superadmin-logo-edit-2026,
  #app .header-control-row .jb-account-logo-edit-2026{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;margin:0 2px!important;}
+}
+</style>
+<style id="unified-header-control-pill-row-20261213">
+/* হেডারের সব কন্ট্রোল একটি গোলাকার বর্ডারের ভেতরে একই লাইনে */
+#app .header-clock-row-v2{
+ display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:center!important;
+ gap:0!important;min-width:0!important;width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;
+ padding:3px 5px!important;box-sizing:border-box!important;
+}
+#app .header-clock-row-v2 .header-slider-controls{
+ position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start!important;
+ gap:5px!important;width:max-content!important;max-width:100%!important;min-width:0!important;
+ margin:0 auto!important;padding:5px 8px!important;box-sizing:border-box!important;
+ border:2px solid #f0c75e!important;border-radius:999px!important;
+ background:linear-gradient(120deg,rgba(5,48,35,.94),rgba(25,39,72,.94),rgba(111,32,72,.94))!important;
+ box-shadow:0 3px 12px rgba(0,0,0,.34),inset 0 0 0 1px rgba(255,255,255,.18)!important;
+ overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;
+ pointer-events:auto!important;
+}
+#app .header-clock-row-v2 .header-slider-controls .header-slider-mid{display:contents!important;}
+#app .header-clock-row-v2 .header-slider-controls button,
+#app .header-clock-row-v2 .header-slider-controls .header-load-btn,
+#app .header-clock-row-v2 .header-slider-controls .jb-superadmin-logo-edit-2026,
+#app .header-clock-row-v2 .header-slider-controls .jb-account-logo-edit-2026{
+ position:static!important;display:inline-flex!important;flex:0 0 auto!important;
+ align-items:center!important;justify-content:center!important;vertical-align:middle!important;
+ min-width:30px!important;width:auto!important;height:31px!important;min-height:31px!important;max-height:31px!important;
+ margin:0!important;padding:4px 9px!important;border:1.5px solid rgba(255,255,255,.9)!important;
+ border-radius:999px!important;box-sizing:border-box!important;white-space:nowrap!important;
+ font-size:12px!important;font-weight:1000!important;line-height:1!important;
+}
+#app .header-clock-row-v2 .header-slider-controls .header-photo-load{position:static!important;display:inline-flex!important;flex:0 0 auto!important;margin:0!important;}
+#app .header-clock-row-v2 .header-slider-controls .jb-superadmin-logo-edit-2026,
+#app .header-clock-row-v2 .header-slider-controls .jb-account-logo-edit-2026{
+ width:31px!important;min-width:31px!important;height:31px!important;min-height:31px!important;
+ padding:0!important;border:2px solid #fff!important;border-radius:50%!important;
+ background:linear-gradient(135deg,#d5a62e,#102b59)!important;color:#fff!important;font-size:15px!important;
+ box-shadow:0 2px 8px #0008!important;
+}
+@media(max-width:700px){
+ #app .header-clock-row-v2{justify-content:flex-start!important;padding:3px 4px!important;}
+ #app .header-clock-row-v2 .header-slider-controls{gap:3px!important;margin:0!important;padding:4px 5px!important;max-width:none!important;}
+ #app .header-clock-row-v2 .header-slider-controls button,
+ #app .header-clock-row-v2 .header-slider-controls .header-load-btn{height:27px!important;min-height:27px!important;max-height:27px!important;padding:3px 6px!important;font-size:10px!important;}
+ #app .header-clock-row-v2 .header-slider-controls .jb-superadmin-logo-edit-2026,
+ #app .header-clock-row-v2 .header-slider-controls .jb-account-logo-edit-2026{width:27px!important;min-width:27px!important;height:27px!important;min-height:27px!important;padding:0!important;font-size:13px!important;}
 }
 </style>
