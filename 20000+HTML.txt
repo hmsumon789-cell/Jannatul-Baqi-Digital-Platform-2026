@@ -1451,7 +1451,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <div class="login-grid">
           <input id="username" class="field" placeholder="ইউজারনেম/ইলহাক নাম্বার লিখুন">
           <div class="pass-wrap"><input id="password" class="field" type="password" placeholder="পাসওয়ার্ড"><button class="eye" type="button" onclick="togglePassword()">👁</button></div>
-          <button id="mainLoginBtn" class="primary" type="button" onclick="login()">লগইন</button>
+          <button id="mainLoginBtn" class="primary" type="button" onclick="window.login()">লগইন</button>
         </div>
       </div>
       <div class="main-qr-802268e"><img id="loginMainQR802268e" alt="Main Web App QR"></div>
@@ -1806,6 +1806,8 @@ async function login(){  const u=$('username')?.value.trim()||'', p=$('password'
     if(btn){btn.disabled=false;btn.textContent=btn.dataset.oldText||'লগইন';}
   }
 } 
+/* Make the main login handler explicitly available to the login button. */
+window.login=login;
 async function verifyOtp(){const code=[...document.querySelectorAll('.otp-box')].map(x=>x.value).join('');if(code.length!==6)return toast('৬ সংখ্যার OTP দিন।');const r=await call('verifyLoginOtp',otpToken,$('username').value.trim(),code);if(!r.ok)return toast(r.message);token=r.token;currentUser=r.user;$('loginPage').classList.add('jb-login-hidden-2026');$('app').classList.add('show','jb-dashboard-visible-2026');await loadApp()}
 async function resendOtp(){const r=await call('requestOtp',$('username').value.trim());if(r&&r.ok&&r.token){otpToken=r.token;$('otpArea').classList.add('show');$('otpMsg').textContent=(r.message||'নতুন OTP পাঠানো হয়েছে।')+' '+(r.emailMask||'');clearOtp();return}toast((r&&r.message)||'নতুন OTP পাঠানো যায়নি।')}
 function clearOtp(){document.querySelectorAll('.otp-box').forEach(x=>x.value='');$('otpBoxes').firstElementChild.focus()}
@@ -3201,7 +3203,7 @@ body.gold .form-grid input.field{border-radius:0!important}
     var p=document.getElementById('password');
     if(!btn||!u||!p||btn.dataset.bound==='1')return;
     btn.dataset.bound='1';
-    btn.addEventListener('click',function(ev){ev.preventDefault();if(!btn.disabled)window.login();});
+    btn.addEventListener('click',function(ev){ev.preventDefault();if(btn.disabled)return;if(typeof window.login==='function')window.login();else if(typeof window.toast==='function')window.toast('লগইন ফাংশন লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।');});
     [u,p].forEach(function(el){el.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();login();}});});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindLogin);else bindLogin();
