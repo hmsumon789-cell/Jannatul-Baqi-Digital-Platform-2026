@@ -3417,25 +3417,11 @@ body.jb-superadmin-logo-edit-2026 #app .jb-superadmin-logo-edit-2026{display:inl
 <script id="approved-account-login-js">
 var approvedLoginType='admin';
 function openApprovedLogin(){
-  var loginWindow=window.open('about:blank','_blank');
+  var baseUrl=String(window.location.href||'').split('#')[0].split('?')[0];
+  if(!baseUrl){window.toast('মূল লগইন পেজের ঠিকানা পাওয়া যায়নি।');return;}
+  var target=baseUrl+'?approvedLogin=1';
+  var loginWindow=window.open(target,'_blank');
   if(!loginWindow){window.toast('নতুন লগইন উইন্ডো খুলতে Pop-up অনুমতি দিন।');return;}
-  try{loginWindow.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>লগইন পেজ লোড হচ্ছে</title><body style="font-family:Arial,sans-serif;padding:32px;text-align:center;color:#075d3b">অনুমোদিত লগইন পেজ খোলা হচ্ছে...</body></html>');loginWindow.document.close();}catch(ignore){}
-  if(!window.google||!google.script||!google.script.run){
-    try{loginWindow.close();}catch(ignore){}
-    window.toast('Apps Script সংযোগ পাওয়া যায়নি। মূল ওয়েব অ্যাপ থেকে আবার চেষ্টা করুন।');
-    return;
-  }
-  google.script.run
-    .withSuccessHandler(function(baseUrl){
-      if(!baseUrl){try{loginWindow.close();}catch(ignore){}window.toast('ওয়েব অ্যাপের ঠিকানা পাওয়া যায়নি।');return;}
-      var target=String(baseUrl)+(String(baseUrl).indexOf('?')>=0?'&':'?')+'approvedLogin=1';
-      loginWindow.location.replace(target);
-    })
-    .withFailureHandler(function(error){
-      try{loginWindow.close();}catch(ignore){}
-      window.toast('লগইন পেজ খোলা যায়নি: '+(error&&error.message?error.message:'সার্ভার ত্রুটি'));
-    })
-    .getApprovedLoginWebAppUrl2026();
 }
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
