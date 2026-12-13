@@ -22192,9 +22192,19 @@ html,body{max-width:100%;overflow-x:hidden}
  function el(id){return document.getElementById(id)}
  function addText(parent,tag,value){var n=document.createElement(tag);n.textContent=String(value==null?'':value);parent.appendChild(n);return n}
  window.ensureTenantDomainButton2026=function(isSuper){
-   var host=document.querySelector('#app .dashboard-title-right')||document.querySelector('#app .dashboard-title-bar');
-   if(!host||el('tenantCustomDomainBtn2026'))return;
-   var b=document.createElement('button');b.id='tenantCustomDomainBtn2026';b.type='button';b.className='secondary';b.textContent='🌐 নিজের .com ডোমেইন';b.onclick=window.openTenantCustomDomain2026;host.appendChild(b);
+   var row=el('jbExamDocumentRow2026');
+   if(!row)return;
+   var online=el('jbDashboardOnlineService2026');
+   var b=el('tenantCustomDomainBtn2026');
+   if(!b){
+     b=document.createElement('button');b.id='tenantCustomDomainBtn2026';b.type='button';
+     b.className='primary jb-tenant-domain-dashboard-2026';
+     b.textContent='🌐 নিজের .com ডোমেইন';
+     b.onclick=window.openTenantCustomDomain2026;
+   }
+   if(online&&online.parentNode===row){
+     if(online.nextSibling!==b)row.insertBefore(b,online.nextSibling);
+   }else if(!row.contains(b)){row.appendChild(b);}
  };
  window.openTenantCustomDomain2026=async function(){
    var w=el('tenantCustomDomainWin2026');
@@ -23197,3 +23207,37 @@ body.jb-public-madrasa-registration-mode-20261212 #formWin.show{
 }
 </style>
 <!-- ===== END CONTACT + QUICK SERVICE ANIMATION ===== -->
+
+
+<!-- ===== ADMIN DASHBOARD PILL + CUSTOM DOMAIN BESIDE ONLINE SERVICE — 2026-12-13 ===== -->
+<style id="jb-admin-dashboard-round-and-domain-position-20261213">
+/* প্রশাসনিক ড্যাশবোর্ড শিরোনামটি স্বতন্ত্র গোলাকার সোনালী বক্স */
+#app .dashboard-nav.dashboard-title-bar>h2{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  padding:8px 22px!important;min-height:44px!important;
+  border:2px solid #c89424!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#fff9df 0%,#f3d27b 52%,#fff0bd 100%)!important;
+  color:#503400!important;box-shadow:0 3px 10px #8b650033,inset 0 1px 2px #fff!important;
+  white-space:nowrap!important;
+}
+body.dark #app .dashboard-nav.dashboard-title-bar>h2{
+  background:linear-gradient(135deg,#332719,#76551b)!important;
+  border-color:#e2b84e!important;color:#ffe59a!important;
+}
+#app #jbExamDocumentRow2026>#tenantCustomDomainBtn2026{
+  box-sizing:border-box!important;width:215px!important;min-width:215px!important;max-width:215px!important;
+  min-height:60px!important;height:60px!important;margin-left:0!important;
+  border:2px solid #b9871b!important;border-radius:14px!important;
+  background:linear-gradient(120deg,#0f766e 0%,#2563eb 38%,#7c3aed 70%,#d97706 100%)!important;
+  background-size:220% 220%!important;color:#fff!important;font-weight:1000!important;
+  box-shadow:0 4px 12px #0003,inset 0 1px 2px #ffffff66!important;
+}
+@media(max-width:900px){
+  #app .dashboard-nav.dashboard-title-bar>h2{padding:7px 15px!important;min-height:40px!important;font-size:20px!important}
+}
+@media(max-width:600px){
+  #app .dashboard-nav.dashboard-title-bar>h2{padding:6px 12px!important;min-height:36px!important;font-size:17px!important}
+  #app #jbExamDocumentRow2026>#tenantCustomDomainBtn2026{width:215px!important;min-width:215px!important;max-width:215px!important}
+}
+</style>
+<!-- ===== END ADMIN DASHBOARD PILL + CUSTOM DOMAIN POSITION ===== -->
