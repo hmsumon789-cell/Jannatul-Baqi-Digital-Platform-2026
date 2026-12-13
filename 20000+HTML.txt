@@ -3417,11 +3417,24 @@ body.jb-superadmin-logo-edit-2026 #app .jb-superadmin-logo-edit-2026{display:inl
 <script id="approved-account-login-js">
 var approvedLoginType='admin';
 function openApprovedLogin(){
-  var baseUrl=String(window.location.href||'').split('#')[0].split('?')[0];
-  if(!baseUrl){window.toast('মূল লগইন পেজের ঠিকানা পাওয়া যায়নি।');return;}
-  var target=baseUrl+'?approvedLogin=1';
-  var loginWindow=window.open(target,'_blank');
-  if(!loginWindow){window.toast('নতুন লগইন উইন্ডো খুলতে Pop-up অনুমতি দিন।');return;}
+  var loginWindow=window.open('about:blank','_blank');
+  if(!loginWindow){window.toast('নতুন লগইন ট্যাব খুলতে Pop-up অনুমতি দিন।');return;}
+  function openTarget(baseUrl){
+    baseUrl=String(baseUrl||'').split('#')[0].split('?')[0];
+    if(!baseUrl){try{loginWindow.close();}catch(e){}window.toast('অনুমোদিত লগইন পেজের ঠিকানা পাওয়া যায়নি।');return;}
+    try{loginWindow.location.replace(baseUrl+'?approvedLogin=1');}
+    catch(e){try{loginWindow.location.href=baseUrl+'?approvedLogin=1';}catch(ignore){}}
+  }
+  try{
+    if(window.google&&google.script&&google.script.run&&typeof google.script.run.getApprovedLoginWebAppUrl2026==='function'){
+      google.script.run
+        .withSuccessHandler(function(url){openTarget(url);})
+        .withFailureHandler(function(){openTarget(window.location.href);})
+        .getApprovedLoginWebAppUrl2026();
+      return;
+    }
+  }catch(e){}
+  openTarget(window.location.href);
 }
 function setApprovedLoginType(type){approvedLoginType=type==='madrasa'?'madrasa':'admin';var a=$('approvedAdminTab'),m=$('approvedMadrasaTab'),b=$('approvedLoginBtn'),msg=$('approvedLoginMsg');if(a)a.className=approvedLoginType==='admin'?'primary':'secondary';if(m)m.className=approvedLoginType==='madrasa'?'primary':'secondary';if(b)b.textContent=approvedLoginType==='admin'?'🔐 Admin Login':'🔐 Madrasa Login';if(msg)msg.textContent='';}
 function toggleApprovedPassword(){var x=$('approvedLoginPass');if(x)x.type=x.type==='password'?'text':'password'}
