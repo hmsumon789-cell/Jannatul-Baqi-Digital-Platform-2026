@@ -3444,11 +3444,11 @@ function ensureSuperAdminLogoEditor20261130(){
   var isRoot=role==='SUPER_ADMIN'||role==='SUPERADMIN'||username==='superadmin';
   if(!isRoot)return;
   var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo');
-  if(!content||!logo||content.querySelector('.jb-superadmin-logo-edit-2026'))return;
+  var controlRow=document.querySelector('#app .header-clock-row-v2')||document.querySelector('#app .header-control-row');
+  if(!content||!logo||!controlRow||document.querySelector('#app .jb-superadmin-logo-edit-2026'))return;
   document.body.classList.add('jb-superadmin-logo-edit-2026');
-  content.style.setProperty('position','relative','important');
   var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='jbSuperAdminLogoFile2026';input.onchange=function(){window.jbChangeAccountLogo2026(input);};content.appendChild(input);
-  var button=document.createElement('button');button.type='button';button.className='jb-superadmin-logo-edit-2026';button.title='Super Admin-এর লোগো পরিবর্তন করুন';button.setAttribute('aria-label','Super Admin-এর লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};content.appendChild(button);
+  var button=document.createElement('button');button.type='button';button.className='jb-superadmin-logo-edit-2026';button.title='Super Admin-এর লোগো পরিবর্তন করুন';button.setAttribute('aria-label','Super Admin-এর লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};controlRow.appendChild(button);
 }
 async function applyKeraniganjBoardLogoToTenantHeader2026(){
   try{
@@ -10942,10 +10942,9 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     if(typeof window.__refreshHeaderBackgroundSlides==='function')window.__refreshHeaderBackgroundSlides();
   }
   function ensureAccountLogoEditor2026(){
-    var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo');if(!content||!logo||content.querySelector('.jb-account-logo-edit-2026'))return;
-    content.style.setProperty('position','relative','important');
+    var content=document.querySelector('#app .header-content'),logo=document.getElementById('headerLogo'),controlRow=document.querySelector('#app .header-clock-row-v2')||document.querySelector('#app .header-control-row');if(!content||!logo||!controlRow||document.querySelector('#app .jb-account-logo-edit-2026'))return;
     var input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;input.id='jbAccountLogoFile2026';input.onchange=function(){window.jbChangeAccountLogo2026(input);};content.appendChild(input);
-    var button=document.createElement('button');button.type='button';button.className='jb-account-logo-edit-2026';button.title='নিজস্ব লোগো পরিবর্তন করুন';button.setAttribute('aria-label','নিজস্ব লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};content.appendChild(button);
+    var button=document.createElement('button');button.type='button';button.className='jb-account-logo-edit-2026';button.title='নিজস্ব লোগো পরিবর্তন করুন';button.setAttribute('aria-label','নিজস্ব লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};controlRow.appendChild(button);
   }
   async function jbPrepareCircularLogo2026(file){
     var source=await new Promise(function(resolve,reject){
@@ -23285,3 +23284,25 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
 }
 </style>
 <!-- ===== END DASHBOARD ALL SHORTCUTS SINGLE LINE + PILL SHAPE ===== -->
+<style id="dashboard-title-up-and-logo-control-row-20261213">
+/* প্রশাসনিক ড্যাশবোর্ড বক্স ১০px ওপরে এবং শিরোনাম বড়/মোটা */
+#app .dashboard-nav.dashboard-title-bar{position:relative!important;top:-10px!important;}
+#app .dashboard-nav.dashboard-title-bar>h2{font-size:clamp(23px,2vw,29px)!important;font-weight:1000!important;line-height:1.12!important;letter-spacing:.5px!important;}
+/* লোগো পেন্সিল আইকন হেডারের কন্ট্রোল লাইনে থাকবে */
+#app .header-clock-row-v2 .jb-superadmin-logo-edit-2026,
+#app .header-clock-row-v2 .jb-account-logo-edit-2026,
+#app .header-control-row .jb-superadmin-logo-edit-2026,
+#app .header-control-row .jb-account-logo-edit-2026{
+  position:static!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+  width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important;margin:0 4px!important;padding:0!important;
+  border:2px solid #fff!important;border-radius:50%!important;background:linear-gradient(135deg,#d5a62e,#102b59)!important;
+  color:#fff!important;font-size:15px!important;font-weight:1000!important;line-height:1!important;box-shadow:0 2px 8px #0008!important;cursor:pointer!important;
+}
+@media(max-width:700px){
+ #app .dashboard-nav.dashboard-title-bar>h2{font-size:23px!important;}
+ #app .header-clock-row-v2 .jb-superadmin-logo-edit-2026,
+ #app .header-clock-row-v2 .jb-account-logo-edit-2026,
+ #app .header-control-row .jb-superadmin-logo-edit-2026,
+ #app .header-control-row .jb-account-logo-edit-2026{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;margin:0 2px!important;}
+}
+</style>
