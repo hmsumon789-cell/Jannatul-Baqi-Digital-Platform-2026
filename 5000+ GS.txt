@@ -69,6 +69,7 @@ function getApprovedLoginWebAppUrl2026() {
 }
 
 function doGet(e) {
+  try{loadMainWebsiteConfigIntoApp2026_();}catch(ignore){}
   var p = (e && e.parameter) || {};
   if (String(p.approvedLogin || '') === '1') {
     return HtmlService.createHtmlOutputFromFile('Index')
@@ -3521,7 +3522,7 @@ function getInstitutionForSession_(token) {
   if(type!=='madrasa'){
     const admin=findBy_(SHEETS.ADMINS,'Username',username)||{};
     const role=String(admin.Role||'').toUpperCase().replace(/\s+/g,'_');
-    if(role==='SUPER_ADMIN'||role==='SUPERADMIN'||username.toLowerCase()==='superadmin')return APP;
+    if(role==='SUPER_ADMIN'||role==='SUPERADMIN'||username.toLowerCase()==='superadmin'){loadMainWebsiteConfigIntoApp2026_();const main=mainWebsiteSettingsSafe2026_();return Object.assign({},APP,{nameBn:main.name,nameAr:main.nameAr,nameEn:main.nameEn,address:main.address,hotline1:main.mobile,email1:main.email,logo:main.logo,headerPhoto:main.headerPhoto,wallpaper:main.wallpaper,headerTextColor:main.headerTextColor,headerBackgroundColor:main.headerBackgroundColor});}
   }
   const account=findBy_(type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS,'Username',username)||{};
   const name=String(account.Name||account.NameBN||account.InstitutionName||'');
@@ -3734,6 +3735,12 @@ function saveOwnAccountLogo2026(token,imageDataUrl){
   if(!match)return {ok:false,message:'PNG, JPG অথবা WEBP লোগো নির্বাচন করুন।'};
   if(match[2].replace(/\s/g,'').length>7*1024*1024)return {ok:false,message:'লোগোর আকার ৫ MB-এর বেশি হতে পারবে না।'};
   const stored=storeAccountImage_(data,username,'logo');
+  if(accountRole==='SUPER_ADMIN'||accountRole==='SUPERADMIN'||username.toLowerCase()==='superadmin'){
+    setMainWebsiteConfigValues2026_({LOGO_DATA:stored});
+    SpreadsheetApp.flush();
+    log_(username,'update_main_website_logo','CONFIG','মূল ওয়েবসাইটের লোগো পরিবর্তন');
+    return {ok:true,logo:accountImageUrl_(stored),message:'মূল ওয়েবসাইটের লোগো সফলভাবে পরিবর্তন হয়েছে।'};
+  }
   sh.getRange(matches[0],photoCol+1).setValue(stored);
   SpreadsheetApp.flush();
   log_(username,'update_logo',sheetName,'নিজস্ব Account Logo পরিবর্তন');
@@ -3843,6 +3850,96 @@ function saveManagedWebsiteSettings2026(token,type,id,data){
   finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
 }
 /* ===== END SUPER ADMIN CENTRAL WEBSITE EDITOR ===== */
+
+
+/* ===== MAIN WEBSITE CONFIGURATION — CENTRAL SUPER ADMIN EDITOR ===== */
+function mainWebsiteConfigMap2026_(){
+  const sh=masterSpreadsheet_().getSheetByName(SHEETS.CONFIG);
+  const out={};
+  if(!sh||sh.getLastRow()<2)return out;
+  sh.getRange(2,1,sh.getLastRow()-1,Math.min(3,Math.max(2,sh.getLastColumn()))).getValues().forEach(function(row){
+    const key=String(row[0]||'').trim();if(key)out[key]=String(row[1]===undefined?'':row[1]);
+  });
+  return out;
+}
+function setMainWebsiteConfigValues2026_(values){
+  const ss=masterSpreadsheet_(),sh=ss.getSheetByName(SHEETS.CONFIG)||ensureSheet_(ss,SHEETS.CONFIG,HEADERS[SHEETS.CONFIG]);
+  const all=sh.getDataRange().getValues(),map={};
+  for(let i=1;i<all.length;i++){const k=String(all[i][0]||'').trim();if(k)map[k]=i+1;}
+  Object.keys(values||{}).forEach(function(key){
+    const row=[key,String(values[key]===undefined?'':values[key]),now_()];
+    if(map[key])sh.getRange(map[key],1,1,3).setValues([row]);else sh.appendRow(row);
+  });
+}
+function mainWebsiteSettingsSafe2026_(){
+  const c=mainWebsiteConfigMap2026_();
+  return {
+    ok:true,type:'main',id:'MAIN',username:'superadmin',status:'ACTIVE',
+    name:c.INSTITUTION_BN||APP.nameBn,nameAr:c.INSTITUTION_AR||APP.nameAr,nameEn:c.INSTITUTION_EN||APP.nameEn,
+    address:c.ADDRESS||APP.address,mobile:c.HOTLINE1||APP.hotline1,email:c.EMAIL1||APP.email1,
+    logo:accountImageUrl_(c.LOGO_DATA||''),headerPhoto:accountImageUrl_(c.MAIN_HEADER_PHOTO||''),
+    wallpaper:accountImageUrl_(c.MAIN_WALLPAPER||''),
+    headerTextColor:c.MAIN_HEADER_TEXT_COLOR||'#ffffff',
+    headerBackgroundColor:c.MAIN_HEADER_BACKGROUND_COLOR||'#17365d'
+  };
+}
+function getMainWebsiteSettings2026(token){
+  try{verifyCentralWebsiteEditorSuperAdmin2026_(token);return mainWebsiteSettingsSafe2026_();}
+  catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+function saveMainWebsiteSettings2026(token,data){
+  let lock=null;
+  try{
+    const actor=verifyCentralWebsiteEditorSuperAdmin2026_(token);
+    lock=LockService.getScriptLock();
+    if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Website Editor কাজ চলছে; একটু পরে চেষ্টা করুন।'};
+    verifyCentralWebsiteEditorSuperAdmin2026_(token);
+    data=data&&typeof data==='object'?data:{};
+    const clean=function(v,max){return String(v===undefined||v===null?'':v).replace(/[\x00-\x1F\x7F]/g,' ').trim().slice(0,max);};
+    const name=clean(data.name,180),nameAr=clean(data.nameAr,180),nameEn=clean(data.nameEn,180);
+    if(!name)throw new Error('মূল ওয়েবসাইটের বাংলা নাম খালি রাখা যাবে না।');
+    const textColor=clean(data.headerTextColor||'#ffffff',20),backgroundColor=clean(data.headerBackgroundColor||'#17365d',20);
+    if(!/^#[0-9a-f]{6}$/i.test(textColor)||!/^#[0-9a-f]{6}$/i.test(backgroundColor))throw new Error('রঙের কোড সঠিক নয়; যেমন #ffffff।');
+    const values={
+      INSTITUTION_BN:name,INSTITUTION_AR:nameAr,INSTITUTION_EN:nameEn,
+      ADDRESS:clean(data.address,500),HOTLINE1:clean(data.mobile,40),EMAIL1:clean(data.email,180),
+      MAIN_HEADER_TEXT_COLOR:textColor,MAIN_HEADER_BACKGROUND_COLOR:backgroundColor
+    };
+    [
+      {input:'logoDataUrl',clear:'clearLogo',key:'LOGO_DATA',kind:'logo'},
+      {input:'headerPhotoDataUrl',clear:'clearHeaderPhoto',key:'MAIN_HEADER_PHOTO',kind:'header'},
+      {input:'wallpaperDataUrl',clear:'clearWallpaper',key:'MAIN_WALLPAPER',kind:'wallpaper'}
+    ].forEach(function(item){
+      if(data[item.clear]===true){values[item.key]='';return;}
+      const raw=String(data[item.input]||'').trim();if(!raw)return;
+      const m=raw.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+      if(!m)throw new Error(item.kind+' ছবি PNG, JPG অথবা WEBP হতে হবে।');
+      if(m[2].replace(/\s/g,'').length>7*1024*1024)throw new Error(item.kind+' ছবির আকার ৫ MB-এর বেশি হতে পারবে না।');
+      values[item.key]=storeAccountImage_(raw,'superadmin',item.kind);
+    });
+    setMainWebsiteConfigValues2026_(values);
+    SpreadsheetApp.flush();
+    log_(actor,'main-website-update','CONFIG',Object.keys(values).join(','));
+    const result=mainWebsiteSettingsSafe2026_();
+    result.message='মূল ওয়েবসাইটের সেটিংস সফলভাবে সংরক্ষণ হয়েছে। পরিবর্তন দেখতে পেজ রিফ্রেশ করুন।';
+    return result;
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
+}
+function loadMainWebsiteConfigIntoApp2026_(){
+  try{
+    const c=mainWebsiteConfigMap2026_();
+    if(c.INSTITUTION_BN)APP.nameBn=c.INSTITUTION_BN;
+    if(c.INSTITUTION_AR)APP.nameAr=c.INSTITUTION_AR;
+    if(c.INSTITUTION_EN)APP.nameEn=c.INSTITUTION_EN;
+    if(c.ADDRESS)APP.address=c.ADDRESS;
+    if(c.HOTLINE1)APP.hotline1=c.HOTLINE1;
+    if(c.HOTLINE2)APP.hotline2=c.HOTLINE2;
+    if(c.EMAIL1)APP.email1=c.EMAIL1;
+    if(c.EMAIL2)APP.email2=c.EMAIL2;
+  }catch(e){}
+}
+
 
 function stripAccountSecrets2026_(account){
   const safe=Object.assign({},account||{});
