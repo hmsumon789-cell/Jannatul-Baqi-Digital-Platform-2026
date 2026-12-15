@@ -3519,7 +3519,14 @@ async function applyAccountBranding20261104(){
       currentUser.Address=r.address||'';
       currentUser.Mobile=hotline;
       currentUser.Email=email;
+      currentUser.HeaderPhoto=r.headerPhoto||'';
+      currentUser.Wallpaper=r.wallpaper||'';
+      currentUser.HeaderTextColor=r.headerTextColor||'#ffffff';
+      currentUser.HeaderBackgroundColor=r.headerBackgroundColor||'#17365d';
     }
+    var customHeader=document.querySelector('#app .header-top');
+    if(customHeader){customHeader.style.setProperty('background-image',r.headerPhoto?'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.36)),url("'+String(r.headerPhoto).replace(/"/g,'%22')+'")':'none','important');customHeader.style.setProperty('background-color',r.headerBackgroundColor||'#17365d','important');}
+    if(r.headerTextColor){document.querySelectorAll('#app .header-content,#app .header-content .title-bn,#app .header-content .title-ar,#app .header-content .title-en,#app .header-content .header-identity-contact').forEach(function(el){el.style.setProperty('color',r.headerTextColor,'important');});}
     if(r.accountType==="madrasa")await applyKeraniganjBoardLogoToTenantHeader2026();
   }catch(e){
     console.error('Account branding load failed:',e);
@@ -3560,10 +3567,10 @@ window.refreshAccountManager=async function(){
       payments:paymentPending&&paymentPending.ok?(paymentPending.rows||[]).length:0
     };
     var tabs=document.createElement('div');tabs.className='account-tabs';
-    [['admin','Admin Account',pendingCounts.admin],['madrasa','Madrasa Account',pendingCounts.madrasa],['students','Pending Student ভর্তি',pendingCounts.students],['teachers','শিক্ষক/শিক্ষিকা + স্টাফ অনুমোদন',pendingCounts.teachers],['payments','💳 পেমেন্ট অনুমোদন',pendingCounts.payments],['all','সব Account',pendingCounts.admin+pendingCounts.madrasa+pendingCounts.students],['allcontrol','🌐 অল একাউন্ট কন্ট্রল',null]].forEach(function(t){
+    [['admin','Admin Account',pendingCounts.admin],['madrasa','Madrasa Account',pendingCounts.madrasa],['students','Pending Student ভর্তি',pendingCounts.students],['teachers','শিক্ষক/শিক্ষিকা + স্টাফ অনুমোদন',pendingCounts.teachers],['payments','💳 পেমেন্ট অনুমোদন',pendingCounts.payments],['all','সব Account',pendingCounts.admin+pendingCounts.madrasa+pendingCounts.students],['allcontrol','🌐 অল একাউন্ট কন্ট্রল',null],['websiteEditor','🖥️ Website Editor',null]].forEach(function(t){
       var b=document.createElement('button');b.type='button';b.className='account-tab';b.textContent=t[1];
       if(t[2]!==null){var badge=document.createElement('span');badge.textContent=' '+t[2];badge.style.cssText='color:#d00000;font-weight:1000;margin-left:5px';b.appendChild(badge);}
-      b.onclick=function(){if(t[0]==='allcontrol')refreshAllAccountControl();else if(t[0]==='payments')renderAccountPaymentList();else if(t[0]==='teachers')renderTeacherApprovalList();else renderAccountList(t[0])};tabs.appendChild(b)
+      b.onclick=function(){if(t[0]==='allcontrol')refreshAllAccountControl();else if(t[0]==='websiteEditor')renderManagedWebsiteEditor2026();else if(t[0]==='payments')renderAccountPaymentList();else if(t[0]==='teachers')renderTeacherApprovalList();else renderAccountList(t[0])};tabs.appendChild(b)
     });
     wrap.appendChild(tabs);var list=document.createElement('div');list.id='accountListUi';list.className='account-list';wrap.appendChild(list);body.appendChild(wrap);
     window._accountData=r;window._accountPendingCounts=pendingCounts;renderAccountList('all');
@@ -3755,6 +3762,106 @@ window.resetAccountPasswordUi=async function(btn){var c=btn.closest('.account-ca
 function _typeLabel(t){return t==='admin'?'Admin Account':'Madrasa Account'}
 function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 })();
+
+<script id="jb-superadmin-central-website-editor-2026-12-15">
+(function(){
+  function isRoot(){var u=window.currentUser||currentUser||{},r=String(u.Role||u.role||'').toUpperCase().replace(/\s+/g,'_');return r==='SUPER_ADMIN'||r==='SUPERADMIN'||String(u.Username||u.username||'').toLowerCase()==='superadmin';}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
+  function readImage(file){return new Promise(function(resolve,reject){if(!file){resolve('');return;}if(!/^image\/(png|jpeg|webp)$/i.test(file.type)||file.size>5*1024*1024){reject(new Error('PNG, JPG বা WEBP ছবি দিন; প্রতিটি সর্বোচ্চ ৫ MB।'));return;}var r=new FileReader();r.onload=function(){resolve(String(r.result||''));};r.onerror=reject;r.readAsDataURL(file);});}
+  function selectAccounts(){
+    var d=window._accountData||{},all=[];
+    (d.madrasas||[]).forEach(function(x){all.push({type:'madrasa',id:x.MadrasaID,name:x.Name||x.NameBN||x.Username,username:x.Username,status:x.Status});});
+    (d.admins||[]).forEach(function(x){var role=String(x.Role||'').toUpperCase().replace(/\s+/g,'_');if(role!=='SUPER_ADMIN'&&role!=='SUPERADMIN'&&String(x.Username||'').toLowerCase()!=='superadmin')all.push({type:'admin',id:x.AdminID,name:x.NameBN||x.Name||x.Username,username:x.Username,status:x.Status});});
+    return all.filter(function(x){return x.id&&x.username;});
+  }
+  function makeField(label,id,value,type){
+    var wrap=document.createElement('label');wrap.style.cssText='display:flex;flex-direction:column;gap:5px;font-weight:800;';
+    wrap.appendChild(document.createTextNode(label));
+    var el=document.createElement(type==='textarea'?'textarea':'input');el.id=id;
+    if(type!=='textarea')el.type=type||'text';el.value=value||'';el.className='field';el.style.width='100%';el.style.boxSizing='border-box';
+    if(type==='textarea'){el.rows=2;el.style.resize='vertical';}
+    wrap.appendChild(el);return wrap;
+  }
+  function makeImageField(label,id){
+    var wrap=document.createElement('label');wrap.style.cssText='display:flex;flex-direction:column;gap:7px;border:1px solid #c9b36c;border-radius:10px;padding:10px;font-weight:800;';
+    var title=document.createElement('span');title.textContent=label;wrap.appendChild(title);
+    var img=document.createElement('img');img.id=id+'Preview';img.alt=label;img.style.cssText='max-width:100%;height:92px;object-fit:contain;background:#f6f3e9;border-radius:8px;';
+    wrap.appendChild(img);
+    var input=document.createElement('input');input.id=id;input.type='file';input.accept='image/png,image/jpeg,image/webp';input.className='field';wrap.appendChild(input);
+    var clear=document.createElement('label');clear.style.cssText='display:flex;align-items:center;gap:6px;font-weight:700;';
+    var cb=document.createElement('input');cb.type='checkbox';cb.id=id+'Clear';clear.appendChild(cb);clear.appendChild(document.createTextNode('বর্তমান ছবি সরান'));wrap.appendChild(clear);
+    return wrap;
+  }
+  function setPreview(fileInput,currentUrl){
+    var input=document.getElementById(fileInput),img=document.getElementById(fileInput+'Preview');if(!input||!img)return;
+    img.src=currentUrl||'';img.style.display=currentUrl?'block':'none';
+    input.onchange=function(){var f=input.files&&input.files[0];if(!f){img.src=currentUrl||'';return;}if(f.size>5*1024*1024){toast('ছবি সর্বোচ্চ ৫ MB হতে পারবে।');input.value='';return;}img.src=URL.createObjectURL(f);};
+  }
+  window.renderManagedWebsiteEditor2026=async function(){
+    if(!isRoot())return toast('শুধু Super Admin Website Editor ব্যবহার করতে পারবেন।');
+    var box=document.getElementById('accountListUi');if(!box)return;
+    var accounts=selectAccounts();box.innerHTML='';
+    var title=document.createElement('div');title.className='account-manager-title';title.textContent='🖥️ কেন্দ্রীয় Website Editor';box.appendChild(title);
+    var note=document.createElement('div');note.className='account-manager-note';note.textContent='একটি Admin বা Madrasa Account নির্বাচন করে তার নিজস্ব ওয়েবসাইটের পরিচিতি, লোগো, হেডার, ব্যাকগ্রাউন্ড ও যোগাযোগের তথ্য সম্পাদনা করুন। মূল Super Admin Account এখানে সম্পাদনাযোগ্য নয়।';box.appendChild(note);
+    if(!accounts.length){var empty=document.createElement('div');empty.className='account-card';empty.textContent='সম্পাদনার জন্য কোনো Admin/Madrasa Account পাওয়া যায়নি।';box.appendChild(empty);return;}
+    var bar=document.createElement('div');bar.className='account-card';bar.style.display='grid';bar.style.gridTemplateColumns='repeat(auto-fit,minmax(220px,1fr))';bar.style.gap='10px';
+    var lab=document.createElement('label');lab.textContent='ওয়েবসাইট / প্রতিষ্ঠান নির্বাচন করুন';lab.style.fontWeight='900';
+    var sel=document.createElement('select');sel.id='jbWebsiteAccountSelect2026';sel.className='field';sel.style.width='100%';
+    accounts.forEach(function(a){var o=document.createElement('option');o.value=a.type+'|'+a.id;o.textContent=(a.type==='madrasa'?'মাদ্রাসা':'Admin')+' — '+a.name+' ('+a.username+')';sel.appendChild(o);});
+    lab.appendChild(sel);bar.appendChild(lab);box.appendChild(bar);
+    var editor=document.createElement('div');editor.id='jbWebsiteEditorForm2026';editor.className='account-card';editor.innerHTML='<div style="text-align:center;padding:18px;font-weight:900">⏳ ওয়েবসাইটের তথ্য লোড হচ্ছে…</div>';box.appendChild(editor);
+    async function loadSelected(){
+      var parts=sel.value.split('|'),type=parts[0],id=parts.slice(1).join('|');
+      editor.innerHTML='<div style="text-align:center;padding:18px;font-weight:900">⏳ নির্বাচিত ওয়েবসাইটের তথ্য আনা হচ্ছে…</div>';
+      try{
+        var r=await call('getManagedWebsiteSettings2026',token,type,id);
+        if(!r||!r.ok)throw new Error((r&&r.message)||'ওয়েবসাইটের তথ্য পাওয়া যায়নি।');
+        editor.innerHTML='';
+        var head=document.createElement('div');head.className='account-manager-title';head.textContent='সম্পাদনা: '+r.name;editor.appendChild(head);
+        var meta=document.createElement('div');meta.className='account-manager-note';meta.textContent='Username: '+r.username+' | Account ID: '+r.id+' | Status: '+r.status+(r.domain?' | Domain: '+r.domain+' ('+(r.domainStatus||'')+')':'');editor.appendChild(meta);
+        var grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;';
+        [['প্রতিষ্ঠানের নাম (বাংলা)','jbWebName2026',r.name,'text'],['নাম (আরবি)','jbWebNameAr2026',r.nameAr,'text'],['নাম (ইংরেজি)','jbWebNameEn2026',r.nameEn,'text'],['ঠিকানা','jbWebAddress2026',r.address,'textarea'],['হটলাইন / মোবাইল','jbWebMobile2026',r.mobile,'text'],['ইমেইল','jbWebEmail2026',r.email,'email'],['হেডার লেখার রং','jbWebTextColor2026',r.headerTextColor||'#ffffff','color'],['হেডার ব্যাকগ্রাউন্ড রং','jbWebBackgroundColor2026',r.headerBackgroundColor||'#17365d','color']].forEach(function(f){grid.appendChild(makeField(f[0],f[1],f[2],f[3]));});
+        editor.appendChild(grid);
+        var images=document.createElement('div');images.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px;';
+        images.appendChild(makeImageField('প্রতিষ্ঠানের লোগো','jbWebLogoFile2026'));
+        images.appendChild(makeImageField('হেডার ছবি','jbWebHeaderFile2026'));
+        images.appendChild(makeImageField('ওয়েবসাইট ব্যাকগ্রাউন্ড ছবি','jbWebWallpaperFile2026'));
+        editor.appendChild(images);
+        setPreview('jbWebLogoFile2026',r.logo);
+        setPreview('jbWebHeaderFile2026',r.headerPhoto);
+        setPreview('jbWebWallpaperFile2026',r.wallpaper);
+        var actions=document.createElement('div');actions.style.cssText='display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;';
+        var save=document.createElement('button');save.type='button';save.className='approve';save.textContent='💾 ওয়েবসাইটের পরিবর্তন সংরক্ষণ করুন';
+        save.onclick=async function(){
+          save.disabled=true;save.textContent='⏳ সংরক্ষণ হচ্ছে…';
+          try{
+            var payload={
+              name:document.getElementById('jbWebName2026').value,nameAr:document.getElementById('jbWebNameAr2026').value,nameEn:document.getElementById('jbWebNameEn2026').value,
+              address:document.getElementById('jbWebAddress2026').value,mobile:document.getElementById('jbWebMobile2026').value,email:document.getElementById('jbWebEmail2026').value,
+              headerTextColor:document.getElementById('jbWebTextColor2026').value,headerBackgroundColor:document.getElementById('jbWebBackgroundColor2026').value,
+              clearLogo:document.getElementById('jbWebLogoFile2026Clear').checked,clearHeaderPhoto:document.getElementById('jbWebHeaderFile2026Clear').checked,clearWallpaper:document.getElementById('jbWebWallpaperFile2026Clear').checked
+            };
+            payload.logoDataUrl=await readImage(document.getElementById('jbWebLogoFile2026').files[0]);
+            payload.headerPhotoDataUrl=await readImage(document.getElementById('jbWebHeaderFile2026').files[0]);
+            payload.wallpaperDataUrl=await readImage(document.getElementById('jbWebWallpaperFile2026').files[0]);
+            var z=await call('saveManagedWebsiteSettings2026',token,type,id,payload);
+            if(!z||!z.ok)throw new Error((z&&z.message)||'সংরক্ষণ ব্যর্থ হয়েছে।');
+            toast(z.message||'ওয়েবসাইটের তথ্য সংরক্ষণ হয়েছে।');
+            await loadSelected();
+          }catch(e){toast('Website Editor: '+(e&&e.message||e));}
+          finally{save.disabled=false;save.textContent='💾 ওয়েবসাইটের পরিবর্তন সংরক্ষণ করুন';}
+        };
+        actions.appendChild(save);
+        var refresh=document.createElement('button');refresh.type='button';refresh.className='secondary';refresh.textContent='↻ তথ্য রিফ্রেশ';refresh.onclick=loadSelected;actions.appendChild(refresh);
+        editor.appendChild(actions);
+      }catch(e){editor.innerHTML='<div class="account-card" style="color:#b00020">'+esc(e&&e.message||e)+'</div>';}
+    }
+    sel.onchange=loadSelected;await loadSelected();
+  };
+})();
+</script>
+
+
 </script>
 
 
@@ -10925,8 +11032,9 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     document.body.classList.add('jb-custom-account');
     var logo=photoOf(u),logoEl=document.getElementById('headerLogo');
     if(logoEl){if(logo){logoEl.src=logo;logoEl.alt=String(u.Name||u.NameBN||'প্রতিষ্ঠানের লোগো');logoEl.style.removeProperty('display');}else{logoEl.removeAttribute('src');logoEl.style.setProperty('display','none','important');}}
-    var p=headerPhotoOf(u),wallpaper=String(u.Wallpaper||u.wallpaper||u.BackgroundPhoto||u.backgroundPhoto||p||'').trim(),h=document.querySelector('#app .header-top');
-    if(h){h.style.setProperty('background-image','none','important');h.style.setProperty('background-color','transparent','important');h.style.setProperty('background-size','cover','important');h.style.setProperty('background-position','center center','important');h.style.setProperty('background-repeat','no-repeat','important');}
+    var p=String(u.HeaderPhoto||u.headerPhoto||'').trim(),wallpaper=String(u.Wallpaper||u.wallpaper||u.BackgroundPhoto||u.backgroundPhoto||'').trim(),h=document.querySelector('#app .header-top');
+    var headerBg=String(u.HeaderBackgroundColor||u.headerBackgroundColor||'#17365d').trim();
+    if(h){h.style.setProperty('background-image',p?'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.36)),url("'+p.replace(/"/g,'%22')+'")':'none','important');h.style.setProperty('background-color',headerBg,'important');h.style.setProperty('background-size','cover','important');h.style.setProperty('background-position','center center','important');h.style.setProperty('background-repeat','no-repeat','important');}
     document.body.style.setProperty('background-image',wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+wallpaper.replace(/"/g,'%22')+'")':'none','important');
     document.body.style.setProperty('background-color','var(--bg,#f4f6f8)','important');
     if(wallpaper){document.body.style.setProperty('background-size','cover','important');document.body.style.setProperty('background-position','center center','important');document.body.style.setProperty('background-attachment','fixed','important');}
