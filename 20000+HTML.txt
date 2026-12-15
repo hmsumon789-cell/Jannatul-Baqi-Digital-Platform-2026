@@ -3786,7 +3786,6 @@ function _typeLabel(t){return t==='admin'?'Admin Account':'Madrasa Account'}
 function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 })();
 
-<script id="jb-superadmin-central-website-editor-2026-12-15">
 (function(){
   function isRoot(){var u=window.currentUser||currentUser||{},r=String(u.Role||u.role||'').toUpperCase().replace(/\s+/g,'_');return r==='SUPER_ADMIN'||r==='SUPERADMIN'||String(u.Username||u.username||'').toLowerCase()==='superadmin';}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
@@ -3825,12 +3824,12 @@ function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
     var box=document.getElementById('accountListUi');if(!box)return;
     var accounts=selectAccounts();box.innerHTML='';
     var title=document.createElement('div');title.className='account-manager-title';title.textContent='🖥️ কেন্দ্রীয় Website Editor';box.appendChild(title);
-    var note=document.createElement('div');note.className='account-manager-note';note.textContent='একটি Admin বা Madrasa Account নির্বাচন করে তার নিজস্ব ওয়েবসাইটের পরিচিতি, লোগো, হেডার, ব্যাকগ্রাউন্ড ও যোগাযোগের তথ্য সম্পাদনা করুন। মূল Super Admin Account এখানে সম্পাদনাযোগ্য নয়।';box.appendChild(note);
+    var note=document.createElement('div');note.className='account-manager-note';note.textContent='মূল ওয়েবসাইট অথবা কোনো Admin/Madrasa Account নির্বাচন করে সংশ্লিষ্ট ওয়েবসাইটের পরিচিতি, লোগো, হেডার, ব্যাকগ্রাউন্ড ও যোগাযোগের তথ্য সম্পাদনা করুন। মূল Super Admin-এর লগইন/নিরাপত্তা তথ্য এখানে পরিবর্তন করা যাবে না।';box.appendChild(note);
     if(!accounts.length){var empty=document.createElement('div');empty.className='account-card';empty.textContent='সম্পাদনার জন্য কোনো Admin/Madrasa Account পাওয়া যায়নি।';box.appendChild(empty);return;}
     var bar=document.createElement('div');bar.className='account-card';bar.style.display='grid';bar.style.gridTemplateColumns='repeat(auto-fit,minmax(220px,1fr))';bar.style.gap='10px';
     var lab=document.createElement('label');lab.textContent='ওয়েবসাইট / প্রতিষ্ঠান নির্বাচন করুন';lab.style.fontWeight='900';
     var sel=document.createElement('select');sel.id='jbWebsiteAccountSelect2026';sel.className='field';sel.style.width='100%';
-    accounts.forEach(function(a){var o=document.createElement('option');o.value=a.type+'|'+a.id;o.textContent=(a.type==='madrasa'?'মাদ্রাসা':'Admin')+' — '+a.name+' ('+a.username+')';sel.appendChild(o);});
+    accounts.forEach(function(a){var o=document.createElement('option');o.value=a.type+'|'+a.id;o.textContent=(a.type==='main'?'মূল ওয়েবসাইট':(a.type==='madrasa'?'মাদ্রাসা':'Admin'))+' — '+a.name+(a.type==='main'?'':' ('+a.username+')');sel.appendChild(o);});
     lab.appendChild(sel);bar.appendChild(lab);box.appendChild(bar);
     var editor=document.createElement('div');editor.id='jbWebsiteEditorForm2026';editor.className='account-card';editor.innerHTML='<div style="text-align:center;padding:18px;font-weight:900">⏳ ওয়েবসাইটের তথ্য লোড হচ্ছে…</div>';box.appendChild(editor);
     async function loadSelected(){
@@ -3882,7 +3881,6 @@ function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
     sel.onchange=loadSelected;await loadSelected();
   };
 })();
-</script>
 
 
 </script>
