@@ -3704,7 +3704,11 @@ function getAccountBranding20261104(token){
     hotline:String(account.Hotline||account.Mobile||''),
     email:String(account.Email||''),
     accountId:String(account.AdminID||account.MadrasaID||''),
-    status:String(account.Status||'PENDING')
+    status:String(account.Status||'PENDING'),
+    headerPhoto:accountImageUrl_(account.HeaderPhoto||''),
+    wallpaper:accountImageUrl_(account.Wallpaper||account.BackgroundPhoto||''),
+    headerTextColor:String(account.HeaderTextColor||'#ffffff'),
+    headerBackgroundColor:String(account.HeaderBackgroundColor||'#17365d')
   };
 }
 function saveOwnAccountLogo2026(token,imageDataUrl){
@@ -3735,6 +3739,110 @@ function saveOwnAccountLogo2026(token,imageDataUrl){
   log_(username,'update_logo',sheetName,'নিজস্ব Account Logo পরিবর্তন');
   return {ok:true,logo:accountImageUrl_(stored),message:'নিজস্ব লোগো সফলভাবে পরিবর্তন হয়েছে।'};
 }
+
+
+/* ===== SUPER ADMIN CENTRAL WEBSITE EDITOR — 2026-12-15 ===== */
+function verifyCentralWebsiteEditorSuperAdmin2026_(token){
+  const session=auth_(token),username=String(session.username||'').trim().toLowerCase();
+  if(!username||String(session.accountType||'admin').toLowerCase()==='madrasa')throw new Error('শুধু Master Super Admin Website Editor ব্যবহার করতে পারবেন।');
+  const sh=masterSpreadsheet_().getSheetByName(SHEETS.ADMINS);
+  if(!sh||sh.getLastRow()<2)throw new Error('Master Admin Registry পাওয়া যায়নি।');
+  const rows=sh.getDataRange().getValues(),headers=rows[0].map(function(v){return String(v||'').trim();});
+  const uc=headers.indexOf('Username'),rc=headers.indexOf('Role');
+  if(uc<0||rc<0)throw new Error('Super Admin পরিচয় কলাম পাওয়া যায়নি।');
+  const matches=rows.slice(1).filter(function(row){return String(row[uc]||'').trim().toLowerCase()===username;});
+  if(matches.length!==1)throw new Error('Master Super Admin পরিচয় এককভাবে যাচাই করা যায়নি।');
+  const role=String(matches[0][rc]||'').trim().toUpperCase().replace(/\s+/g,'_');
+  if(role!=='SUPER_ADMIN'&&role!=='SUPERADMIN')throw new Error('শুধু Super Admin Website Editor ব্যবহার করতে পারবেন।');
+  auth_(token);
+  return username;
+}
+function centralWebsiteAccountRow2026_(type,id){
+  type=String(type||'').trim().toLowerCase();id=String(id||'').trim();
+  if(!['admin','madrasa'].includes(type)||!id)throw new Error('Account Type বা ID সঠিক নয়।');
+  const sheetName=type==='madrasa'?SHEETS.MADRASAS:SHEETS.ADMINS;
+  const idKey=type==='madrasa'?'MadrasaID':'AdminID',sh=masterSpreadsheet_().getSheetByName(sheetName);
+  if(!sh||sh.getLastRow()<2)throw new Error('নির্বাচিত Account পাওয়া যায়নি।');
+  ensureAccountAppearanceColumns_();
+  const values=sh.getDataRange().getValues(),headers=values[0].map(function(v){return String(v||'').trim();});
+  const idCol=headers.indexOf(idKey),userCol=headers.indexOf('Username');
+  if(idCol<0||userCol<0)throw new Error('Account ID/Username কলাম পাওয়া যায়নি।');
+  const matches=[];
+  for(let i=1;i<values.length;i++)if(String(values[i][idCol]||'').trim()===id)matches.push(i+1);
+  if(matches.length!==1)throw new Error(matches.length?'একই Account ID একাধিকবার আছে; সম্পাদনা বন্ধ করা হয়েছে।':'Account পাওয়া যায়নি।');
+  const rowNo=matches[0],row=values[rowNo-1],account=objectFrom_(headers,row);
+  const role=String(account.Role||'').trim().toUpperCase().replace(/\s+/g,'_');
+  if(type==='admin'&&(String(account.Username||'').trim().toLowerCase()==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN'))throw new Error('মূল Super Admin Account এই Website Editor থেকে পরিবর্তন করা যাবে না।');
+  return {sheet:sh,rowNo:rowNo,headers:headers,account:account,username:String(account.Username||'').trim()};
+}
+function managedWebsiteSettingsSafe2026_(type,account){
+  account=account||{};
+  return {
+    ok:true,type:type,id:String(account[type==='madrasa'?'MadrasaID':'AdminID']||''),
+    username:String(account.Username||''),status:String(account.Status||'PENDING'),
+    name:String(account.Name||account.NameBN||account.InstitutionName||''),
+    nameAr:String(account.NameAR||''),nameEn:String(account.NameEN||''),
+    address:String(account.Address||''),mobile:String(account.Mobile||account.Hotline||''),
+    email:String(account.Email||''),logo:accountImageUrl_(account.Photo||account.Logo||''),
+    headerPhoto:accountImageUrl_(account.HeaderPhoto||''),
+    wallpaper:accountImageUrl_(account.Wallpaper||account.BackgroundPhoto||''),
+    headerTextColor:String(account.HeaderTextColor||'#ffffff'),
+    headerBackgroundColor:String(account.HeaderBackgroundColor||'#17365d'),
+    domain:String(account.Domain||''),domainStatus:String(account.DomainStatus||'')
+  };
+}
+function getManagedWebsiteSettings2026(token,type,id){
+  try{
+    verifyCentralWebsiteEditorSuperAdmin2026_(token);
+    const found=centralWebsiteAccountRow2026_(type,id);
+    return managedWebsiteSettingsSafe2026_(String(type).toLowerCase(),found.account);
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+function saveManagedWebsiteSettings2026(token,type,id,data){
+  let lock=null;
+  try{
+    const actor=verifyCentralWebsiteEditorSuperAdmin2026_(token);
+    lock=LockService.getScriptLock();
+    if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি Website Editor কাজ চলছে; একটু পরে চেষ্টা করুন।'};
+    verifyCentralWebsiteEditorSuperAdmin2026_(token);
+    const found=centralWebsiteAccountRow2026_(type,id),sh=found.sheet,headers=found.headers,rowNo=found.rowNo;
+    data=data&&typeof data==='object'?data:{};
+    const col=function(key){const i=headers.indexOf(key);if(i<0)throw new Error(key+' কলাম পাওয়া যায়নি।');return i+1;};
+    const clean=function(v,max){return String(v===undefined||v===null?'':v).replace(/[\x00-\x1F\x7F]/g,' ').trim().slice(0,max);};
+    const name=clean(data.name,180);
+    if(!name)throw new Error('প্রতিষ্ঠানের নাম খালি রাখা যাবে না।');
+    const textColor=clean(data.headerTextColor||'#ffffff',20),backgroundColor=clean(data.headerBackgroundColor||'#17365d',20);
+    if(!/^#[0-9a-f]{6}$/i.test(textColor)||!/^#[0-9a-f]{6}$/i.test(backgroundColor))throw new Error('রঙের কোড সঠিক নয়; যেমন #ffffff।');
+    const targetNameKey=String(type).toLowerCase()==='madrasa'?'Name':'NameBN';
+    const values={};
+    values[targetNameKey]=name;values.NameAR=clean(data.nameAr,180);values.NameEN=clean(data.nameEn,180);
+    values.Address=clean(data.address,500);values.Mobile=clean(data.mobile,40);values.Email=clean(data.email,180);
+    values.HeaderTextColor=textColor;values.HeaderBackgroundColor=backgroundColor;
+    const imageFields=[
+      {input:'logoDataUrl',clear:'clearLogo',column:'Photo',kind:'logo'},
+      {input:'headerPhotoDataUrl',clear:'clearHeaderPhoto',column:'HeaderPhoto',kind:'header'},
+      {input:'wallpaperDataUrl',clear:'clearWallpaper',column:'Wallpaper',kind:'wallpaper'}
+    ];
+    imageFields.forEach(function(item){
+      if(data[item.clear]===true){values[item.column]='';return;}
+      const raw=String(data[item.input]||'').trim();
+      if(!raw)return;
+      const m=raw.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+      if(!m)throw new Error(item.kind+' ছবি PNG, JPG অথবা WEBP হতে হবে।');
+      if(m[2].replace(/\s/g,'').length>7*1024*1024)throw new Error(item.kind+' ছবির আকার ৫ MB-এর বেশি হতে পারবে না।');
+      values[item.column]=storeAccountImage_(raw,found.username,item.kind);
+    });
+    Object.keys(values).forEach(function(key){sh.getRange(rowNo,col(key)).setValue(values[key]);});
+    SpreadsheetApp.flush();
+    log_(actor,'central-website-update',String(type),String(id)+' | '+Object.keys(values).join(','));
+    const latest=objectFrom_(headers,sh.getRange(rowNo,1,1,headers.length).getValues()[0]);
+    const result=managedWebsiteSettingsSafe2026_(String(type).toLowerCase(),latest);
+    result.message='ওয়েবসাইটের তথ্য সফলভাবে সংরক্ষণ হয়েছে। পরিবর্তন দেখতে সংশ্লিষ্ট মাদ্রাসার ওয়েবসাইট রিফ্রেশ/পুনরায় লগইন করুন।';
+    return result;
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
+}
+/* ===== END SUPER ADMIN CENTRAL WEBSITE EDITOR ===== */
 
 function stripAccountSecrets2026_(account){
   const safe=Object.assign({},account||{});
