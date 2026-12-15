@@ -3461,12 +3461,34 @@ async function applyKeraniganjBoardLogoToTenantHeader2026(){
     old.src=r.logo;
   }catch(e){console.warn('Regional board logo unavailable:',e);}
 }
+async function applyMainWebsiteBranding2026(){
+  try{
+    var r=await call('getMainWebsiteSettings2026',token);
+    if(!r||!r.ok)return;
+    var bn=document.querySelector('#app .header-content .title-bn'),ar=document.querySelector('#app .header-content .title-ar'),en=document.querySelector('#app .header-content .title-en');
+    var addr=document.querySelector('#app .header-address-line'),hot=document.querySelector('#app .header-hotline-email-line');
+    var img=document.getElementById('headerLogo'),footer=document.getElementById('contactFooter');
+    if(bn)bn.textContent=r.name||'';if(ar)ar.textContent=r.nameAr||'';if(en)en.textContent=r.nameEn||'';
+    if(addr)addr.textContent=r.address?'ঠিকানা: '+r.address:'';
+    if(hot)hot.textContent=(r.mobile?'হটলাইন: '+r.mobile:'')+(r.email?(r.mobile?' · ':'')+'ইমেইল: '+r.email:'');
+    if(img){if(r.logo){img.src=r.logo;img.alt=(r.name||'প্রতিষ্ঠান')+' Logo';img.style.display='block';}else{img.removeAttribute('src');img.style.display='none';}}
+    var header=document.querySelector('#app .header-top');
+    if(header){header.style.setProperty('background-image',r.headerPhoto?'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.36)),url("'+String(r.headerPhoto).replace(/"/g,'%22')+'")':'none','important');header.style.setProperty('background-color',r.headerBackgroundColor||'#17365d','important');}
+    document.body.style.setProperty('background-image',r.wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+String(r.wallpaper).replace(/"/g,'%22')+'")':'none','important');
+    if(r.wallpaper){document.body.style.setProperty('background-size','cover','important');document.body.style.setProperty('background-position','center center','important');document.body.style.setProperty('background-attachment','fixed','important');}
+    if(r.headerTextColor)document.querySelectorAll('#app .header-content,#app .header-content .title-bn,#app .header-content .title-ar,#app .header-content .title-en,#app .header-content .header-identity-contact').forEach(function(el){el.style.setProperty('color',r.headerTextColor,'important');});
+    var footerLogo=footer&&footer.querySelector('#contactLoginLogo2026'),footerName=footer&&footer.querySelector('.contact-name'),footerAddress=footer&&footer.querySelector('.contact-address'),footerInfo=footer&&footer.querySelector('.contact-info');
+    if(footerName)footerName.textContent=r.name||'';if(footerAddress)footerAddress.textContent=r.address||'';
+    if(footerLogo){if(r.logo){footerLogo.src=r.logo;footerLogo.style.display='block';}else{footerLogo.removeAttribute('src');footerLogo.style.display='none';}}
+    if(footerInfo){footerInfo.textContent='';if(r.mobile){var m=document.createElement('span');m.textContent='📞 হটলাইন: '+r.mobile;footerInfo.appendChild(m);}if(r.email){var e=document.createElement('span');e.textContent='✉️ '+r.email;footerInfo.appendChild(e);}}
+  }catch(e){console.error('Main website branding load failed:',e);}
+}
 async function applyAccountBranding20261104(){
   if(!token)return;
   try{
     var r=await call('getAccountBranding20261104',token);
     if(!r||!r.ok)return;
-    if(r.skip){ensureSuperAdminLogoEditor20261130();return;}
+    if(r.skip){ensureSuperAdminLogoEditor20261130();await applyMainWebsiteBranding2026();return;}
     var bn=document.querySelector('#app .header-content .title-bn');
     var ar=document.querySelector('#app .header-content .title-ar');
     var en=document.querySelector('#app .header-content .title-en');
@@ -3526,6 +3548,7 @@ async function applyAccountBranding20261104(){
     }
     var customHeader=document.querySelector('#app .header-top');
     if(customHeader){customHeader.style.setProperty('background-image',r.headerPhoto?'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.36)),url("'+String(r.headerPhoto).replace(/"/g,'%22')+'")':'none','important');customHeader.style.setProperty('background-color',r.headerBackgroundColor||'#17365d','important');}
+    document.body.style.setProperty('background-image',r.wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+String(r.wallpaper).replace(/"/g,'%22')+'")':'none','important');
     if(r.headerTextColor){document.querySelectorAll('#app .header-content,#app .header-content .title-bn,#app .header-content .title-ar,#app .header-content .title-en,#app .header-content .header-identity-contact').forEach(function(el){el.style.setProperty('color',r.headerTextColor,'important');});}
     if(r.accountType==="madrasa")await applyKeraniganjBoardLogoToTenantHeader2026();
   }catch(e){
@@ -3769,7 +3792,7 @@ function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
   function readImage(file){return new Promise(function(resolve,reject){if(!file){resolve('');return;}if(!/^image\/(png|jpeg|webp)$/i.test(file.type)||file.size>5*1024*1024){reject(new Error('PNG, JPG বা WEBP ছবি দিন; প্রতিটি সর্বোচ্চ ৫ MB।'));return;}var r=new FileReader();r.onload=function(){resolve(String(r.result||''));};r.onerror=reject;r.readAsDataURL(file);});}
   function selectAccounts(){
-    var d=window._accountData||{},all=[];
+    var d=window._accountData||{},all=[{type:'main',id:'MAIN',name:'মূল ওয়েবসাইট',username:'superadmin',status:'ACTIVE'}];
     (d.madrasas||[]).forEach(function(x){all.push({type:'madrasa',id:x.MadrasaID,name:x.Name||x.NameBN||x.Username,username:x.Username,status:x.Status});});
     (d.admins||[]).forEach(function(x){var role=String(x.Role||'').toUpperCase().replace(/\s+/g,'_');if(role!=='SUPER_ADMIN'&&role!=='SUPERADMIN'&&String(x.Username||'').toLowerCase()!=='superadmin')all.push({type:'admin',id:x.AdminID,name:x.NameBN||x.Name||x.Username,username:x.Username,status:x.Status});});
     return all.filter(function(x){return x.id&&x.username;});
@@ -3814,7 +3837,7 @@ function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
       var parts=sel.value.split('|'),type=parts[0],id=parts.slice(1).join('|');
       editor.innerHTML='<div style="text-align:center;padding:18px;font-weight:900">⏳ নির্বাচিত ওয়েবসাইটের তথ্য আনা হচ্ছে…</div>';
       try{
-        var r=await call('getManagedWebsiteSettings2026',token,type,id);
+        var r=type==='main'?await call('getMainWebsiteSettings2026',token):await call('getManagedWebsiteSettings2026',token,type,id);
         if(!r||!r.ok)throw new Error((r&&r.message)||'ওয়েবসাইটের তথ্য পাওয়া যায়নি।');
         editor.innerHTML='';
         var head=document.createElement('div');head.className='account-manager-title';head.textContent='সম্পাদনা: '+r.name;editor.appendChild(head);
@@ -3844,7 +3867,7 @@ function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
             payload.logoDataUrl=await readImage(document.getElementById('jbWebLogoFile2026').files[0]);
             payload.headerPhotoDataUrl=await readImage(document.getElementById('jbWebHeaderFile2026').files[0]);
             payload.wallpaperDataUrl=await readImage(document.getElementById('jbWebWallpaperFile2026').files[0]);
-            var z=await call('saveManagedWebsiteSettings2026',token,type,id,payload);
+            var z=type==='main'?await call('saveMainWebsiteSettings2026',token,payload):await call('saveManagedWebsiteSettings2026',token,type,id,payload);
             if(!z||!z.ok)throw new Error((z&&z.message)||'সংরক্ষণ ব্যর্থ হয়েছে।');
             toast(z.message||'ওয়েবসাইটের তথ্য সংরক্ষণ হয়েছে।');
             await loadSelected();
