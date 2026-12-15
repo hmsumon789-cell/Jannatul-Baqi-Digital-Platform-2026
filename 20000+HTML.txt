@@ -3473,6 +3473,8 @@ async function applyAccountBranding20261104(){
     var addr=document.querySelector('#app .header-address-line');
     var hot=document.querySelector('#app .header-hotline-email-line');
     var img=document.getElementById('headerLogo');
+    var loginLogo=document.getElementById('loginLogo');
+    var fallbackLogoSrc=loginLogo?(loginLogo.getAttribute('src')||loginLogo.src||''):'';
     var footer=document.getElementById('contactFooter');
     var footerLogo=footer&&footer.querySelector('#contactLoginLogo2026');
     var footerName=footer&&footer.querySelector('.contact-name');
@@ -3493,15 +3495,19 @@ async function applyAccountBranding20261104(){
         img.style.display='block';
         img.style.visibility='visible';
         img.style.opacity='1';
+      }else if(fallbackLogoSrc){
+        img.src=fallbackLogoSrc;
+        img.alt='জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানার মূল লোগো';
+        img.style.display='block';img.style.visibility='visible';img.style.opacity='1';
       }else{
-        img.removeAttribute('src');
-        img.style.display='none';
+        img.removeAttribute('src');img.style.display='none';
       }
     }
     if(footerName)footerName.textContent=r.name||'';
     if(footerAddress)footerAddress.textContent=r.address||'';
     if(footerLogo){
       if(r.logo){footerLogo.src=r.logo;footerLogo.alt=(r.name||'প্রতিষ্ঠান')+' Logo';footerLogo.style.display='block';}
+      else if(fallbackLogoSrc){footerLogo.src=fallbackLogoSrc;footerLogo.alt='জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানার মূল লোগো';footerLogo.style.display='block';}
       else{footerLogo.removeAttribute('src');footerLogo.style.display='none';}
     }
     if(footerInfo){
@@ -10924,7 +10930,7 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     if(!isCustom(u))return;
     document.body.classList.add('jb-custom-account');
     var logo=photoOf(u),logoEl=document.getElementById('headerLogo');
-    if(logoEl){if(logo){logoEl.src=logo;logoEl.alt=String(u.Name||u.NameBN||'প্রতিষ্ঠানের লোগো');logoEl.style.removeProperty('display');}else{logoEl.removeAttribute('src');logoEl.style.setProperty('display','none','important');}}
+    if(logoEl){if(logo){logoEl.src=logo;logoEl.alt=String(u.Name||u.NameBN||'প্রতিষ্ঠানের লোগো');logoEl.style.removeProperty('display');}else{var fallback=document.getElementById('loginLogo'),fallbackSrc=fallback?(fallback.getAttribute('src')||fallback.src||''):'';if(fallbackSrc){logoEl.src=fallbackSrc;logoEl.alt='জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানার মূল লোগো';logoEl.style.setProperty('display','block','important');logoEl.style.setProperty('visibility','visible','important');}else{logoEl.removeAttribute('src');logoEl.style.setProperty('display','none','important');}}}
     var p=headerPhotoOf(u),wallpaper=String(u.Wallpaper||u.wallpaper||u.BackgroundPhoto||u.backgroundPhoto||p||'').trim(),h=document.querySelector('#app .header-top');
     if(h){h.style.setProperty('background-image','none','important');h.style.setProperty('background-color','transparent','important');h.style.setProperty('background-size','cover','important');h.style.setProperty('background-position','center center','important');h.style.setProperty('background-repeat','no-repeat','important');}
     document.body.style.setProperty('background-image',wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+wallpaper.replace(/"/g,'%22')+'")':'none','important');
