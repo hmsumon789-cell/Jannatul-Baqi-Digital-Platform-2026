@@ -71,6 +71,12 @@ function getApprovedLoginWebAppUrl2026() {
 function doGet(e) {
   try{loadMainWebsiteConfigIntoApp2026_();}catch(ignore){}
   var p = (e && e.parameter) || {};
+  if (String(p.parent || '') === '1') {
+    return HtmlService.createHtmlOutputFromFile('ParentPortal')
+      .setTitle('অভিভাবক পোর্টাল | Jannatul Baqi')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   if (String(p.approvedLogin || '') === '1') {
     return HtmlService.createHtmlOutputFromFile('Index')
       .setTitle('অনুমোদিত মাদ্রাসা ও অ্যাডমিন লগইন')
@@ -7213,3 +7219,117 @@ function saveTenantPublicAdmissionApplication2026(madrasaId,data) {
   finally{lock.releaseLock();}
 }
 // ===== END TENANT-SPECIFIC PUBLIC ONLINE ADMISSION =====
+
+
+/* ===== LIVE PARENT PORTAL — SECURE GUARDIAN LINK REGISTRY =====
+ * Guardian links are issued only by an authenticated account operator
+ * after recording explicit guardian consent and its reference.
+ * Only SHA-256 hashes are stored; the raw code is returned once.
+ */
+const PARENT_PORTAL_LINK_INDEX_2026_ = 'PARENT_PORTAL_LINK_INDEX';
+const PARENT_PORTAL_LINK_HEADERS_2026_ = [
+  'Serial','LinkID','CodeHash','DatabaseId','AccountType','Username',
+  'StudentID','GuardianMobile','Relationship','ConsentReference',
+  'ConsentConfirmed','Status','ExpiresAt','CreatedAt','CreatedBy','RevokedAt'
+];
+
+function parentPortalIndexSheet2026_(){
+  const ss=masterSpreadsheet_();
+  return ensureSheet_(ss,PARENT_PORTAL_LINK_INDEX_2026_,PARENT_PORTAL_LINK_HEADERS_2026_);
+}
+function parentPortalDateText2026_(value){
+  if(value instanceof Date)return Utilities.formatDate(value,APP.timezone,'yyyy-MM-dd HH:mm:ss');
+  return value==null?'':String(value);
+}
+function createParentPortalLink2026(token,studentId,guardianMobile,relationship,consentConfirmed,consentReference){
+  let lock=null;
+  try{
+    const session=auth_(token);
+    if(!['admin','madrasa'].includes(String(session.accountType||'').toLowerCase()))
+      return {ok:false,message:'অনুমোদিত Admin/Madrasa Account প্রয়োজন।'};
+    if(consentConfirmed!==true)return {ok:false,message:'অভিভাবকের স্পষ্ট সম্মতি নিশ্চিত করতে হবে।'};
+    const sid=String(studentId||'').trim(),mobile=normalizeBdMobile_(guardianMobile);
+    const relation=String(relationship||'').trim().slice(0,80);
+    const consentRef=String(consentReference||'').trim().slice(0,120);
+    if(!sid||!/^01[3-9]\\d{8}$/.test(mobile))return {ok:false,message:'শিক্ষার্থী আইডি ও সঠিক অভিভাবক মোবাইল দিন।'};
+    if(!relation||!consentRef)return {ok:false,message:'অভিভাবকের সম্পর্ক এবং লিখিত/রেকর্ডকৃত সম্মতির রেফারেন্স দিন।'};
+    const db=tenantSpreadsheetForToken_(token);
+    const studentSheet=db.getSheetByName(SHEETS.STUDENTS);
+    if(!studentSheet||studentSheet.getLastRow()<2)return {ok:false,message:'এই প্রতিষ্ঠানের শিক্ষার্থী তালিকা পাওয়া যায়নি।'};
+    const vals=studentSheet.getDataRange().getValues(),heads=vals[0].map(String),sidCol=heads.indexOf('StudentID');
+    if(sidCol<0)return {ok:false,message:'StudentID কলাম পাওয়া যায়নি।'};
+    const matches=vals.slice(1).filter(r=>String(r[sidCol]||'').trim()===sid);
+    if(matches.length!==1)return {ok:false,message:'এই প্রতিষ্ঠানে শিক্ষার্থী আইডি একবারে শনাক্ত করা যায়নি।'};
+    lock=LockService.getScriptLock();
+    if(!lock.tryLock(10000))return {ok:false,message:'অন্য কাজ চলছে; একটু পরে চেষ্টা করুন।'};
+    const index=parentPortalIndexSheet2026_();
+    const raw='JBT-'+Utilities.getUuid().replace(/-/g,'').toUpperCase();
+    const hash=hash_(raw),now=new Date(),expires=new Date(now.getTime()+365*24*60*60*1000);
+    const linkId='JPL-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
+    const row=[
+      nextSerial_(index),linkId,hash,db.getId(),String(session.accountType||'').toLowerCase(),
+      String(session.username||''),sid,mobile,relation,consentRef,'YES','ACTIVE',
+      expires,now,String(session.username||''),''
+    ];
+    index.appendRow(row);
+    log_(String(session.username||''),'parent-portal-link-create',sid,linkId+' | consent='+consentRef);
+    return {ok:true,linkId:linkId,portalCode:raw,expiresAt:parentPortalDateText2026_(expires),
+      url:ScriptApp.getService().getUrl()+'?parent=1',message:'অভিভাবক লিংক তৈরি হয়েছে। কোডটি নিরাপদে অভিভাবককে দিন; পরে কোডটি আর দেখানো হবে না।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
+}
+function revokeParentPortalLink2026(token,linkId){
+  let lock=null;
+  try{
+    const actor=verifyCentralWebsiteEditorSuperAdmin2026_(token);
+    lock=LockService.getScriptLock();
+    if(!lock.tryLock(10000))return {ok:false,message:'অন্য কাজ চলছে; একটু পরে চেষ্টা করুন।'};
+    const sh=parentPortalIndexSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String);
+    const idCol=h.indexOf('LinkID'),statusCol=h.indexOf('Status'),revCol=h.indexOf('RevokedAt');
+    const rows=[];
+    for(let i=1;i<v.length;i++)if(String(v[i][idCol]||'')===String(linkId||''))rows.push(i+1);
+    if(rows.length!==1)return {ok:false,message:'অভিভাবক লিংক পাওয়া যায়নি বা একাধিক মিল রয়েছে।'};
+    sh.getRange(rows[0],statusCol+1).setValue('REVOKED');
+    sh.getRange(rows[0],revCol+1).setValue(new Date());
+    log_(actor,'parent-portal-link-revoke',String(linkId),'Revoked by Super Admin');
+    return {ok:true,message:'অভিভাবক লিংক বাতিল হয়েছে।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+  finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
+}
+function getParentStudentSummaryLive2026_(portalCode){
+  const code=String(portalCode||'').trim().toUpperCase();
+  if(!/^JBT-[A-F0-9]{32}$/.test(code))throw new Error('অভিভাবক কোড সঠিক নয়।');
+  const sh=parentPortalIndexSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String);
+  const col=k=>h.indexOf(k),hash=hash_(code);
+  const matches=v.slice(1).filter(r=>String(r[col('CodeHash')]||'')===hash);
+  if(matches.length!==1)throw new Error('কোডটি ভুল অথবা বাতিল।');
+  const link=objectFrom_(h,matches[0]);
+  if(String(link.Status).toUpperCase()!=='ACTIVE'||String(link.ConsentConfirmed).toUpperCase()!=='YES')
+    throw new Error('অভিভাবক লিংকটি সক্রিয় বা সম্মতিপ্রাপ্ত নয়।');
+  const expiry=new Date(link.ExpiresAt).getTime();
+  if(!Number.isFinite(expiry)||expiry<=Date.now())throw new Error('অভিভাবক লিংকের মেয়াদ শেষ হয়েছে।');
+  const dbId=String(link.DatabaseId||'').trim();
+  if(!dbId)throw new Error('প্রতিষ্ঠানের ডেটাবেস সংযোগ পাওয়া যায়নি।');
+  const db=dbId===masterSpreadsheet_().getId()?masterSpreadsheet_():SpreadsheetApp.openById(dbId);
+  const read=(name)=>{const x=db.getSheetByName(name);if(!x||x.getLastRow()<2)return [];
+    const a=x.getDataRange().getValues(),hh=a[0].map(String);
+    return a.slice(1).map(r=>objectFrom_(hh,r));};
+  const students=read(SHEETS.STUDENTS).filter(x=>String(x.StudentID||'')===String(link.StudentID));
+  if(students.length!==1)throw new Error('শিক্ষার্থীর তথ্য পাওয়া যায়নি।');
+  const st=students[0];
+  const attendance=read(SHEETS.ATTENDANCE).filter(x=>String(x.StudentID||'')===String(link.StudentID))
+    .slice(-30).reverse().map(x=>({date:parentPortalDateText2026_(x.Date),status:String(x.Status||''),note:String(x.Note||'')}));
+  const results=read(SHEETS.RESULTS).filter(x=>String(x.StudentID||'')===String(link.StudentID)&&
+    ['TRUE','YES','PUBLISHED','1'].includes(String(x.Published||'').toUpperCase()))
+    .map(x=>({examName:String(x.Exam||''),subject:String(x.SubjectData||''),marks:String(x.Total==null?'':x.Total),
+      grade:String(x.Grade||''),publishedAt:parentPortalDateText2026_(x.Date)}));
+  const notices=read(SHEETS.NOTICES).filter(x=>['ACTIVE','PUBLISHED'].includes(String(x.Status||'').toUpperCase()))
+    .slice(-30).reverse().map(x=>({title:String(x.TitleBN||''),body:String(x.BodyBN||''),publishedAt:parentPortalDateText2026_(x.Date)}));
+  return {student:{StudentID:String(st.StudentID||''),NameBN:String(st.NameBN||''),Class:String(st.Class||''),Branch:String(st.Branch||'')},
+    attendance:attendance,results:results,notices:notices};
+}
+function getParentPortalDataForWeb2026(portalCode){
+  try{return Object.assign({ok:true},getParentStudentSummaryLive2026_(portalCode));}
+  catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+/* ===== END LIVE PARENT PORTAL LINK REGISTRY ===== */
