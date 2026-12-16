@@ -7241,7 +7241,7 @@ function parentPortalDateText2026_(value){
   if(value instanceof Date)return Utilities.formatDate(value,APP.timezone,'yyyy-MM-dd HH:mm:ss');
   return value==null?'':String(value);
 }
-function createParentPortalLink2026(token,studentId,guardianMobile,relationship,consentConfirmed,consentReference){
+function createParentPortalLink2026(token,studentId,guardianMobile,relationship,consentConfirmed,consentReference,challengeId){
   let lock=null;
   try{
     const session=auth_(token);
@@ -7253,6 +7253,10 @@ function createParentPortalLink2026(token,studentId,guardianMobile,relationship,
     const consentRef=String(consentReference||'').trim().slice(0,120);
     if(!sid||!/^01[3-9]\d{8}$/.test(mobile))return {ok:false,message:'শিক্ষার্থী আইডি ও সঠিক অভিভাবক মোবাইল দিন।'};
     if(!relation||!consentRef)return {ok:false,message:'অভিভাবকের সম্পর্ক এবং লিখিত/রেকর্ডকৃত সম্মতির রেফারেন্স দিন।'};
+    const otpSh=ensureSheet_(masterSpreadsheet_(),'PARENT_PORTAL_OTP_2026',['Serial','ChallengeID','Username','StudentID','GuardianMobile','Relationship','ConsentReference','CodeHash','ExpiresAt','Status','Attempts','CreatedAt','VerifiedAt']);
+    const ov=otpSh.getDataRange().getValues(),oh=ov[0].map(String),oc=k=>oh.indexOf(k);
+    const otpMatches=ov.slice(1).filter(r=>String(r[oc('ChallengeID')]||'')===String(challengeId||'')&&String(r[oc('Username')]||'')===String(session.username||'')&&String(r[oc('StudentID')]||'')===sid&&String(r[oc('GuardianMobile')]||'')===mobile&&String(r[oc('Relationship')]||'')===relation&&String(r[oc('ConsentReference')]||'')===consentRef&&String(r[oc('Status')]||'')==='VERIFIED'&&new Date(r[oc('ExpiresAt')]).getTime()>Date.now());
+    if(otpMatches.length!==1)return {ok:false,message:'অভিভাবকের মোবাইল OTP যাচাই সম্পন্ন হয়নি বা মেয়াদ শেষ।'};
     const db=tenantSpreadsheetForToken_(token);
     const studentSheet=db.getSheetByName(SHEETS.STUDENTS);
     if(!studentSheet||studentSheet.getLastRow()<2)return {ok:false,message:'এই প্রতিষ্ঠানের শিক্ষার্থী তালিকা পাওয়া যায়নি।'};
@@ -7331,6 +7335,40 @@ function getParentStudentSummaryLive2026_(portalCode){
 function getParentPortalDataForWeb2026(portalCode){
   try{return Object.assign({ok:true},getParentStudentSummaryLive2026_(portalCode));}
   catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+function sendParentGuardianOtp2026(token,studentId,guardianMobile,relationship,consentReference){
+ try{
+  const session=auth_(token);if(!['admin','madrasa'].includes(String(session.accountType||'').toLowerCase()))return {ok:false,message:'প্রতিষ্ঠানের Admin/Madrasa Account প্রয়োজন।'};
+  const sid=String(studentId||'').trim(),mobile=normalizeBdMobile_(guardianMobile),rel=String(relationship||'').trim().slice(0,80),ref=String(consentReference||'').trim().slice(0,120);
+  if(!sid||!/^01[3-9]\d{8}$/.test(mobile)||!rel||!ref)return {ok:false,message:'শিক্ষার্থী আইডি, সঠিক মোবাইল, সম্পর্ক ও সম্মতির রেফারেন্স দিন।'};
+  const db=tenantSpreadsheetForToken_(token),st=db.getSheetByName(SHEETS.STUDENTS);if(!st||st.getLastRow()<2)return {ok:false,message:'শিক্ষার্থী তালিকা পাওয়া যায়নি。'};
+  const v=st.getDataRange().getValues(),h=v[0].map(String),idc=h.indexOf('StudentID');if(idc<0||v.slice(1).filter(r=>String(r[idc]||'').trim()===sid).length!==1)return {ok:false,message:'শিক্ষার্থী আইডি এককভাবে যাচাই হয়নি।'};
+  const otp=String(generateOtp_()),challenge='POTP-'+Utilities.getUuid(),expiry=new Date(Date.now()+300000);
+  const sh=ensureSheet_(masterSpreadsheet_(),'PARENT_PORTAL_OTP_2026',['Serial','ChallengeID','Username','StudentID','GuardianMobile','Relationship','ConsentReference','CodeHash','ExpiresAt','Status','Attempts','CreatedAt','VerifiedAt']);
+  const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return {ok:false,message:'অন্য কাজ চলছে; পরে চেষ্টা করুন।'};
+  try{
+   const old=sh.getDataRange().getValues(),hh=old[0].map(String),uc=hh.indexOf('Username'),sc=hh.indexOf('StudentID'),mc=hh.indexOf('GuardianMobile'),stc=hh.indexOf('Status');
+   for(let i=1;i<old.length;i++)if(String(old[i][uc]||'')===String(session.username||'')&&String(old[i][sc]||'')===sid&&String(old[i][mc]||'')===mobile&&String(old[i][stc]||'')==='PENDING')sh.getRange(i+1,stc+1).setValue('SUPERSEDED');
+   sh.appendRow([nextSerial_(sh),challenge,String(session.username||''),sid,mobile,rel,ref,hash_(otp),expiry,'PENDING',0,now_(),'']);
+   const q=ensureSheet_(db,SHEETS.SMS_QUEUE,HEADERS[SHEETS.SMS_QUEUE]);q.appendRow([nextSerial_(q),'SMS-'+Utilities.getUuid(),mobile,'অভিভাবক পোর্টাল OTP: '+otp+'। ৫ মিনিটের মধ্যে ব্যবহার করুন।','QUEUED','','',now_()]);
+   log_(String(session.username||''),'parent-portal-otp-queued',sid,'challenge='+challenge);
+  }finally{lock.releaseLock();}
+  return {ok:true,challengeId:challenge,expiresAt:parentPortalDateText2026_(expiry),message:'OTP SMS_QUEUE-তে যুক্ত হয়েছে। SMS Gateway থেকে পাঠানো নিশ্চিত না হওয়া পর্যন্ত পৌঁছেছে ধরে নেবেন না।'};
+ }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+function verifyParentGuardianOtp2026(token,challengeId,otp){
+ try{
+  const session=auth_(token),code=normalizeOtpDigits2026_(otp);if(!/^\d{6}$/.test(code))return {ok:false,message:'৬ সংখ্যার OTP লিখুন।'};
+  const sh=masterSpreadsheet_().getSheetByName('PARENT_PORTAL_OTP_2026');if(!sh||sh.getLastRow()<2)return {ok:false,message:'OTP অনুরোধ পাওয়া যায়নি।'};
+  const v=sh.getDataRange().getValues(),h=v[0].map(String),ix=k=>h.indexOf(k),rows=[];
+  for(let i=1;i<v.length;i++)if(String(v[i][ix('ChallengeID')]||'')===String(challengeId||'')&&String(v[i][ix('Username')]||'')===String(session.username||''))rows.push(i+1);
+  if(rows.length!==1)return {ok:false,message:'OTP অনুরোধ পাওয়া যায়নি।'};
+  const n=rows[0],row=sh.getRange(n,1,1,sh.getLastColumn()).getValues()[0];if(String(row[ix('Status')]||'')!=='PENDING')return {ok:false,message:'OTP অনুরোধ সক্রিয় নেই।'};
+  if(new Date(row[ix('ExpiresAt')]).getTime()<=Date.now()){sh.getRange(n,ix('Status')+1).setValue('EXPIRED');return {ok:false,message:'OTP-এর মেয়াদ শেষ। নতুন OTP নিন।'};}
+  const attempts=Number(row[ix('Attempts')]||0)+1;sh.getRange(n,ix('Attempts')+1).setValue(attempts);if(attempts>5){sh.getRange(n,ix('Status')+1).setValue('LOCKED');return {ok:false,message:'৫ বার ভুল OTP দেওয়ায় বন্ধ হয়েছে।'};}
+  if(hash_(code)!==String(row[ix('CodeHash')]||''))return {ok:false,message:'OTP সঠিক নয়।'};
+  sh.getRange(n,ix('Status')+1).setValue('VERIFIED');sh.getRange(n,ix('VerifiedAt')+1).setValue(now_());log_(String(session.username||''),'parent-portal-otp-verified',String(row[ix('StudentID')]||''),String(challengeId));return {ok:true,message:'অভিভাবকের মোবাইল OTP যাচাই সফল।'};
+ }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
 function parentPortalSettingsSheet2026_(ss){return ensureSheet_(ss,SHEETS.CONFIG,HEADERS[SHEETS.CONFIG]||['Key','Value','UpdatedAt']);}
 function parentPortalSettingsMap2026_(ss){const sh=parentPortalSettingsSheet2026_(ss),v=sh.getDataRange().getValues(),o={};for(let i=1;i<v.length;i++){const k=String(v[i][0]||'');if(k.indexOf('PARENT_PORTAL_')===0)o[k]=String(v[i][1]||'');}return o;}
