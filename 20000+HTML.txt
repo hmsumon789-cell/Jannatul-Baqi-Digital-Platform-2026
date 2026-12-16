@@ -3480,7 +3480,8 @@ async function applyMainWebsiteBranding2026(){
     if(hot)hot.textContent=(r.mobile?'হটলাইন: '+r.mobile:'')+(r.email?(r.mobile?' · ':'')+'ইমেইল: '+r.email:'');
     if(img){if(r.logo){img.src=r.logo;img.alt=(r.name||'প্রতিষ্ঠান')+' Logo';img.style.display='block';}else{img.removeAttribute('src');img.style.display='none';}}
     var header=document.querySelector('#app .header-top');
-    if(header){header.style.setProperty('background-image',r.headerPhoto?'linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.36)),url("'+String(r.headerPhoto).replace(/"/g,'%22')+'")':'none','important');header.style.setProperty('background-color',r.headerBackgroundColor||'#17365d','important');}
+    /* মূল ড্যাশবোর্ডে লোগো ও দুই ঘড়ির পেছনে আলাদা রঙিন/ধূসর ব্যান্ড নয়—পেছনের slideshow দৃশ্যমান থাকবে। */
+    if(header){header.style.setProperty('background-image','none','important');header.style.setProperty('background-color','transparent','important');}
     document.body.style.setProperty('background-image',r.wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+String(r.wallpaper).replace(/"/g,'%22')+'")':'none','important');
     if(r.wallpaper){document.body.style.setProperty('background-size','cover','important');document.body.style.setProperty('background-position','center center','important');document.body.style.setProperty('background-attachment','fixed','important');}
     if(r.headerTextColor)document.querySelectorAll('#app .header-content,#app .header-content .title-bn,#app .header-content .title-ar,#app .header-content .title-en,#app .header-content .header-identity-contact').forEach(function(el){el.style.setProperty('color',r.headerTextColor,'important');});
