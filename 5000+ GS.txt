@@ -2236,7 +2236,7 @@ function savePublicAdmissionApplication2026(data) {
     SpreadsheetApp.flush();
     let autoDocuments=null;
     try{autoDocuments=ensureAutoPersonDocuments_('STUDENTS',src,src.StudentID);}catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
-    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','PUBLIC-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'admin','PUBLIC_LOGIN');\n    if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};\n    return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID},studentWorkflow:{studentId:src.StudentID,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
+    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','PUBLIC-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'admin','PUBLIC_LOGIN',true);\n    if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};\n    return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID},studentWorkflow:{studentId:src.StudentID,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
   } catch(err) {
     return {ok:false,message:'ভর্তি আবেদন সংরক্ষণ করা যায়নি: '+String(err&&err.message||err)};
   } finally { lock.releaseLock(); }
@@ -2463,7 +2463,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   const sid=String((workflow&&workflow.studentId)||data.StudentID||'').trim();
   if(sid&&headers.indexOf('StudentID')>=0)sh.getRange(rowNum,headers.indexOf('StudentID')+1).setValue(sid);
   SpreadsheetApp.flush();
-  const guardianCode=issueParentGuardianCode2026_(ss,sid,admissionFormData.GuardianMobile||admissionFormData.WhatsApp||admissionFormData.Mobile,admissionFormData.GuardianRelationship||admissionFormData.GuardianType||'অভিভাবক','DASHBOARD-ADMISSION:'+admissionId,admissionFormData.Session||new Date().getFullYear(),auth_(token).accountType,auth_(token).username);\n  if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};\n  return {ok:true,row:{AdmissionID:admissionId,StudentID:sid},studentWorkflow:workflow,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',message:'ভর্তি আবেদন সংরক্ষিত হয়েছে; প্রশাসনিক অনুমোদন ও পেমেন্ট যাচাই প্রযোজ্য।'};
+  const guardianCode=issueParentGuardianCode2026_(ss,sid,admissionFormData.GuardianMobile||admissionFormData.WhatsApp||admissionFormData.Mobile,admissionFormData.GuardianRelationship||admissionFormData.GuardianType||'অভিভাবক','DASHBOARD-ADMISSION:'+admissionId,admissionFormData.Session||new Date().getFullYear(),auth_(token).accountType,auth_(token).username,true);\n  if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};\n  return {ok:true,row:{AdmissionID:admissionId,StudentID:sid},studentWorkflow:workflow,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',message:'ভর্তি আবেদন সংরক্ষিত হয়েছে; প্রশাসনিক অনুমোদন ও পেমেন্ট যাচাই প্রযোজ্য।'};
 }
 
 function listAllTenantStudentsForSuperAdmin2026_() {
@@ -7214,7 +7214,7 @@ function saveTenantPublicAdmissionApplication2026(madrasaId,data) {
     SpreadsheetApp.flush();
     let autoDocuments=null;
     try{autoDocuments=ensureAutoPersonDocuments_('STUDENTS',src,src.StudentID,ss);}catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
-    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','TENANT-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'madrasa',account.Username||account.MadrasaID);\n    if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};\n    return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID},studentWorkflow:{studentId:src.StudentID,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
+    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','TENANT-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'madrasa',account.Username||account.MadrasaID,true);\n    if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};\n    return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID},studentWorkflow:{studentId:src.StudentID,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
   }catch(err){return {ok:false,message:'ভর্তি আবেদন সংরক্ষণ করা যায়নি: '+String(err&&err.message||err)};}
   finally{lock.releaseLock();}
 }
@@ -7242,13 +7242,13 @@ function parentPortalDateText2026_(value){
   return value==null?'':String(value);
 }
 
-function issueParentGuardianCode2026_(db,studentId,guardianMobile,relationship,consentReference,admissionYear,accountType,username){
+function issueParentGuardianCode2026_(db,studentId,guardianMobile,relationship,consentReference,admissionYear,accountType,username,lockAlreadyHeld){
   let lock=null;
   try{
     const sid=String(studentId||'').trim(),mobile=normalizeBdMobile_(guardianMobile||'');
     const relation=String(relationship||'অভিভাবক').trim().slice(0,80),ref=String(consentReference||'').trim().slice(0,120);
     if(!db||!sid||!ref)return {ok:false,message:'শিক্ষার্থী, ডেটাবেস ও সম্মতির রেফারেন্স আবশ্যক।'};
-    lock=LockService.getScriptLock();if(!lock.tryLock(15000))return {ok:false,message:'কোড তৈরির কাজ চলছে; পরে চেষ্টা করুন।'};
+    if(!lockAlreadyHeld){lock=LockService.getScriptLock();if(!lock.tryLock(15000))return {ok:false,message:'কোড তৈরির কাজ চলছে; পরে চেষ্টা করুন।'};}
     const sh=parentPortalIndexSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),ix=k=>h.indexOf(k);
     const old=v.slice(1).find(r=>String(r[ix('DatabaseId')]||'')===db.getId()&&String(r[ix('StudentID')]||'')===sid&&String(r[ix('Status')]||'').toUpperCase()==='ACTIVE');
     if(old)return {ok:true,alreadyExists:true,linkId:String(old[ix('LinkID')]||''),message:'এই শিক্ষার্থীর অভিভাবক কোড আগে থেকেই আছে; নিরাপত্তার জন্য পুনরায় দেখানো হবে না।'};
@@ -7259,7 +7259,7 @@ function issueParentGuardianCode2026_(db,studentId,guardianMobile,relationship,c
     const now=new Date(),expires=new Date(now.getTime()+365*24*60*60*1000),linkId='JPL-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
     sh.appendRow([nextSerial_(sh),linkId,hash,db.getId(),String(accountType||'madrasa').toLowerCase(),String(username||''),sid,mobile,relation,ref,'YES','ACTIVE',expires,now,String(username||''),'']);
     log_(String(username||'system'),'parent-portal-code-create',sid,'consent='+ref);
-    return {ok:true,portalCode:code,linkId:linkId,expiresAt:parentPortalDateText2026_(expires),message:'নতুন অভিভাবক কোড তৈরি হয়েছে। কোডটি এখনই সংরক্ষণ করুন।'};
+    return {ok:true,portalCode:code,linkId:linkId,url:ScriptApp.getService().getUrl()+'?parent=1',expiresAt:parentPortalDateText2026_(expires),message:'নতুন অভিভাবক কোড তৈরি হয়েছে। কোডটি এখনই সংরক্ষণ করুন।'};
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
   finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
 }
@@ -7342,7 +7342,7 @@ function revokeParentPortalLink2026(token,linkId){
 }
 function getParentStudentSummaryLive2026_(portalCode){
   const code=String(portalCode||'').trim().toUpperCase();
-  if(!/^JBT-\\d{4}-\\d{6}-MRS$/.test(code))throw new Error('অভিভাবক কোড সঠিক নয়।');
+  if(!/^JBT-\d{4}-\d{6}-MRS$/.test(code))throw new Error('অভিভাবক কোড সঠিক নয়।');
   const sh=parentPortalIndexSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String);
   const col=k=>h.indexOf(k),hash=hash_(code);
   const matches=v.slice(1).filter(r=>String(r[col('CodeHash')]||'')===hash);
