@@ -7274,63 +7274,54 @@ function issueParentGuardianCode2026_(db,studentId,guardianMobile,relationship,c
 }
 
 function createParentPortalLink2026(token,studentId,guardianMobile,relationship,consentConfirmed,consentReference){
-  try{
-    const session=auth_(token);
-    if(!['admin','madrasa'].includes(String(session.accountType||'').toLowerCase()))return {ok:false,message:'অনুমোদিত Admin/Madrasa Account প্রয়োজন।'};
-    if(consentConfirmed!==true)return {ok:false,message:'অভিভাবকের স্পষ্ট সম্মতি নিশ্চিত করতে হবে।'};
-    const sid=String(studentId||'').trim(),mobile=normalizeBdMobile_(guardianMobile),rel=String(relationship||'').trim(),ref=String(consentReference||'').trim();
-    if(!sid||!/^01[3-9]\d{8}$/.test(mobile)||!rel||!ref)return {ok:false,message:'শিক্ষার্থী ID, সঠিক মোবাইল, সম্পর্ক ও সম্মতির রেফারেন্স দিন।'};
-    const db=tenantSpreadsheetForToken_(token),st=db.getSheetByName(SHEETS.STUDENTS);
-    if(!st||st.getLastRow()<2)return {ok:false,message:'শিক্ষার্থী তালিকা পাওয়া যায়নি।'};
-    const v=st.getDataRange().getValues(),h=v[0].map(String),c=h.indexOf('StudentID');
-    if(c<0||v.slice(1).filter(r=>String(r[c]||'').trim()===sid).length!==1)return {ok:false,message:'শিক্ষার্থী ID এককভাবে যাচাই হয়নি।'};
-    return issueParentGuardianCode2026_(db,sid,mobile,rel,ref,new Date().getFullYear(),session.accountType,session.username);
-  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
-}
-
   let lock=null;
   try{
     const session=auth_(token);
     if(!['admin','madrasa'].includes(String(session.accountType||'').toLowerCase()))
       return {ok:false,message:'অনুমোদিত Admin/Madrasa Account প্রয়োজন।'};
-    if(consentConfirmed!==true)return {ok:false,message:'অভিভাবকের স্পষ্ট সম্মতি নিশ্চিত করতে হবে।'};
-    const sid=String(studentId||'').trim(),mobile=normalizeBdMobile_(guardianMobile);
-    const relation=String(relationship||'').trim().slice(0,80);
-    const consentRef=String(consentReference||'').trim().slice(0,120);
-    if(!sid||!/^01[3-9]\d{8}$/.test(mobile))return {ok:false,message:'শিক্ষার্থী আইডি ও সঠিক অভিভাবক মোবাইল দিন।'};
-    if(!relation||!consentRef)return {ok:false,message:'অভিভাবকের সম্পর্ক এবং লিখিত/রেকর্ডকৃত সম্মতির রেফারেন্স দিন।'};
-    const otpSh=ensureSheet_(masterSpreadsheet_(),'PARENT_PORTAL_OTP_2026',['Serial','ChallengeID','Username','StudentID','GuardianMobile','Relationship','ConsentReference','CodeHash','ExpiresAt','Status','Attempts','CreatedAt','VerifiedAt']);
-    const ov=otpSh.getDataRange().getValues(),oh=ov[0].map(String),oc=k=>oh.indexOf(k);
-    const otpMatches=[];for(let oi=1;oi<ov.length;oi++){const rr=ov[oi];if(String(rr[oc('ChallengeID')]||'')===String(challengeId||'')&&String(rr[oc('Username')]||'')===String(session.username||'')&&String(rr[oc('StudentID')]||'')===sid&&String(rr[oc('GuardianMobile')]||'')===mobile&&String(rr[oc('Relationship')]||'')===relation&&String(rr[oc('ConsentReference')]||'')===consentRef&&String(rr[oc('Status')]||'')==='VERIFIED'&&new Date(rr[oc('ExpiresAt')]).getTime()>Date.now())otpMatches.push(oi+1);}
-    if(otpMatches.length!==1)return {ok:false,message:'অভিভাবকের মোবাইল OTP যাচাই সম্পন্ন হয়নি বা মেয়াদ শেষ।'};
+    if(consentConfirmed!==true)
+      return {ok:false,message:'অভিভাবকের স্পষ্ট সম্মতি নিশ্চিত করতে হবে।'};
+
+    const sid=String(studentId||'').trim();
+    const mobile=normalizeBdMobile_(guardianMobile);
+    const rel=String(relationship||'').trim().slice(0,80);
+    const ref=String(consentReference||'').trim().slice(0,120);
+    if(!sid||!/^01[3-9]\d{8}$/.test(mobile))
+      return {ok:false,message:'শিক্ষার্থী ID ও সঠিক অভিভাবক মোবাইল দিন।'};
+    if(!rel||!ref)
+      return {ok:false,message:'অভিভাবকের সম্পর্ক এবং সম্মতির রেফারেন্স দিন।'};
+
     const db=tenantSpreadsheetForToken_(token);
     const studentSheet=db.getSheetByName(SHEETS.STUDENTS);
-    if(!studentSheet||studentSheet.getLastRow()<2)return {ok:false,message:'এই প্রতিষ্ঠানের শিক্ষার্থী তালিকা পাওয়া যায়নি।'};
-    const vals=studentSheet.getDataRange().getValues(),heads=vals[0].map(String),sidCol=heads.indexOf('StudentID');
-    if(sidCol<0)return {ok:false,message:'StudentID কলাম পাওয়া যায়নি।'};
-    const matches=vals.slice(1).filter(r=>String(r[sidCol]||'').trim()===sid);
-    if(matches.length!==1)return {ok:false,message:'এই প্রতিষ্ঠানে শিক্ষার্থী আইডি একবারে শনাক্ত করা যায়নি।'};
+    if(!studentSheet||studentSheet.getLastRow()<2)
+      return {ok:false,message:'এই প্রতিষ্ঠানের শিক্ষার্থী তালিকা পাওয়া যায়নি।'};
+
+    const values=studentSheet.getDataRange().getValues();
+    const headers=values[0].map(String);
+    const studentIdCol=headers.indexOf('StudentID');
+    if(studentIdCol<0)
+      return {ok:false,message:'StudentID কলাম পাওয়া যায়নি।'};
+    const matches=values.slice(1).filter(row=>String(row[studentIdCol]||'').trim()===sid);
+    if(matches.length!==1)
+      return {ok:false,message:'এই প্রতিষ্ঠানে শিক্ষার্থী ID একবারে শনাক্ত করা যায়নি।'};
+
     lock=LockService.getScriptLock();
-    if(!lock.tryLock(10000))return {ok:false,message:'অন্য কাজ চলছে; একটু পরে চেষ্টা করুন।'};
-    const otpFresh=otpSh.getRange(otpMatches[0],1,1,otpSh.getLastColumn()).getValues()[0];
-    if(String(otpFresh[oc('Status')]||'')!=='VERIFIED'||new Date(otpFresh[oc('ExpiresAt')]).getTime()<=Date.now())return {ok:false,message:'OTP ইতিমধ্যে ব্যবহৃত, বাতিল বা মেয়াদোত্তীর্ণ। নতুন OTP নিন।'};
-    const index=parentPortalIndexSheet2026_();
-    const raw='JBT-'+Utilities.getUuid().replace(/-/g,'').toUpperCase();
-    const hash=hash_(raw),now=new Date(),expires=new Date(now.getTime()+365*24*60*60*1000);
-    const linkId='JPL-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
-    const row=[
-      nextSerial_(index),linkId,hash,db.getId(),String(session.accountType||'').toLowerCase(),
-      String(session.username||''),sid,mobile,relation,consentRef,'YES','ACTIVE',
-      expires,now,String(session.username||''),''
-    ];
-    index.appendRow(row);
-    otpSh.getRange(otpMatches[0],oc('Status')+1).setValue('CONSUMED');
-    log_(String(session.username||''),'parent-portal-link-create',sid,linkId+' | consent='+consentRef);
-    return {ok:true,linkId:linkId,portalCode:raw,expiresAt:parentPortalDateText2026_(expires),
-      url:ScriptApp.getService().getUrl()+'?parent=1',message:'অভিভাবক লিংক তৈরি হয়েছে। কোডটি নিরাপদে অভিভাবককে দিন; পরে কোডটি আর দেখানো হবে না।'};
-  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
-  finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
+    if(!lock.tryLock(15000))
+      return {ok:false,message:'কোড তৈরির কাজ চলছে; পরে চেষ্টা করুন।'};
+
+    // OTP সম্পূর্ণ বাদ। সম্মতি নিশ্চিত হলেই নির্ধারিত JBT কোড তৈরি হবে।
+    // issueParentGuardianCode2026_ কেবল JBT-YYYY-######-MRS কোড তৈরি করে।
+    return issueParentGuardianCode2026_(
+      db,sid,mobile,rel,ref,new Date().getFullYear(),
+      session.accountType,session.username,true
+    );
+  }catch(e){
+    return {ok:false,message:String(e&&e.message||e)};
+  }finally{
+    if(lock)try{lock.releaseLock();}catch(ignore){}
+  }
 }
+
 function revokeParentPortalLink2026(token,linkId){
   let lock=null;
   try{
