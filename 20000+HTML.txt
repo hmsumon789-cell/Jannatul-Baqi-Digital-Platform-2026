@@ -3900,6 +3900,18 @@ function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
         var uploadAudio=document.createElement('button');uploadAudio.type='button';uploadAudio.className='secondary';uploadAudio.textContent='⬆️ অডিও আপলোড';
         uploadAudio.onclick=async function(){var file=audioInput.files&&audioInput.files[0];if(!file){toast('আগে অডিও ফাইল নির্বাচন করুন।');return;}if(file.size>10*1024*1024){toast('অডিও ফাইল ১০ MB-এর বেশি হতে পারবে না।');return;}uploadAudio.disabled=true;try{var dataUrl=await new Promise(function(resolve,reject){var fr=new FileReader();fr.onload=function(){resolve(String(fr.result||''));};fr.onerror=reject;fr.readAsDataURL(file);});var z=await call('saveParentPortalAudio2026',token,type,id,dataUrl,file.name,file.type);if(!z||!z.ok)throw new Error((z&&z.message)||'অডিও আপলোড হয়নি।');audioStatus.textContent='আপলোড হয়েছে: '+file.name;if(z.settings&&z.settings.audioUrl){var ap=document.createElement('audio');ap.controls=true;ap.src=z.settings.audioUrl;ap.style.cssText='width:100%;margin-top:8px;';portalBox.appendChild(ap);}toast(z.message||'অডিও সংরক্ষণ হয়েছে।');}catch(e){toast('অডিও আপলোড: '+(e&&e.message||e));}finally{uploadAudio.disabled=false;}};
         portalActions.appendChild(uploadAudio);portalBox.appendChild(portalActions);editor.appendChild(portalBox);
+        var linkPanel=document.createElement('section');linkPanel.style.cssText='margin-top:14px;padding:12px;border:1px solid #d2c18b;border-radius:12px;';
+        var linkHead=document.createElement('b');linkHead.textContent='🔐 অভিভাবক লিংক তালিকা (Super Admin)';linkPanel.appendChild(linkHead);
+        var linkResp=await call('getParentPortalLinksForEditor2026',token,type,id);
+        if(!linkResp||!linkResp.ok)throw new Error((linkResp&&linkResp.message)||'অভিভাবক লিংক তালিকা পাওয়া যায়নি।');
+        var linkRows=linkResp.rows||[];
+        if(!linkRows.length){var noLinks=document.createElement('div');noLinks.className='account-manager-note';noLinks.textContent='এই Account-এর কোনো Parent Portal লিংক তৈরি হয়নি।';linkPanel.appendChild(noLinks);}
+        linkRows.forEach(function(x){var row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #eee;';
+          var info=document.createElement('span');info.textContent=x.studentId+' · '+x.guardianMobile+' · '+x.relationship+' · '+x.status+' · মেয়াদ: '+x.expiresAt;row.appendChild(info);
+          if(x.status==='ACTIVE'){var revoke=document.createElement('button');revoke.type='button';revoke.className='secondary';revoke.textContent='লিংক বাতিল';revoke.onclick=async function(){if(!confirm('এই অভিভাবক লিংকটি বাতিল করবেন?'))return;revoke.disabled=true;try{var rr=await call('revokeParentPortalLink2026',token,x.linkId);if(!rr||!rr.ok)throw new Error((rr&&rr.message)||'লিংক বাতিল হয়নি।');toast(rr.message||'লিংক বাতিল হয়েছে।');await loadSelected();}catch(e){toast(e&&e.message||String(e));revoke.disabled=false;}};row.appendChild(revoke);}
+          linkPanel.appendChild(row);
+        });
+        editor.appendChild(linkPanel);
         var actions=document.createElement('div');actions.style.cssText='display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;';
         var save=document.createElement('button');save.type='button';save.className='approve';save.textContent='💾 ওয়েবসাইটের পরিবর্তন সংরক্ষণ করুন';
         save.onclick=async function(){
