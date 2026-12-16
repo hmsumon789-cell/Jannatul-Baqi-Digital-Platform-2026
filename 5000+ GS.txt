@@ -7255,7 +7255,7 @@ function createParentPortalLink2026(token,studentId,guardianMobile,relationship,
     if(!relation||!consentRef)return {ok:false,message:'অভিভাবকের সম্পর্ক এবং লিখিত/রেকর্ডকৃত সম্মতির রেফারেন্স দিন।'};
     const otpSh=ensureSheet_(masterSpreadsheet_(),'PARENT_PORTAL_OTP_2026',['Serial','ChallengeID','Username','StudentID','GuardianMobile','Relationship','ConsentReference','CodeHash','ExpiresAt','Status','Attempts','CreatedAt','VerifiedAt']);
     const ov=otpSh.getDataRange().getValues(),oh=ov[0].map(String),oc=k=>oh.indexOf(k);
-    const otpMatches=ov.slice(1).filter(r=>String(r[oc('ChallengeID')]||'')===String(challengeId||'')&&String(r[oc('Username')]||'')===String(session.username||'')&&String(r[oc('StudentID')]||'')===sid&&String(r[oc('GuardianMobile')]||'')===mobile&&String(r[oc('Relationship')]||'')===relation&&String(r[oc('ConsentReference')]||'')===consentRef&&String(r[oc('Status')]||'')==='VERIFIED'&&new Date(r[oc('ExpiresAt')]).getTime()>Date.now());
+    const otpMatches=[];for(let oi=1;oi<ov.length;oi++){const rr=ov[oi];if(String(rr[oc('ChallengeID')]||'')===String(challengeId||'')&&String(rr[oc('Username')]||'')===String(session.username||'')&&String(rr[oc('StudentID')]||'')===sid&&String(rr[oc('GuardianMobile')]||'')===mobile&&String(rr[oc('Relationship')]||'')===relation&&String(rr[oc('ConsentReference')]||'')===consentRef&&String(rr[oc('Status')]||'')==='VERIFIED'&&new Date(rr[oc('ExpiresAt')]).getTime()>Date.now())otpMatches.push(oi+1);}
     if(otpMatches.length!==1)return {ok:false,message:'অভিভাবকের মোবাইল OTP যাচাই সম্পন্ন হয়নি বা মেয়াদ শেষ।'};
     const db=tenantSpreadsheetForToken_(token);
     const studentSheet=db.getSheetByName(SHEETS.STUDENTS);
@@ -7276,6 +7276,7 @@ function createParentPortalLink2026(token,studentId,guardianMobile,relationship,
       expires,now,String(session.username||''),''
     ];
     index.appendRow(row);
+    otpSh.getRange(otpMatches[0],oc('Status')+1).setValue('CONSUMED');
     log_(String(session.username||''),'parent-portal-link-create',sid,linkId+' | consent='+consentRef);
     return {ok:true,linkId:linkId,portalCode:raw,expiresAt:parentPortalDateText2026_(expires),
       url:ScriptApp.getService().getUrl()+'?parent=1',message:'অভিভাবক লিংক তৈরি হয়েছে। কোডটি নিরাপদে অভিভাবককে দিন; পরে কোডটি আর দেখানো হবে না।'};
@@ -7347,7 +7348,9 @@ function sendParentGuardianOtp2026(token,studentId,guardianMobile,relationship,c
   const sh=ensureSheet_(masterSpreadsheet_(),'PARENT_PORTAL_OTP_2026',['Serial','ChallengeID','Username','StudentID','GuardianMobile','Relationship','ConsentReference','CodeHash','ExpiresAt','Status','Attempts','CreatedAt','VerifiedAt']);
   const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return {ok:false,message:'অন্য কাজ চলছে; পরে চেষ্টা করুন।'};
   try{
-   const old=sh.getDataRange().getValues(),hh=old[0].map(String),uc=hh.indexOf('Username'),sc=hh.indexOf('StudentID'),mc=hh.indexOf('GuardianMobile'),stc=hh.indexOf('Status');
+   const old=sh.getDataRange().getValues(),hh=old[0].map(String),uc=hh.indexOf('Username'),sc=hh.indexOf('StudentID'),mc=hh.indexOf('GuardianMobile'),stc=hh.indexOf('Status'),cc=hh.indexOf('CreatedAt');
+   const cutoff=Date.now()-15*60*1000,recent=old.slice(1).filter(r=>String(r[uc]||'')===String(session.username||'')&&String(r[mc]||'')===mobile&&r[cc]&&new Date(r[cc]).getTime()>=cutoff);
+   if(recent.length>=3)return {ok:false,message:'এই মোবাইলে ১৫ মিনিটে সর্বোচ্চ ৩ বার OTP অনুরোধ করা যাবে। পরে আবার চেষ্টা করুন।'};
    for(let i=1;i<old.length;i++)if(String(old[i][uc]||'')===String(session.username||'')&&String(old[i][sc]||'')===sid&&String(old[i][mc]||'')===mobile&&String(old[i][stc]||'')==='PENDING')sh.getRange(i+1,stc+1).setValue('SUPERSEDED');
    sh.appendRow([nextSerial_(sh),challenge,String(session.username||''),sid,mobile,rel,ref,hash_(otp),expiry,'PENDING',0,now_(),'']);
    const q=ensureSheet_(db,SHEETS.SMS_QUEUE,HEADERS[SHEETS.SMS_QUEUE]);q.appendRow([nextSerial_(q),'SMS-'+Utilities.getUuid(),mobile,'অভিভাবক পোর্টাল OTP: '+otp+'। ৫ মিনিটের মধ্যে ব্যবহার করুন।','QUEUED','','',now_()]);
