@@ -3860,6 +3860,33 @@ function escA(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
         setPreview('jbWebLogoFile2026',r.logo);
         setPreview('jbWebHeaderFile2026',r.headerPhoto);
         setPreview('jbWebWallpaperFile2026',r.wallpaper);
+        var portalSettings={welcomeText:'',introText:'',informationText:'',voiceLanguage:'bn-BD',voiceRate:0.9,audioUrl:'',audioName:''};
+        var portalResult=await call('getParentPortalEditorSettings2026',token,type,id);
+        if(!portalResult||!portalResult.ok)throw new Error((portalResult&&portalResult.message)||'Parent Portal Settings পাওয়া যায়নি।');
+        portalSettings=portalResult.settings||portalSettings;
+        var portalBox=document.createElement('section');portalBox.style.cssText='margin-top:18px;padding:14px;border:2px solid #b68b22;border-radius:14px;background:#fffdf5;';
+        var portalTitle=document.createElement('div');portalTitle.className='account-manager-title';portalTitle.textContent='👨‍👩‍👧 Parent Portal — লেখা, তথ্য ও Voice Settings';portalBox.appendChild(portalTitle);
+        var portalNote=document.createElement('div');portalNote.className='account-manager-note';portalNote.textContent='এই সেটিংস নির্বাচিত প্রতিষ্ঠানের নিজস্ব CONFIG শিটে সংরক্ষিত হবে। অডিও Drive-এ আপলোড হবে (সর্বোচ্চ ১০ MB)।';portalBox.appendChild(portalNote);
+        var portalGrid=document.createElement('div');portalGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px;';
+        portalGrid.appendChild(makeField('স্বাগত বার্তা','jbParentWelcome2026',portalSettings.welcomeText,'textarea'));
+        portalGrid.appendChild(makeField('পোর্টাল পরিচিতি','jbParentIntro2026',portalSettings.introText,'textarea'));
+        portalGrid.appendChild(makeField('যোগাযোগ / অতিরিক্ত তথ্য','jbParentInfo2026',portalSettings.informationText,'textarea'));
+        var voiceWrap=document.createElement('label');voiceWrap.style.cssText='display:flex;flex-direction:column;gap:5px;font-weight:800;';voiceWrap.appendChild(document.createTextNode('Voice Language'));
+        var voiceSelect=document.createElement('select');voiceSelect.id='jbParentVoiceLanguage2026';voiceSelect.className='field';[['bn-BD','বাংলা'],['en-US','English'],['ar-SA','العربية'],['ur-PK','اردو']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];voiceSelect.appendChild(o);});voiceSelect.value=portalSettings.voiceLanguage||'bn-BD';voiceWrap.appendChild(voiceSelect);portalGrid.appendChild(voiceWrap);
+        portalGrid.appendChild(makeField('Voice Speed (0.7–1.2)','jbParentVoiceRate2026',String(portalSettings.voiceRate||0.9),'number'));
+        portalBox.appendChild(portalGrid);
+        var audioRow=document.createElement('div');audioRow.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr);gap:10px;align-items:end;margin-top:12px;';
+        var audioLabel=document.createElement('label');audioLabel.style.cssText='display:flex;flex-direction:column;gap:6px;font-weight:800;';audioLabel.appendChild(document.createTextNode('বাংলা / পছন্দের Voice Audio (MP3, WAV, OGG, AAC, WEBM)'));
+        var audioInput=document.createElement('input');audioInput.id='jbParentAudioFile2026';audioInput.type='file';audioInput.accept='audio/mpeg,audio/wav,audio/ogg,audio/aac,audio/webm,audio/mp4';audioInput.className='field';audioLabel.appendChild(audioInput);audioRow.appendChild(audioLabel);
+        var audioStatus=document.createElement('div');audioStatus.className='account-manager-note';audioStatus.textContent=portalSettings.audioName?'বর্তমান অডিও: '+portalSettings.audioName:'এখনো কোনো কাস্টম অডিও আপলোড হয়নি।';audioRow.appendChild(audioStatus);portalBox.appendChild(audioRow);
+        if(portalSettings.audioUrl){var audioPreview=document.createElement('audio');audioPreview.controls=true;audioPreview.src=portalSettings.audioUrl;audioPreview.style.cssText='width:100%;margin-top:8px;';portalBox.appendChild(audioPreview);}
+        var portalActions=document.createElement('div');portalActions.style.cssText='display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;';
+        var savePortal=document.createElement('button');savePortal.type='button';savePortal.className='approve';savePortal.textContent='💾 Parent Portal Settings সংরক্ষণ';
+        savePortal.onclick=async function(){savePortal.disabled=true;try{var rate=Number(document.getElementById('jbParentVoiceRate2026').value);var p={welcomeText:document.getElementById('jbParentWelcome2026').value,introText:document.getElementById('jbParentIntro2026').value,informationText:document.getElementById('jbParentInfo2026').value,voiceLanguage:document.getElementById('jbParentVoiceLanguage2026').value,voiceRate:rate};var z=await call('saveParentPortalEditorSettings2026',token,type,id,p);if(!z||!z.ok)throw new Error((z&&z.message)||'Parent Portal Settings সংরক্ষণ হয়নি।');toast(z.message||'Parent Portal Settings সংরক্ষণ হয়েছে।');}catch(e){toast('Parent Portal: '+(e&&e.message||e));}finally{savePortal.disabled=false;}};
+        portalActions.appendChild(savePortal);
+        var uploadAudio=document.createElement('button');uploadAudio.type='button';uploadAudio.className='secondary';uploadAudio.textContent='⬆️ অডিও আপলোড';
+        uploadAudio.onclick=async function(){var file=audioInput.files&&audioInput.files[0];if(!file){toast('আগে অডিও ফাইল নির্বাচন করুন।');return;}if(file.size>10*1024*1024){toast('অডিও ফাইল ১০ MB-এর বেশি হতে পারবে না।');return;}uploadAudio.disabled=true;try{var dataUrl=await new Promise(function(resolve,reject){var fr=new FileReader();fr.onload=function(){resolve(String(fr.result||''));};fr.onerror=reject;fr.readAsDataURL(file);});var z=await call('saveParentPortalAudio2026',token,type,id,dataUrl,file.name,file.type);if(!z||!z.ok)throw new Error((z&&z.message)||'অডিও আপলোড হয়নি।');audioStatus.textContent='আপলোড হয়েছে: '+file.name;if(z.settings&&z.settings.audioUrl){var ap=document.createElement('audio');ap.controls=true;ap.src=z.settings.audioUrl;ap.style.cssText='width:100%;margin-top:8px;';portalBox.appendChild(ap);}toast(z.message||'অডিও সংরক্ষণ হয়েছে।');}catch(e){toast('অডিও আপলোড: '+(e&&e.message||e));}finally{uploadAudio.disabled=false;}};
+        portalActions.appendChild(uploadAudio);portalBox.appendChild(portalActions);editor.appendChild(portalBox);
         var actions=document.createElement('div');actions.style.cssText='display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;';
         var save=document.createElement('button');save.type='button';save.className='approve';save.textContent='💾 ওয়েবসাইটের পরিবর্তন সংরক্ষণ করুন';
         save.onclick=async function(){
