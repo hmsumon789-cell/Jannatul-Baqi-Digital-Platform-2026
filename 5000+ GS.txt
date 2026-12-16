@@ -7379,7 +7379,7 @@ function getParentPortalLinksForEditor2026(token,type,id){
  try{
   verifyCentralWebsiteEditorSuperAdmin2026_(token);type=String(type||'').toLowerCase();let dbid='';
   if(type==='main')dbid=masterSpreadsheet_().getId();
-  else{const f=centralWebsiteAccountRow2026_(type,id);dbid=String(f.account.TenantSpreadsheetId||'');if(!dbid)throw new Error('এই Account-এর Tenant Database ID পাওয়া যায়নি।');}
+  else{const f=centralWebsiteAccountRow2026_(type,id);dbid=String(f.account.TenantSpreadsheetId||'');if(!dbid)return {ok:true,rows:[]};}
   const sh=parentPortalIndexSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),ix=k=>h.indexOf(k);
   return {ok:true,rows:v.slice(1).filter(r=>String(r[ix('DatabaseId')]||'')===dbid).map(r=>({linkId:String(r[ix('LinkID')]||''),studentId:String(r[ix('StudentID')]||''),guardianMobile:String(r[ix('GuardianMobile')]||''),relationship:String(r[ix('Relationship')]||''),status:String(r[ix('Status')]||''),expiresAt:parentPortalDateText2026_(r[ix('ExpiresAt')]),createdAt:parentPortalDateText2026_(r[ix('CreatedAt')])})).reverse().slice(0,100)};
  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
