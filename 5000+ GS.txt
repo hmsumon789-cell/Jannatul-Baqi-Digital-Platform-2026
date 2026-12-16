@@ -7270,7 +7270,7 @@ function createParentPortalLink2026(token,studentId,guardianMobile,relationship,
     if(!['admin','madrasa'].includes(String(session.accountType||'').toLowerCase()))return {ok:false,message:'অনুমোদিত Admin/Madrasa Account প্রয়োজন।'};
     if(consentConfirmed!==true)return {ok:false,message:'অভিভাবকের স্পষ্ট সম্মতি নিশ্চিত করতে হবে।'};
     const sid=String(studentId||'').trim(),mobile=normalizeBdMobile_(guardianMobile),rel=String(relationship||'').trim(),ref=String(consentReference||'').trim();
-    if(!sid||!/^01[3-9]\\d{8}$/.test(mobile)||!rel||!ref)return {ok:false,message:'শিক্ষার্থী ID, সঠিক মোবাইল, সম্পর্ক ও সম্মতির রেফারেন্স দিন।'};
+    if(!sid||!/^01[3-9]\d{8}$/.test(mobile)||!rel||!ref)return {ok:false,message:'শিক্ষার্থী ID, সঠিক মোবাইল, সম্পর্ক ও সম্মতির রেফারেন্স দিন।'};
     const db=tenantSpreadsheetForToken_(token),st=db.getSheetByName(SHEETS.STUDENTS);
     if(!st||st.getLastRow()<2)return {ok:false,message:'শিক্ষার্থী তালিকা পাওয়া যায়নি।'};
     const v=st.getDataRange().getValues(),h=v[0].map(String),c=h.indexOf('StudentID');
