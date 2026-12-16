@@ -7370,6 +7370,15 @@ function verifyParentGuardianOtp2026(token,challengeId,otp){
   sh.getRange(n,ix('Status')+1).setValue('VERIFIED');sh.getRange(n,ix('VerifiedAt')+1).setValue(now_());log_(String(session.username||''),'parent-portal-otp-verified',String(row[ix('StudentID')]||''),String(challengeId));return {ok:true,message:'অভিভাবকের মোবাইল OTP যাচাই সফল।'};
  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
+function getParentPortalLinksForEditor2026(token,type,id){
+ try{
+  verifyCentralWebsiteEditorSuperAdmin2026_(token);type=String(type||'').toLowerCase();let dbid='';
+  if(type==='main')dbid=masterSpreadsheet_().getId();
+  else{const f=centralWebsiteAccountRow2026_(type,id);dbid=String(f.account.TenantSpreadsheetId||'');if(!dbid)throw new Error('এই Account-এর Tenant Database ID পাওয়া যায়নি।');}
+  const sh=parentPortalIndexSheet2026_(),v=sh.getDataRange().getValues(),h=v[0].map(String),ix=k=>h.indexOf(k);
+  return {ok:true,rows:v.slice(1).filter(r=>String(r[ix('DatabaseId')]||'')===dbid).map(r=>({linkId:String(r[ix('LinkID')]||''),studentId:String(r[ix('StudentID')]||''),guardianMobile:String(r[ix('GuardianMobile')]||''),relationship:String(r[ix('Relationship')]||''),status:String(r[ix('Status')]||''),expiresAt:parentPortalDateText2026_(r[ix('ExpiresAt')]),createdAt:parentPortalDateText2026_(r[ix('CreatedAt')])})).reverse().slice(0,100)};
+ }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
 function parentPortalSettingsSheet2026_(ss){return ensureSheet_(ss,SHEETS.CONFIG,HEADERS[SHEETS.CONFIG]||['Key','Value','UpdatedAt']);}
 function parentPortalSettingsMap2026_(ss){const sh=parentPortalSettingsSheet2026_(ss),v=sh.getDataRange().getValues(),o={};for(let i=1;i<v.length;i++){const k=String(v[i][0]||'');if(k.indexOf('PARENT_PORTAL_')===0)o[k]=String(v[i][1]||'');}return o;}
 function parentPortalSettingsSafe2026_(ss){const m=parentPortalSettingsMap2026_(ss),raw=String(m.PARENT_PORTAL_AUDIO_FILE||'');let audioUrl='';if(raw.indexOf('DRIVE:')===0){try{const af=DriveApp.getFileById(raw.slice(6));audioUrl=af.getDownloadUrl();}catch(e){audioUrl='';}}return {welcomeText:m.PARENT_PORTAL_WELCOME||'অভিভাবক পোর্টালে আপনাকে স্বাগতম।',introText:m.PARENT_PORTAL_INTRO||'আপনার সন্তানের উপস্থিতি, ফলাফল ও মাদ্রাসার নোটিশ এখানে দেখুন।',informationText:m.PARENT_PORTAL_INFORMATION||'প্রয়োজনে মাদ্রাসা কর্তৃপক্ষের সঙ্গে যোগাযোগ করুন।',voiceLanguage:m.PARENT_PORTAL_VOICE_LANGUAGE||'bn-BD',voiceRate:Math.max(0.7,Math.min(1.2,Number(m.PARENT_PORTAL_VOICE_RATE)||0.9)),audioUrl:audioUrl,audioName:m.PARENT_PORTAL_AUDIO_NAME||''};}
