@@ -5030,9 +5030,25 @@ function submitOnlinePayment(data,token){
           if(!tenant.root&&!ownedStudent&&!ownedAdmission)return {ok:false,message:'এই শিক্ষার্থী আপনার প্রতিষ্ঠানের নয়; পেমেন্ট সংরক্ষণ করা যাবে না।'};
           tenantKey=tenant.key;
         }else{
-          const publicAdmission=resolved.admission&&String(resolved.admission.TenantAccount||'').trim()==='PUBLIC_LOGIN'&&String(resolved.admission.StudentID||'').trim()===id&&String(resolved.admission.Status||'').toUpperCase()==='PENDING';
-          const publicStudent=String(st.TenantAccount||'').trim()==='PUBLIC_LOGIN'&&String(st.ApprovalStatus||'').toUpperCase()==='PENDING';
-          if(!publicAdmission||!publicStudent)return {ok:false,message:'লগইন ছাড়া পেমেন্টের জন্য বৈধ Pending অনলাইন ভর্তি আবেদন পাওয়া যায়নি।'};
+          // Public admission payment: resolve the application by either its form ID or canonical StudentID.
+          // Some older sheet layouts may not expose the admission row through the generic resolver,
+          // so perform a direct, same-workbook fallback before rejecting a fresh public application.
+          let publicAdmission=resolved.admission||null;
+          if(!publicAdmission){
+            publicAdmission=findByInSpreadsheet_(paymentSs,SHEETS.ADMISSIONS,'AdmissionID',inputId)||
+              findByInSpreadsheet_(paymentSs,SHEETS.ADMISSIONS,'StudentID',id)||null;
+          }
+          const admissionStudentId=String(publicAdmission&&publicAdmission.StudentID||'').trim();
+          const admissionStatus=String(publicAdmission&&publicAdmission.Status||'').trim().toUpperCase();
+          const admissionTenant=String(publicAdmission&&publicAdmission.TenantAccount||'').trim().toUpperCase();
+          const studentTenant=String(st.TenantAccount||'').trim().toUpperCase();
+          const studentSource=String(st.SourceType||'').trim().toUpperCase();
+          const studentStatus=String(st.ApprovalStatus||'').trim().toUpperCase();
+          const publicAdmissionValid=!!publicAdmission&&admissionStudentId===id&&admissionStatus==='PENDING'&&
+            (admissionTenant==='PUBLIC_LOGIN'||admissionTenant==='');
+          const publicStudentValid=studentStatus==='PENDING'&&
+            (studentTenant==='PUBLIC_LOGIN'||(studentTenant===''&&studentSource==='PUBLIC_ADMISSION'));
+          if(!publicAdmissionValid||!publicStudentValid)return {ok:false,message:'লগইন ছাড়া পেমেন্টের জন্য বৈধ Pending অনলাইন ভর্তি আবেদন পাওয়া যায়নি।'};
           tenantKey='PUBLIC_LOGIN';
         }
         const directPaySheet=ensureSheet_(paymentSs,SHEETS.PAYMENTS,HEADERS[SHEETS.PAYMENTS]);ensureTenantSheetColumn_(directPaySheet);
