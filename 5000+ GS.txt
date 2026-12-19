@@ -2467,7 +2467,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   const sid=String((workflow&&workflow.studentId)||data.StudentID||'').trim();
   if(sid&&headers.indexOf('StudentID')>=0)sh.getRange(rowNum,headers.indexOf('StudentID')+1).setValue(sid);
   SpreadsheetApp.flush();
-  const guardianCode=issueParentGuardianCode2026_(ss,sid,admissionFormData.GuardianMobile||admissionFormData.WhatsApp||admissionFormData.Mobile,admissionFormData.GuardianRelationship||admissionFormData.GuardianType||'অভিভাবক','DASHBOARD-ADMISSION:'+admissionId,admissionFormData.Session||new Date().getFullYear(),auth_(token).accountType,auth_(token).username,true);
+  const guardianCode=issueParentGuardianCode2026_(ss,sid,admissionFormData.GuardianMobile||admissionFormData.WhatsApp||admissionFormData.Mobile,admissionFormData.GuardianRelationship||admissionFormData.GuardianType||'অভিভাবক','DASHBOARD-ADMISSION:'+admissionId,admissionFormData.Session||new Date().getFullYear(),auth_(token).accountType,auth_(token).username,true,admissionFormData.GuardianPortalCode);
   if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};
   return {ok:true,row:{AdmissionID:admissionId,StudentID:sid},studentWorkflow:workflow,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',message:'ভর্তি আবেদন সংরক্ষিত হয়েছে; প্রশাসনিক অনুমোদন ও পেমেন্ট যাচাই প্রযোজ্য।'};
 }
@@ -7237,7 +7237,7 @@ function saveTenantPublicAdmissionApplication2026(madrasaId,data) {
     SpreadsheetApp.flush();
     let autoDocuments=null;
     try{autoDocuments=ensureAutoPersonDocuments_('STUDENTS',src,src.StudentID,ss);}catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
-    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','TENANT-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'madrasa',account.Username||account.MadrasaID,true);
+    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','TENANT-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'madrasa',account.Username||account.MadrasaID,true,form.GuardianPortalCode);
     if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};
     return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID},studentWorkflow:{studentId:src.StudentID,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
   }catch(err){return {ok:false,message:'ভর্তি আবেদন সংরক্ষণ করা যায়নি: '+String(err&&err.message||err)};}
@@ -7267,7 +7267,7 @@ function parentPortalDateText2026_(value){
   return value==null?'':String(value);
 }
 
-function issueParentGuardianCode2026_(db,studentId,guardianMobile,relationship,consentReference,admissionYear,accountType,username,lockAlreadyHeld){
+function issueParentGuardianCode2026_(db,studentId,guardianMobile,relationship,consentReference,admissionYear,accountType,username,lockAlreadyHeld,preferredCode){
   let lock=null;
   try{
     const sid=String(studentId||'').trim(),mobile=normalizeBdMobile_(guardianMobile||'');
@@ -7279,7 +7279,13 @@ function issueParentGuardianCode2026_(db,studentId,guardianMobile,relationship,c
     if(old)return {ok:true,alreadyExists:true,linkId:String(old[ix('LinkID')]||''),message:'এই শিক্ষার্থীর অভিভাবক কোড আগে থেকেই আছে; নিরাপত্তার জন্য পুনরায় দেখানো হবে না।'};
     const year=String(admissionYear||new Date().getFullYear()).replace(/[^0-9]/g,'').slice(0,4)||String(new Date().getFullYear());
     let code='',hash='',unique=false;
-    for(let n=0;n<100;n++){code='JBT-'+year+'-'+String(Math.floor(100000+Math.random()*900000))+'-MRS';hash=hash_(code);if(!v.slice(1).some(r=>String(r[ix('CodeHash')]||'')===hash)){unique=true;break;}}
+    const proposed=String(preferredCode||'').trim().toUpperCase();
+    const parts=proposed.split('-');
+    if(parts.length===4&&parts[0]==='JBT'&&parts[1]===year&&parts[2].length===6&&/^[0-9]+$/.test(parts[2])&&parts[3]==='MRS'){
+      const proposedHash=hash_(proposed);
+      if(!v.slice(1).some(r=>String(r[ix('CodeHash')]||'')===proposedHash)){code=proposed;hash=proposedHash;unique=true;}
+    }
+    for(let n=0;!unique&&n<100;n++){code='JBT-'+year+'-'+String(Math.floor(100000+Math.random()*900000))+'-MRS';hash=hash_(code);if(!v.slice(1).some(r=>String(r[ix('CodeHash')]||'')===hash)){unique=true;break;}}
     if(!unique)return {ok:false,message:'ইউনিক অভিভাবক কোড তৈরি করা যায়নি।'};
     const now=new Date(),expires=new Date(now.getTime()+365*24*60*60*1000),linkId='JPL-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
     sh.appendRow([nextSerial_(sh),linkId,hash,db.getId(),String(accountType||'madrasa').toLowerCase(),String(username||''),sid,mobile,relation,ref,'YES','ACTIVE',expires,now,String(username||''),'']);
