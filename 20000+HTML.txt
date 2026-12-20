@@ -23652,3 +23652,60 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
 }
 </style>
 <!-- ===== END MAIN HEADER SLIDES CLEAR BACKGROUND ===== -->
+
+
+<!-- ===== MODULE FUNCTION ROUTING + ADDITIONAL DOCUMENT SAVE FIX — 2026-12-20 ===== -->
+<script id="jb-module-function-routing-save-fix-20261220">
+(function(){
+  'use strict';
+  var documentTitles={
+    teacher_id:'👩‍🏫 শিক্ষক/শিক্ষিকা আইডি কার্ড',admission_form:'📝 ভর্তি আবেদন ফর্ম',
+    leave_form:'📄 ছুটির আবেদন ফর্ম',exam_routine:'📅 পরীক্ষার রুটিন',tc:'📑 টিসি / ছাড়পত্র',
+    attestation:'📃 প্রত্যয়ন পত্র',lifetime_member_form:'🤝 আজীবন সদস্য ফর্ম',
+    lifetime_member_certificate:'🏅 আজীবন সদস্য সনদ',teacher_recruitment_form:'👩‍🏫 শিক্ষক/শিক্ষিকা নিয়োগ আবেদন',
+    teacher_appointment:'📑 শিক্ষক/শিক্ষিকা নিয়োগ পত্র',executive_form:'🏛️ নির্বাহী পরিষদ ফর্ম',
+    executive_id:'🪪 নির্বাহী পরিষদ সদস্য আইডি কার্ড'
+  };
+  var previousDocOpen=window.jbOpenDocumentType2026;
+  if(typeof previousDocOpen==='function'){
+    window.jbOpenDocumentType2026=function(key){
+      var result=previousDocOpen.apply(this,arguments);
+      var heading=document.getElementById('jbDocBuilderTitle');
+      if(heading&&documentTitles[key])heading.textContent=documentTitles[key];
+      return result;
+    };
+  }
+  var previousCreate=window.jbCreatePreview;
+  if(typeof previousCreate==='function'){
+    window.jbCreatePreview=function(){
+      var result=previousCreate.apply(this,arguments);
+      var key=String(window.__jbAdditionalDocKey||'');
+      if(documentTitles[key]){
+        var preview=document.querySelector('#jbDocPreviewWrap .jb-doc-preview');
+        var bar=preview&&preview.querySelector('.jb-doc-actions');
+        if(bar&&!bar.querySelector('[data-jb-additional-save]')){
+          var save=document.createElement('button');save.type='button';save.className='secondary';save.textContent='💾 সেভ + History';save.setAttribute('data-jb-additional-save','1');save.onclick=function(){if(typeof window.jbSaveDraft==='function')window.jbSaveDraft();};
+          var history=document.createElement('button');history.type='button';history.className='secondary';history.textContent='📚 History';history.setAttribute('data-jb-additional-history','1');history.onclick=function(){if(typeof window.jbShowHistory==='function')window.jbShowHistory();};
+          var first=bar.firstChild;if(first){bar.insertBefore(save,first.nextSibling);bar.insertBefore(history,save.nextSibling);}else{bar.appendChild(save);bar.appendChild(history);}
+        }
+      }
+      return result;
+    };
+  }
+  var previousOpenModule=window.openModule;
+  window.openModule=function(key){
+    var k=String(key==null?'':key).toLowerCase();
+    var routes={idcard:'id_cards',admit:'admit_cards',entry:'admit_cards',certificate:'certificates',receipt:'receipts'};
+    if(routes[k]&&typeof window.jbOpenDocumentType2026==='function'){
+      window.jbOpenDocumentType2026(routes[k]);return;
+    }
+    if(k==='files'){
+      if(typeof window.jbShowCardTypeList2026==='function'){window.jbShowCardTypeList2026();return;}
+      if(typeof window.jbOpenDocumentType2026==='function'){window.jbOpenDocumentType2026('marks');return;}
+    }
+    if(k==='excel'&&typeof window.openProtectedSheet2026==='function'){window.openProtectedSheet2026();return;}
+    if(typeof previousOpenModule==='function')return previousOpenModule.apply(this,arguments);
+  };
+})();
+</script>
+<!-- ===== END MODULE FUNCTION ROUTING + ADDITIONAL DOCUMENT SAVE FIX ===== -->
