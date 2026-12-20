@@ -23756,44 +23756,50 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   'use strict';
   var previousDoSearch=window.doSearch;
   var onlineCodes={MS:1,RS:1,ID:1,AC:1,CT:1,RC:1,TI:1,AF:1,LF:1,ER:1,TC:1,AP:1,LM:1,LC:1,TR:1,TA:1,EF:1,EI:1};
+  var requestSerial=0;
   function field(where,suffix){return document.getElementById((where==='login'?'login':'app')+suffix);}
   function showMessage(message,isError){
     var body=document.getElementById('searchBody');
     if(body)body.innerHTML='<div role="status" style="padding:22px;text-align:center;font-weight:800;color:'+(isError?'#b42318':'#176b39')+';white-space:pre-wrap">'+String(message)+'</div>';
     if(isError&&typeof window.toast==='function')window.toast(String(message));
   }
-  window.syncSearchSignal=function(where){
-    var signal=field(where,'Signal'),input=field(where,'Search');
-    if(!input)return;
-    var code=String(signal&&signal.value||'').trim();
-    input.placeholder=code?code+' — একই ID দিয়ে সার্চ করুন':'সংকেত নির্বাচন করে ইউনিক ID লিখুন';
-  };
-  window.doSearch=async function(where){
-    where=where==='login'?'login':'app';
-    window.__jbLastSearchWhere2026=where;
-    var signalEl=field(where,'Signal'),queryEl=field(where,'Search');
-    var signal=String(signalEl&&signalEl.value||'').trim();
-    var query=String(queryEl&&queryEl.value||'').trim();
-    if(!signal){showMessage('সার্চ বন্ধ: প্রথমে সংকেত নির্বাচন করুন।',true);return;}
-    if(!query){showMessage('সার্চ বন্ধ: ইউনিক ID লিখুন।',true);if(queryEl)queryEl.focus();return;}
-    if(onlineCodes[signal.toUpperCase()]&&typeof previousDoSearch==='function'){
-      try{previousDoSearch.call(window,where);}catch(e){showMessage('অনলাইন সেবা সার্চ ত্রুটি: '+(e&&e.message||e),true);}
-      return;
+  function syncRepeatBar(where,signal,query){
+    var wrap=document.getElementById('jbRepeatSearchBar20261220');
+    var select=document.getElementById('jbRepeatSearchSignal20261220');
+    var input=document.getElementById('jbRepeatSearchQuery20261220');
+    if(!wrap||!select||!input)return;
+    var source=field(where,'Signal');
+    if(source&&select.options.length!==source.options.length){
+      select.innerHTML=source.innerHTML;
     }
-    var requestId=(Number(window.__jbSearchRequestId)||0)+1;
+    if(source&&select.value!==signal)select.value=signal;
+    input.value=query;
+  }
+  async function runStudentSearch(where,signal,query){
+    where=where==='login'?'login':'app';
+    signal=String(signal||'').trim();
+    query=String(query||'').trim();
+    window.__jbLastSearchWhere2026=where;
+    if(!signal){showMessage('সার্চ বন্ধ: প্রথমে সংকেত নির্বাচন করুন।',true);return;}
+    if(!query){showMessage('সার্চ বন্ধ: ইউনিক ID লিখুন।',true);return;}
+    var requestId=++requestSerial;
     window.__jbSearchRequestId=requestId;
+    var sourceSignal=field(where,'Signal'),sourceQuery=field(where,'Search');
+    if(sourceSignal)sourceSignal.value=signal;
+    if(sourceQuery)sourceQuery.value=query;
     showMessage('⏳ সার্চ চলছে…\nসংকেত: '+signal+'\nID: '+query+'\nসার্ভারের উত্তরের অপেক্ষায় আছি।',false);
     if(typeof window.openWindow==='function')window.openWindow('searchWin');
-    if(typeof window.jbSetupRepeatSearchBar20261220==='function')window.jbSetupRepeatSearchBar20261220();
-    var searchToken='';
+    syncRepeatBar(where,signal,query);
+    var timer=null;
     try{
-      if(where==='app')searchToken=typeof token!=='undefined'?String(token||''):String(window.token||'');
+      var searchToken=where==='app'?String((typeof token!=='undefined'&&token)||window.token||''):'';
       var serverRequest=call('searchAll',searchToken,signal,query);
       var timeout=new Promise(function(_,reject){
-        setTimeout(function(){reject(new Error('সার্ভার ২৫ সেকেন্ডের মধ্যে উত্তর দেয়নি। এটি নেটওয়ার্ক, Apps Script execution, অথবা Spreadsheet read আটকে থাকার লক্ষণ।'));},25000);
+        timer=setTimeout(function(){reject(new Error('সার্ভার ২৫ সেকেন্ডের মধ্যে উত্তর দেয়নি। নেটওয়ার্ক বা Apps Script/Spreadsheet সংযোগ পরীক্ষা প্রয়োজন।'));},25000);
       });
       var result=await Promise.race([serverRequest,timeout]);
-      if(requestId!==window.__jbSearchRequestId)return;
+      if(timer)clearTimeout(timer);
+      if(requestId!==requestSerial)return;
       if(!result||result.ok!==true){
         showMessage('সার্চ সম্পন্ন হয়নি।\nকারণ: '+String(result&&result.message||'সার্ভার খালি/অবৈধ উত্তর দিয়েছে।')+'\nসংকেত: '+signal+' | ID: '+query,true);
         return;
@@ -23813,11 +23819,43 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
       if(body&&!body.innerHTML.trim())showMessage('সার্ভার তথ্য দিয়েছে, কিন্তু ফলাফল প্রদর্শন করা যায়নি।',true);
       if(typeof window.openWindow==='function')window.openWindow('searchWin');
     }catch(error){
-      if(requestId!==window.__jbSearchRequestId)return;
-      var message=String(error&&error.message||error);
-      showMessage('সার্চে সমস্যা হয়েছে।\nকারণ: '+message+'\nসংকেত: '+signal+' | ID: '+query+'\nআবার চেষ্টা করুন; একই সমস্যা হলে এই বার্তাটিই সমস্যার নির্ণয়।',true);
+      if(timer)clearTimeout(timer);
+      if(requestId!==requestSerial)return;
+      showMessage('সার্চে সমস্যা হয়েছে।\nকারণ: '+String(error&&error.message||error)+'\nসংকেত: '+signal+' | ID: '+query+'\nআবার চেষ্টা করুন।',true);
     }
+  }
+  window.syncSearchSignal=function(where){
+    var signal=field(where,'Signal'),input=field(where,'Search');
+    if(!input)return;
+    var code=String(signal&&signal.value||'').trim();
+    input.placeholder=code?code+' — একই ID দিয়ে সার্চ করুন':'সংকেত নির্বাচন করে ইউনিক ID লিখুন';
   };
+  window.doSearch=function(where){
+    where=where==='login'?'login':'app';
+    var signal=field(where,'Signal'),query=field(where,'Search');
+    var code=String(signal&&signal.value||'').trim();
+    var id=String(query&&query.value||'').trim();
+    if(onlineCodes[code.toUpperCase()]&&typeof previousDoSearch==='function'){
+      try{return previousDoSearch.call(window,where);}catch(e){showMessage('অনলাইন সেবা সার্চ ত্রুটি: '+(e&&e.message||e),true);return;}
+    }
+    return runStudentSearch(where,code,id);
+  };
+  function bindRepeatSearch(){
+    var button=document.getElementById('jbRepeatSearchButton20261220');
+    var input=document.getElementById('jbRepeatSearchQuery20261220');
+    var select=document.getElementById('jbRepeatSearchSignal20261220');
+    if(!button||!input||!select)return;
+    if(button.dataset.jbRepeatBound==='1')return;
+    button.dataset.jbRepeatBound='1';
+    function submit(){
+      var where=window.__jbLastSearchWhere2026==='app'?'app':'login';
+      runStudentSearch(where,select.value,input.value);
+    }
+    button.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();submit();});
+    input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();submit();}});
+  }
+  bindRepeatSearch();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindRepeatSearch);
   window.syncSearchSignal('login');
   window.syncSearchSignal('app');
 })();
