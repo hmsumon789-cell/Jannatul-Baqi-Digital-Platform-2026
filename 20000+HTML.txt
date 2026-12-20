@@ -9832,12 +9832,12 @@ body.gold #searchProfilePrint .sp-field{border-color:#d40000!important}
   function qr(text){return 'https://quickchart.io/qr?size=160&text='+encodeURIComponent(text||'Jannatul Baqi Digital Platform 2026')}
   function photo(v){
     var s=String(v||'').trim(); if(!s)return '';
-    if(/^data:image\\//i.test(s))return s;
-    var m=s.match(/(?:[?&]id=|\\/d\\/|\\/file\\/d\\/|open\\?id=)([A-Za-z0-9_-]{10,})/i);
+    if(/^data:image\//i.test(s))return s;
+    var m=s.match(/(?:[?&]id=|\/d\/|\/file\/d\/|open\?id=)([A-Za-z0-9_-]{10,})/i);
     if(/^DRIVE:/i.test(s))return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(s.slice(6).trim())+'&sz=w600';
     if(m)return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(m[1])+'&sz=w600';
     if(/^[A-Za-z0-9_-]{20,}$/.test(s))return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(s)+'&sz=w600';
-    return /^https?:\\/\\//i.test(s)?s:'';
+    return /^https?:\/\//i.test(s)?s:'';
   }
   window.renderSearchProfilesA4Pad=function(rows,signal,q){
     rows=rows||[];
