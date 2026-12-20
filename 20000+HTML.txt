@@ -23728,88 +23728,73 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
 </script>
 <!-- ===== END MODULE FUNCTION ROUTING + ADDITIONAL DOCUMENT SAVE FIX ===== -->
 
-<!-- ===== FINAL SINGLE SEARCH CONTROLLER — 2026-12-20 ===== -->
+<!-- ===== FINAL SINGLE SEARCH CONTROLLER — REPEAT SEARCH + VISIBLE DIAGNOSTICS — 2026-12-20 ===== -->
 <script id="jb-final-single-search-controller-20261220">
 (function(){
   'use strict';
-  /* Preserve the public online-service routing, but own all record searches here. */
   var previousDoSearch=window.doSearch;
   var onlineCodes={MS:1,RS:1,ID:1,AC:1,CT:1,RC:1,TI:1,AF:1,LF:1,ER:1,TC:1,AP:1,LM:1,LC:1,TR:1,TA:1,EF:1,EI:1};
-
-  function getField(where,suffix){
-    return document.getElementById((where==='login'?'login':'app')+suffix);
+  function field(where,suffix){return document.getElementById((where==='login'?'login':'app')+suffix);}
+  function showMessage(message,isError){
+    var body=document.getElementById('searchBody');
+    if(body)body.innerHTML='<div role="status" style="padding:22px;text-align:center;font-weight:800;color:'+(isError?'#b42318':'#176b39')+';white-space:pre-wrap">'+String(message)+'</div>';
+    if(isError&&typeof window.toast==='function')window.toast(String(message));
   }
-
   window.syncSearchSignal=function(where){
-    var signal=getField(where,'Signal');
-    var input=getField(where,'Search');
+    var signal=field(where,'Signal'),input=field(where,'Search');
     if(!input)return;
     var code=String(signal&&signal.value||'').trim();
-    /* সংকেত পাল্টালেও আগে লেখা ID কখনো মুছবে না। */
     input.placeholder=code?code+' — একই ID দিয়ে সার্চ করুন':'সংকেত নির্বাচন করে ইউনিক ID লিখুন';
   };
-
   window.doSearch=async function(where){
     where=where==='login'?'login':'app';
     window.__jbLastSearchWhere2026=where;
-    var signalEl=getField(where,'Signal');
-    var queryEl=getField(where,'Search');
-    var body=document.getElementById('searchBody');
+    var signalEl=field(where,'Signal'),queryEl=field(where,'Search');
     var signal=String(signalEl&&signalEl.value||'').trim();
     var query=String(queryEl&&queryEl.value||'').trim();
-
-    if(!signal){if(typeof window.toast==='function')window.toast('প্রথমে সংকেত নির্বাচন করুন।');return;}
-    if(!query){if(typeof window.toast==='function')window.toast('ইউনিক ID দিন।');if(queryEl)queryEl.focus();return;}
-
-    /* অনলাইন সেবা-সংকেতের পুরোনো আলাদা পেজ-রাউটিং অক্ষুণ্ণ রাখুন। */
+    if(!signal){showMessage('সার্চ বন্ধ: প্রথমে সংকেত নির্বাচন করুন।',true);return;}
+    if(!query){showMessage('সার্চ বন্ধ: ইউনিক ID লিখুন।',true);if(queryEl)queryEl.focus();return;}
     if(onlineCodes[signal.toUpperCase()]&&typeof previousDoSearch==='function'){
-      previousDoSearch.call(window,where);
+      try{previousDoSearch.call(window,where);}catch(e){showMessage('অনলাইন সেবা সার্চ ত্রুটি: '+(e&&e.message||e),true);}
       return;
     }
-
     var requestId=(Number(window.__jbSearchRequestId)||0)+1;
     window.__jbSearchRequestId=requestId;
-    if(body)body.innerHTML='<p style="text-align:center;font-weight:900;padding:22px">⏳ সার্চ করা হচ্ছে…</p>';
+    showMessage('⏳ সার্চ চলছে…\nসংকেত: '+signal+'\nID: '+query+'\nসার্ভারের উত্তরের অপেক্ষায় আছি।',false);
     if(typeof window.openWindow==='function')window.openWindow('searchWin');
-
+    var searchToken='';
     try{
-      var searchToken='';
-      if(where==='app'){
-        try{searchToken=typeof token!=='undefined'?String(token||''):String(window.token||'');}
-        catch(ignore){searchToken=String(window.token||'');}
-      }
-      var result=await call('searchAll',searchToken,signal,query);
+      if(where==='app')searchToken=typeof token!=='undefined'?String(token||''):String(window.token||'');
+      var serverRequest=call('searchAll',searchToken,signal,query);
+      var timeout=new Promise(function(_,reject){
+        setTimeout(function(){reject(new Error('সার্ভার ২৫ সেকেন্ডের মধ্যে উত্তর দেয়নি। এটি নেটওয়ার্ক, Apps Script execution, অথবা Spreadsheet read আটকে থাকার লক্ষণ।')),25000);
+      });
+      var result=await Promise.race([serverRequest,timeout]);
       if(requestId!==window.__jbSearchRequestId)return;
-
       if(!result||result.ok!==true){
-        var errorText=String(result&&result.message||'সার্চের ফল পাওয়া যায়নি।');
-        if(body)body.innerHTML='<p style="text-align:center;padding:20px;font-weight:800">'+errorText+'</p>';
-        if(typeof window.toast==='function')window.toast(errorText);
+        showMessage('সার্চ সম্পন্ন হয়নি।\nকারণ: '+String(result&&result.message||'সার্ভার খালি/অবৈধ উত্তর দিয়েছে।')+'\nসংকেত: '+signal+' | ID: '+query,true);
         return;
       }
-
       var rows=Array.isArray(result.matches)?result.matches:[];
       if(rows.length===0){
-        if(body)body.innerHTML='<div style="text-align:center;padding:24px"><h3>'+String(result.signal||signal)+' / '+String(result.query||query)+'</h3><div style="font-size:24px;font-weight:900">০ ফলাফল</div><p>এই সংকেতের অধীনে ID-টি পাওয়া যায়নি। ID ও সংকেত মিলিয়ে আবার চেষ্টা করুন।</p></div>';
+        showMessage('০ ফলাফল\nসংকেত: '+String(result.signal||signal)+'\nID: '+String(result.query||query)+'\nএই সংকেতের অধীনে ID পাওয়া যায়নি। ID ও সংকেত মিলিয়ে দেখুন।',false);
       }else if(typeof window.renderSearchProfilesA4Pad==='function'){
         window.renderSearchProfilesA4Pad(rows,result.signal||signal,result.query||query);
       }else if(typeof window.renderSearchProfiles==='function'){
         window.renderSearchProfiles(rows,result.signal||signal,result.query||query);
-      }else if(body){
-        body.innerHTML='<h3>'+String(result.signal||signal)+' / '+String(result.query||query)+' — '+Number(result.count||rows.length)+' ফলাফল</h3>'+table(rows);
+      }else{
+        var body=document.getElementById('searchBody');
+        if(body)body.innerHTML='<h3>'+String(result.signal||signal)+' / '+String(result.query||query)+' — '+Number(result.count||rows.length)+' ফলাফল</h3>'+table(rows);
       }
-
-      if(body&&!body.innerHTML.trim())body.innerHTML='<p style="text-align:center;padding:20px">কোন তথ্য পাওয়া যায়নি।</p>';
+      var body=document.getElementById('searchBody');
+      if(body&&!body.innerHTML.trim())showMessage('সার্ভার তথ্য দিয়েছে, কিন্তু ফলাফল প্রদর্শন করা যায়নি।',true);
       if(typeof window.openWindow==='function')window.openWindow('searchWin');
     }catch(error){
       if(requestId!==window.__jbSearchRequestId)return;
-      var message='সার্চ সার্ভার ত্রুটি: '+String(error&&error.message||error);
-      if(body)body.innerHTML='<p style="text-align:center;padding:20px;font-weight:800">'+message+'</p>';
-      if(typeof window.toast==='function')window.toast(message);
+      var message=String(error&&error.message||error);
+      showMessage('সার্চে সমস্যা হয়েছে।\nকারণ: '+message+'\nসংকেত: '+signal+' | ID: '+query+'\nআবার চেষ্টা করুন; একই সমস্যা হলে এই বার্তাটিই সমস্যার নির্ণয়।',true);
     }
   };
-
-  /* Initial placeholders only; input values are deliberately untouched. */
   window.syncSearchSignal('login');
   window.syncSearchSignal('app');
 })();
