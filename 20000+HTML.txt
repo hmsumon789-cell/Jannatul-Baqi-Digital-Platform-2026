@@ -23727,3 +23727,92 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
 })();
 </script>
 <!-- ===== END MODULE FUNCTION ROUTING + ADDITIONAL DOCUMENT SAVE FIX ===== -->
+
+<!-- ===== FINAL SINGLE SEARCH CONTROLLER — 2026-12-20 ===== -->
+<script id="jb-final-single-search-controller-20261220">
+(function(){
+  'use strict';
+  /* Preserve the public online-service routing, but own all record searches here. */
+  var previousDoSearch=window.doSearch;
+  var onlineCodes={MS:1,RS:1,ID:1,AC:1,CT:1,RC:1,TI:1,AF:1,LF:1,ER:1,TC:1,AP:1,LM:1,LC:1,TR:1,TA:1,EF:1,EI:1};
+
+  function getField(where,suffix){
+    return document.getElementById((where==='login'?'login':'app')+suffix);
+  }
+
+  window.syncSearchSignal=function(where){
+    var signal=getField(where,'Signal');
+    var input=getField(where,'Search');
+    if(!input)return;
+    var code=String(signal&&signal.value||'').trim();
+    /* সংকেত পাল্টালেও আগে লেখা ID কখনো মুছবে না। */
+    input.placeholder=code?code+' — একই ID দিয়ে সার্চ করুন':'সংকেত নির্বাচন করে ইউনিক ID লিখুন';
+  };
+
+  window.doSearch=async function(where){
+    where=where==='login'?'login':'app';
+    window.__jbLastSearchWhere2026=where;
+    var signalEl=getField(where,'Signal');
+    var queryEl=getField(where,'Search');
+    var body=document.getElementById('searchBody');
+    var signal=String(signalEl&&signalEl.value||'').trim();
+    var query=String(queryEl&&queryEl.value||'').trim();
+
+    if(!signal){if(typeof window.toast==='function')window.toast('প্রথমে সংকেত নির্বাচন করুন।');return;}
+    if(!query){if(typeof window.toast==='function')window.toast('ইউনিক ID দিন।');if(queryEl)queryEl.focus();return;}
+
+    /* অনলাইন সেবা-সংকেতের পুরোনো আলাদা পেজ-রাউটিং অক্ষুণ্ণ রাখুন। */
+    if(onlineCodes[signal.toUpperCase()]&&typeof previousDoSearch==='function'){
+      previousDoSearch.call(window,where);
+      return;
+    }
+
+    var requestId=(Number(window.__jbSearchRequestId)||0)+1;
+    window.__jbSearchRequestId=requestId;
+    if(body)body.innerHTML='<p style="text-align:center;font-weight:900;padding:22px">⏳ সার্চ করা হচ্ছে…</p>';
+    if(typeof window.openWindow==='function')window.openWindow('searchWin');
+
+    try{
+      var searchToken='';
+      if(where==='app'){
+        try{searchToken=typeof token!=='undefined'?String(token||''):String(window.token||'');}
+        catch(ignore){searchToken=String(window.token||'');}
+      }
+      var result=await call('searchAll',searchToken,signal,query);
+      if(requestId!==window.__jbSearchRequestId)return;
+
+      if(!result||result.ok!==true){
+        var errorText=String(result&&result.message||'সার্চের ফল পাওয়া যায়নি।');
+        if(body)body.innerHTML='<p style="text-align:center;padding:20px;font-weight:800">'+errorText+'</p>';
+        if(typeof window.toast==='function')window.toast(errorText);
+        return;
+      }
+
+      var rows=Array.isArray(result.matches)?result.matches:[];
+      if(rows.length===0){
+        if(body)body.innerHTML='<div style="text-align:center;padding:24px"><h3>'+String(result.signal||signal)+' / '+String(result.query||query)+'</h3><div style="font-size:24px;font-weight:900">০ ফলাফল</div><p>এই সংকেতের অধীনে ID-টি পাওয়া যায়নি। ID ও সংকেত মিলিয়ে আবার চেষ্টা করুন।</p></div>';
+      }else if(typeof window.renderSearchProfilesA4Pad==='function'){
+        window.renderSearchProfilesA4Pad(rows,result.signal||signal,result.query||query);
+      }else if(typeof window.renderSearchProfiles==='function'){
+        window.renderSearchProfiles(rows,result.signal||signal,result.query||query);
+      }else if(body){
+        body.innerHTML='<h3>'+String(result.signal||signal)+' / '+String(result.query||query)+' — '+Number(result.count||rows.length)+' ফলাফল</h3>'+table(rows);
+      }
+
+      if(body&&!body.innerHTML.trim())body.innerHTML='<p style="text-align:center;padding:20px">কোন তথ্য পাওয়া যায়নি।</p>';
+      if(typeof window.openWindow==='function')window.openWindow('searchWin');
+    }catch(error){
+      if(requestId!==window.__jbSearchRequestId)return;
+      var message='সার্চ সার্ভার ত্রুটি: '+String(error&&error.message||error);
+      if(body)body.innerHTML='<p style="text-align:center;padding:20px;font-weight:800">'+message+'</p>';
+      if(typeof window.toast==='function')window.toast(message);
+    }
+  };
+
+  /* Initial placeholders only; input values are deliberately untouched. */
+  window.syncSearchSignal('login');
+  window.syncSearchSignal('app');
+})();
+</script>
+<!-- ===== END FINAL SINGLE SEARCH CONTROLLER ===== -->
+
