@@ -15078,6 +15078,7 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
     button.onclick=submitAgain;
     input.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();submitAgain();}};
   }
+  window.jbSetupRepeatSearchBar20261220=setupRepeatSearchBar;
   window.syncSearchSignal=function(where){
     var sigEl=document.getElementById(where==='login'?'loginSignal':'appSignal');
     var input=document.getElementById(where==='login'?'loginSearch':'appSearch');
@@ -23783,7 +23784,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
     window.__jbSearchRequestId=requestId;
     showMessage('⏳ সার্চ চলছে…\nসংকেত: '+signal+'\nID: '+query+'\nসার্ভারের উত্তরের অপেক্ষায় আছি।',false);
     if(typeof window.openWindow==='function')window.openWindow('searchWin');
-    setupRepeatSearchBar();
+    if(typeof window.jbSetupRepeatSearchBar20261220==='function')window.jbSetupRepeatSearchBar20261220();
     var searchToken='';
     try{
       if(where==='app')searchToken=typeof token!=='undefined'?String(token||''):String(window.token||'');
