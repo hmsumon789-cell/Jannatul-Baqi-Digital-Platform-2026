@@ -9888,25 +9888,42 @@ body.gold #searchProfilePrint .sp-field{border-color:#d40000!important}
 <script id="final-search-profile-routing-fix-2026-09-23">
 (function(){
   /* সর্বশেষ doSearch/table override যেন নতুন A4 Pad renderer-কে আর bypass না করে। */
-  window.doSearch=function(where){
+  window.doSearch=async function(where){
     var sigEl=document.getElementById(where==='login'?'loginSignal':'appSignal');
     var qEl=document.getElementById(where==='login'?'loginSearch':'appSearch');
-    var sig=sigEl?sigEl.value:'', q=qEl?(qEl.value||'').trim():'';
-    if(!sig)return toast('প্রথমে সংকেত নির্বাচন করুন।');
-    if(!q)return toast('ইউনিক ID দিন।');
-    var searchToken=(where==='login')?'':(window.token||token||'');
-    call('searchAll',searchToken,sig,q).then(function(r){
-      if(!r||!r.ok)return toast((r&&r.message)||'সার্চের ফল পাওয়া যায়নি।');
-      if(typeof window.renderSearchProfilesA4Pad==='function'){
-        window.renderSearchProfilesA4Pad(r.matches||[],r.signal||sig,r.query||q);
-      }else if(typeof window.renderSearchProfiles==='function'){
-        window.renderSearchProfiles(r.matches||[],r.signal||sig,r.query||q);
-      }else{
-        var body=document.getElementById('searchBody');
-        if(body)body.innerHTML='<h3>'+(r.signal||sig)+' / '+(r.query||q)+' — '+(r.count||0)+' ফলাফল</h3>'+table(r.matches||[]);
+    var body=document.getElementById('searchBody');
+    var sig=String(sigEl&&sigEl.value||'').trim();
+    var q=String(qEl&&qEl.value||'').trim();
+    if(!sig){toast('প্রথমে সংকেত নির্বাচন করুন।');return;}
+    if(!q){toast('ইউনিক ID দিন।');return;}
+    var requestId=(window.__jbSearchRequestId||0)+1;
+    window.__jbSearchRequestId=requestId;
+    if(body)body.innerHTML='<p style="text-align:center;font-weight:800;padding:18px">সার্চ করা হচ্ছে…</p>';
+    openWindow('searchWin');
+    try{
+      var searchToken=(where==='login')?'':(window.token||token||'');
+      var r=await call('searchAll',searchToken,sig,q);
+      if(requestId!==window.__jbSearchRequestId)return;
+      if(!r||!r.ok){
+        if(body)body.innerHTML='<p style="text-align:center;padding:18px">'+String(r&&r.message||'সার্চের ফল পাওয়া যায়নি।')+'</p>';
+        toast((r&&r.message)||'সার্চের ফল পাওয়া যায়নি।');
+        return;
       }
+      var rows=Array.isArray(r.matches)?r.matches:[];
+      if(typeof window.renderSearchProfilesA4Pad==='function'){
+        window.renderSearchProfilesA4Pad(rows,r.signal||sig,r.query||q);
+      }else if(typeof window.renderSearchProfiles==='function'){
+        window.renderSearchProfiles(rows,r.signal||sig,r.query||q);
+      }else if(body){
+        body.innerHTML='<h3>'+String(r.signal||sig)+' / '+String(r.query||q)+' — '+Number(r.count||0)+' ফলাফল</h3>'+table(rows);
+      }
+      if(body&&!body.innerHTML.trim())body.innerHTML='<p style="text-align:center;padding:18px">কোন তথ্য পাওয়া যায়নি।</p>';
       openWindow('searchWin');
-    }).catch(function(e){toast('সার্চ সার্ভার ত্রুটি: '+(e&&e.message?e.message:e));});
+    }catch(e){
+      if(requestId!==window.__jbSearchRequestId)return;
+      if(body)body.innerHTML='<p style="text-align:center;padding:18px">সার্চ সার্ভার ত্রুটি। আবার চেষ্টা করুন।</p>';
+      toast('সার্চ সার্ভার ত্রুটি: '+(e&&e.message?e.message:e));
+    }
   };
 })();
 </script>
