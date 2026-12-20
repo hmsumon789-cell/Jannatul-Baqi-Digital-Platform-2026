@@ -12714,23 +12714,38 @@ body.dark #jbDocumentBuilderEntry2026{background:#000;color:#ffe95c;border-color
     var row=document.getElementById('jbExamDocumentRow2026');
     var features=document.getElementById('featureSelect');
     var lists=document.getElementById('allListsButton2026');
-    var oldExam=document.getElementById('jbExamDashboardEntry2026');
-    if(lists)lists.remove();
-    if(oldExam)oldExam.remove();
-    var review=document.getElementById('accountReviewBtn');if(review&&review.parentNode)review.parentNode.removeChild(review);
+    var exam=document.getElementById('jbExamDashboardEntry2026');
+    var online=document.getElementById('jbDashboardOnlineService2026');
+    var review=document.getElementById('accountReviewBtn');
+    if(review&&review.parentNode)review.parentNode.removeChild(review);
     if(features){var first=features.options&&features.options[0];if(first)first.textContent='সকল ফিচার';features.style.width='150px';features.style.minWidth='150px';}
     if(!row){
       row=document.createElement('div');row.id='jbExamDocumentRow2026';
       row.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:6px 0;';
-      if(features)row.appendChild(features);
-      var approval=document.getElementById('accountManagerBtn');
-      if(approval){approval.title='Super Admin — Account Approval';row.appendChild(approval);}
       anchor.parentNode.insertBefore(row,anchor.nextSibling);
-    }else{
-      if(features&&!row.contains(features))row.appendChild(features);
-      var approval=document.getElementById('accountManagerBtn');
-      if(approval&&!row.contains(approval))row.appendChild(approval);
     }
+    if(!lists){
+      lists=document.createElement('button');lists.id='allListsButton2026';lists.className='primary';lists.type='button';lists.textContent='📋 অল তালিকা';
+    }
+    if(!exam){
+      exam=document.createElement('button');exam.id='jbExamDashboardEntry2026';exam.type='button';exam.className='primary';exam.textContent='📝 পরীক্ষা ড্যাশবোর্ড';
+    }
+    exam.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}if(typeof window.openExamDashboard==='function')window.openExamDashboard();else if(typeof toast==='function')toast('পরীক্ষা ড্যাশবোর্ড ফাংশন লোড হয়নি।');};
+    if(!online){
+      online=document.createElement('button');online.id='jbDashboardOnlineService2026';online.type='button';online.className='primary jb-notice-online-service-20261016';online.textContent='🌐 অনলাইন সেবা সবসময়';
+    }
+    online.onclick=function(){
+      var w=window.open('about:blank','_blank');
+      if(!w){alert('নতুন অনলাইন সেবা উইন্ডো খোলা যাচ্ছে না। Browser popup অনুমতি দিন।');return;}
+      function go(u){w.location.href=String(u||location.href).split('#')[0].split('?')[0]+'?online=1';}
+      try{if(typeof google!=='undefined'&&google.script&&google.script.run){
+        google.script.run.withSuccessHandler(function(r){go(r&&r.ok&&r.url?r.url:location.href)}).withFailureHandler(function(){go(location.href)}).getMainWebAppUrl();
+      }else go(location.href);}catch(e){go(location.href);}
+    };
+    // বাম থেকে ডানে: অল তালিকা, পরীক্ষা ড্যাশবোর্ড, অনলাইন সেবা সবসময়, সকল ফিচার।
+    [lists,exam,online,features].forEach(function(el){if(el)row.appendChild(el);});
+    var approval=document.getElementById('accountManagerBtn');
+    if(approval){approval.title='Super Admin — Account Approval';row.appendChild(approval);}
   }
   addEntry();function syncDashboardButtonSizes(){var row=document.getElementById('jbExamDocumentRow2026');if(!row)return;Array.prototype.forEach.call(row.querySelectorAll(':scope > button,:scope > select,:scope > a'),function(b){b.style.setProperty('box-sizing','border-box','important');b.style.removeProperty('width');b.style.removeProperty('min-width');b.style.removeProperty('max-width');b.style.removeProperty('flex');b.style.setProperty('margin-left','0','important');b.style.setProperty('height','60px','important');b.style.setProperty('min-height','60px','important');});}syncDashboardButtonSizes();window.addEventListener('resize',syncDashboardButtonSizes);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){addEntry();syncDashboardButtonSizes();});
@@ -18029,10 +18044,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      }else go(location.href);
    }catch(e){go(location.href)}
  }
- function addButton(){
-   var b=document.getElementById('jbDashboardOnlineService2026');
-   if(b)b.remove();
- }
+ function addButton(){ /* Button is restored and managed by the dashboard row builder. */ }
  function boot(){addButton()}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
  else boot();
