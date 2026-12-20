@@ -4302,7 +4302,8 @@ function saveDocumentBuilderRecord(token, docKey, studentId, data, html) {
   const key=String(docKey||'').trim();
   const sid=String(studentId||data?.StudentID||'').trim();
   if(!sid) return {ok:false,message:'Student ID আবশ্যক।'};
-  if(!data || !data.Mobile) return {ok:false,message:'মোবাইল নম্বর আবশ্যক।'};
+  if(!data) return {ok:false,message:'ডকুমেন্টের তথ্য পাওয়া যায়নি।'};
+  if(['marks','result','id_cards','admit_cards','certificates','receipts'].includes(key) && !data.Mobile) return {ok:false,message:'মোবাইল নম্বর আবশ্যক।'};
   const now=now_(), stamp=Utilities.formatDate(new Date(),APP.timezone,'yyyyMMddHHmmss');
   const payload=JSON.stringify({docKey:key,studentId:sid,fields:data,html:String(html||'')});
   let sheetName='', row={};
