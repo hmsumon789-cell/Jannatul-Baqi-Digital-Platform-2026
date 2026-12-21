@@ -1807,6 +1807,30 @@ function normalizeSignalCode_(value){
   return aliases[code]||code.toLowerCase();
 }
 
+function findRowsBySearchColumns2026_(ss,sheetName,columns,query,token,containsColumns){
+  const sh=ss&&ss.getSheetByName(sheetName);
+  if(!sh)return [];
+  const lastRow=sh.getLastRow(),lastCol=sh.getLastColumn();
+  if(lastRow<2||lastCol<1)return [];
+  const headers=sh.getRange(1,1,1,lastCol).getValues()[0].map(function(x){return String(x||'').trim();});
+  const wanted=String(query||'').trim();
+  if(!wanted)return [];
+  const contains=containsColumns||[],foundRows={};
+  columns.forEach(function(name){
+    const col=headers.indexOf(name);
+    if(col<0)return;
+    const finder=sh.getRange(2,col+1,lastRow-1,1).createTextFinder(wanted).matchCase(false).matchEntireCell(contains.indexOf(name)<0);
+    finder.findAll().forEach(function(cell){foundRows[cell.getRow()]=true;});
+  });
+  const output=[];
+  Object.keys(foundRows).map(Number).sort(function(a,b){return a-b;}).forEach(function(rowNumber){
+    const raw=sh.getRange(rowNumber,1,1,lastCol).getValues()[0];
+    if(token&&isTenantScopedSheet_(sheetName)&&!tenantCanSeeRow_(sheetName,headers,raw,token))return;
+    output.push(objectFrom_(headers,raw));
+  });
+  return output;
+}
+
 function searchAll(token,signal,query) {
   const signalCode=String(signal||'').trim().toUpperCase();
   signal=normalizeSignalCode_(signalCode);
@@ -1874,41 +1898,37 @@ function searchAll(token,signal,query) {
     seen[key]=true;
     matches.push(Object.assign({},row,{_searchExact:exact?1:0}));
   }
-  listRows_(rule.sheet,token,5000).forEach(function(row){add(row,'sheet');});
-  // Include the identifiers entered on the original admission form in All Search,
-  // even when the application is still only an ADMISSIONS draft.
+  // Exact-ID lookup: read only matching rows instead of loading every row in the sheet.
+  if(['std','reg','adm'].includes(signal)){
+    const studentIds=signal==='std'?['StudentID','FormID','রেজি:আইডি']:(signal==='reg'?['রেজি:আইডি']:['FormID']);
+    findRowsBySearchColumns2026_(ss,SHEETS.STUDENTS,studentIds,query,token,[]).forEach(function(row){add(row,'sheet');});
+  }else{
+    listRows_(rule.sheet,token,5000).forEach(function(row){add(row,'sheet');});
+  }
+  // Include original admission-form IDs, but inspect only rows containing this ID.
   if(signal==='std'){
-    const admissionSheet=ss.getSheetByName(SHEETS.ADMISSIONS);
-    if(admissionSheet && admissionSheet.getLastRow()>1){
-      const admissionValues=admissionSheet.getDataRange().getValues();
-      const admissionHeaders=admissionValues[0].map(String);
-      const admissionFormCol=admissionHeaders.indexOf('FormData');
-      const admissionIdCol=admissionHeaders.indexOf('AdmissionID');
-      const admissionStudentCol=admissionHeaders.indexOf('StudentID');
-      const admissionClassCol=admissionHeaders.indexOf('Class');
-      const admissionStatusCol=admissionHeaders.indexOf('Status');
-      admissionValues.slice(1).forEach(function(raw){
-        let payload={};
-        if(admissionFormCol>=0 && raw[admissionFormCol]){
-          try{payload=typeof raw[admissionFormCol]==='string'?JSON.parse(raw[admissionFormCol]):raw[admissionFormCol];}catch(e){payload={};}
-        }
-        payload=payload&&typeof payload==='object'?payload:{};
-        const merged=Object.assign({},payload,{
-          StudentID:String(payload.StudentID||raw[admissionStudentCol]||'').trim(),
-          FormID:String(payload.FormID||payload.HandwrittenID||payload.AdmissionFormID||raw[admissionIdCol]||'').trim(),
-          Mobile:String(payload.Mobile||payload.Phone||payload.GuardianMobile||'').trim(),
-          WhatsApp:String(payload.WhatsApp||'').trim(),
-          Email:String(payload.Email||payload.GuardianEmail||'').trim(),
-          'রেজি:আইডি':String(payload.RegistrationID||payload['রেজি:আইডি']||'').trim(),
-          EmailID:String(payload.EmailID||payload.Email||payload.GuardianEmail||'').trim(),
-          AdmissionID:String(raw[admissionIdCol]||'').trim(),
-          Class:String(payload.Class||raw[admissionClassCol]||'').trim(),
-          AdmissionStatus:String(raw[admissionStatusCol]||'').trim(),
-          RecordSource:'ADMISSIONS'
-        });
-        add(merged,'sheet');
+    const admissionRows=findRowsBySearchColumns2026_(ss,SHEETS.ADMISSIONS,['AdmissionID','StudentID','FormData'],query,token,['FormData']);
+    admissionRows.forEach(function(item){
+      let payload={};
+      if(item.FormData){
+        try{payload=typeof item.FormData==='string'?JSON.parse(item.FormData):item.FormData;}catch(e){payload={};}
+      }
+      payload=payload&&typeof payload==='object'?payload:{};
+      const merged=Object.assign({},payload,{
+        StudentID:String(payload.StudentID||item.StudentID||'').trim(),
+        FormID:String(payload.FormID||payload.HandwrittenID||payload.AdmissionFormID||item.AdmissionID||'').trim(),
+        Mobile:String(payload.Mobile||payload.Phone||payload.GuardianMobile||'').trim(),
+        WhatsApp:String(payload.WhatsApp||'').trim(),
+        Email:String(payload.Email||payload.GuardianEmail||'').trim(),
+        'রেজি:আইডি':String(payload.RegistrationID||payload['রেজি:আইডি']||'').trim(),
+        EmailID:String(payload.EmailID||payload.Email||payload.GuardianEmail||'').trim(),
+        AdmissionID:String(item.AdmissionID||'').trim(),
+        Class:String(payload.Class||item.Class||'').trim(),
+        AdmissionStatus:String(item.Status||'').trim(),
+        RecordSource:'ADMISSIONS'
       });
-    }
+      add(merged,'sheet');
+    });
   }
   if(rule.docs&&rule.docs.length){
     const gh=ss.getSheetByName('DOCUMENT_BUILDER_HISTORY');
