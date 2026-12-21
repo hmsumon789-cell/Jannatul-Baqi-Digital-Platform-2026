@@ -23866,7 +23866,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
       var button=target&&target.closest?target.closest('#jbRepeatSearchButton20261220,button'):null;
       if(!button)return;
       var inlineSearch=button.getAttribute('onclick')||'';
-      if(button.id!=='jbRepeatSearchButton20261220' && !/^doSearch\\(['"](?:login|app)['"]\\)$/.test(inlineSearch.trim()))return;
+      if(button.id!=='jbRepeatSearchButton20261220' && !(inlineSearch.indexOf('doSearch(')===0 && (inlineSearch.indexOf("'login'")>=0 || inlineSearch.indexOf("'app'")>=0)))return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if(button.id==='jbRepeatSearchButton20261220'){
