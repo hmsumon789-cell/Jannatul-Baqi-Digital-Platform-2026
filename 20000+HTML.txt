@@ -23863,8 +23863,10 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
     document.documentElement.dataset.jbUnifiedSearchClick20261221='1';
     document.addEventListener('click',function(event){
       var target=event.target;
-      var button=target&&target.closest?target.closest('#jbRepeatSearchButton20261220,button[onclick="doSearch(\\'login\\')"],button[onclick="doSearch(\\'app\\')"]'):null;
+      var button=target&&target.closest?target.closest('#jbRepeatSearchButton20261220,button'):null;
       if(!button)return;
+      var inlineSearch=button.getAttribute('onclick')||'';
+      if(button.id!=='jbRepeatSearchButton20261220' && !/^doSearch\\(['"](?:login|app)['"]\\)$/.test(inlineSearch.trim()))return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if(button.id==='jbRepeatSearchButton20261220'){
