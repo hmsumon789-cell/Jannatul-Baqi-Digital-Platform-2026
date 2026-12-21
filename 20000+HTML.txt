@@ -19369,7 +19369,7 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
 </style>
 <script id="jb-exam-candidate-pending-workflow-20261025">
 (function(){
-  var studentRows=[], examRows=[], loading=false, loadedAt=0, editingIndex=-1, savingIndex=-1;
+  var studentRows=[], examRows=[], loading=false, loadedAt=0, editingIndex=-1, savingIndex=-1, selectedClassFilter='';
   function el(id){return document.getElementById(id)}
   function val(v){return String(v==null?'':v).trim()}
   function h(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -19396,18 +19396,21 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
     var ex=examName();
     if(!ex){box.innerHTML='<p style="font-weight:800">প্রথমে উপরের “পরীক্ষা” ঘরে পরীক্ষার নাম লিখুন। ভর্তি/অ্যাড হওয়া শিক্ষার্থীরা নিচে নিবন্ধিত নয় / পেন্ডিং অবস্থায় দেখা যাবে।</p>';return}
     if(!studentRows.length){box.innerHTML='<p>ছাত্র/ছাত্রীর তালিকা পাওয়া যায়নি।</p>';return}
-    var rows=studentRows.filter(function(r){return sid(r)});
+    var classes=Array.from(new Set(studentRows.map(function(r){return cls(r)}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b,'bn')});
+    if(selectedClassFilter&&classes.indexOf(selectedClassFilter)<0)selectedClassFilter='';
+    var rows=studentRows.filter(function(r){return sid(r)&&(!selectedClassFilter||cls(r)===selectedClassFilter)});
     var pendingCount=rows.filter(function(r){return !registered(r,ex)}).length;
-    var out='<div class="jb-ec-selection-tools" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0"><button type="button" class="secondary" onclick="jbEcSelectAll2026(true)">☑️ সবগুলো নির্বাচন</button><button type="button" class="secondary" onclick="jbEcSelectAll2026(false)">☐ সব টিক তুলে দিন</button><button type="button" class="primary" onclick="jbEcRegisterSelected2026()">📝 নির্বাচিত পরীক্ষার্থী নিবন্ধন</button><b id="jbEcSelectedCount2026">নির্বাচিত: ০ জন</b><span>পেন্ডিং: '+pendingCount+' জন</span></div><div class="jb-ec-table-wrap"><table class="jb-ec-table"><thead><tr><th>নির্বাচন</th><th>Student ID</th><th>শিক্ষার্থীর নাম</th><th>শ্রেণি/জামাত</th><th>মোবাইল</th><th>নিবন্ধন অবস্থা</th><th>এডিট</th><th>কার্যক্রম</th></tr></thead><tbody>';
+    var out='<div class="jb-ec-filter" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0"><label style="font-weight:800">শ্রেণি অনুযায়ী তালিকা <select id="jbEcFilterClass2026" onchange="jbEcSetClassFilter2026(this.value)" style="min-width:190px;padding:7px;border-radius:7px"><option value="">সব শ্রেণি/জামাত</option>'+classes.map(function(c){return '<option value="'+h(c)+'" '+(selectedClassFilter===c?'selected':'')+'>'+h(c)+'</option>'}).join('')+'</select></label><span>মোট সক্রিয় শিক্ষার্থী: '+studentRows.filter(function(r){return sid(r)}).length+' জন</span></div><div class="jb-ec-selection-tools" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:8px 0"><button type="button" class="secondary" onclick="jbEcSelectAll2026(true)">☑️ সবগুলো নির্বাচন</button><button type="button" class="secondary" onclick="jbEcSelectAll2026(false)">☐ সব টিক তুলে দিন</button><button type="button" class="primary" onclick="jbEcRegisterSelected2026()">📝 নির্বাচিত পরীক্ষার্থী নিবন্ধন</button><b id="jbEcSelectedCount2026">নির্বাচিত: ০ জন</b><span>এই তালিকায় পেন্ডিং: '+pendingCount+' জন</span></div><div class="jb-ec-table-wrap"><table class="jb-ec-table"><thead><tr><th>নির্বাচন</th><th>Student ID</th><th>শিক্ষার্থীর নাম</th><th>শ্রেণি/জামাত</th><th>মোবাইল</th><th>নিবন্ধন অবস্থা</th><th>এডিট</th><th>কার্যক্রম</th></tr></thead><tbody>';
     rows.forEach(function(r,i){
       var done=registered(r,ex), edit=editingIndex===i, busy=savingIndex===i;
       var cell=function(v,key,locked){return edit?'<input class="jb-ec-edit-field" data-field="'+key+'" '+(locked?'readonly title="Student ID অপরিবর্তনীয়"':'')+' value="'+h(v)+'" style="width:100%;min-width:90px;box-sizing:border-box;padding:6px;border:1px solid #888;border-radius:5px">':h(v)};
       out+='<tr data-ec-row="'+i+'"><td><input type="checkbox" class="jb-ec-select-row" data-ec-select="'+i+'" aria-label="'+h(name(r))+' নির্বাচন" '+((done||edit||busy)?'disabled':'')+' onchange="jbEcUpdateSelectedCount2026()"></td><td>'+cell(sid(r),'StudentID',true)+'</td><td>'+cell(name(r),'NameBN',false)+'</td><td>'+cell(cls(r),'Class',false)+'</td><td>'+cell(r.Mobile||r.Phone||'','Mobile',false)+'</td><td><span class="jb-ec-status '+(done?'jb-ec-registered':'jb-ec-pending')+'">'+(done?'নিবন্ধিত':'নিবন্ধিত নয় / পেন্ডিং')+'</span></td><td><div class="jb-ec-actions"><button type="button" class="secondary" title="শিক্ষার্থীর তথ্য সম্পাদনা" '+(busy?'disabled':'')+' onclick="jbEcEditStudent2026('+i+')">✏️ এডিট</button>'+(edit?'<button type="button" class="primary" '+(busy?'disabled':'')+' onclick="jbEcSaveInlineStudent2026('+i+')">💾 সেভ</button>':'')+'</div></td><td><div class="jb-ec-actions"><button type="button" class="'+(done?'secondary':'primary')+'" '+((done||edit||busy)?'disabled':'')+' onclick="jbEcRegisterStudent2026('+i+')">'+(done?'✓ নিবন্ধিত':'📝 পরীক্ষার্থী নিবন্ধন করুন')+'</button></div></td></tr>';
     });
-    out+='</tbody></table></div><p style="font-weight:800;margin-top:8px">মোট শিক্ষার্থী: '+rows.length+' | নিবন্ধিত: '+rows.filter(function(r){return registered(r,ex)}).length+' | পেন্ডিং: '+rows.filter(function(r){return !registered(r,ex)}).length+'</p>';
+    out+='</tbody></table></div><p style="font-weight:800;margin-top:8px">নির্বাচিত শ্রেণির শিক্ষার্থী: '+rows.length+' | নিবন্ধিত: '+rows.filter(function(r){return registered(r,ex)}).length+' | পেন্ডিং: '+rows.filter(function(r){return !registered(r,ex)}).length+'</p>';
     box.innerHTML=out;
     window._jbEcVisibleRows2026=rows;window.jbEcUpdateSelectedCount2026();
   }
+  window.jbEcSetClassFilter2026=function(value){selectedClassFilter=val(value);renderRows();};
   window.jbEcSelectAll2026=function(checked){var box=el('jbEcList');if(!box)return;box.querySelectorAll('.jb-ec-select-row:not(:disabled)').forEach(function(cb){cb.checked=!!checked});window.jbEcUpdateSelectedCount2026();};
   window.jbEcUpdateSelectedCount2026=function(){var box=el('jbEcList'),count=box?box.querySelectorAll('.jb-ec-select-row:checked').length:0,label=el('jbEcSelectedCount2026');if(label)label.textContent='নির্বাচিত: '+count+' জন';};
   window.jbEcRegisterSelected2026=async function(){
@@ -19421,8 +19424,12 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
     if(loading)return;
     loading=true;box.innerHTML='<p>ছাত্র/ছাত্রী ও পরীক্ষার্থী নিবন্ধনের তালিকা লোড হচ্ছে…</p>';
     try{
-      var results=await Promise.all([loadSheet('STUDENTS'),loadSheet('EXAM_REG')]);
-      studentRows=results[0];examRows=results[1];loadedAt=Date.now();renderRows();
+      var data=await call('getExamCandidateRegistrationData',token,examName());
+      if(!data||!data.ok)throw new Error((data&&data.message)||'পরীক্ষার্থী তালিকা পাওয়া যায়নি');
+      studentRows=Array.isArray(data.students)?data.students:[];
+      examRows=Array.isArray(data.registrations)?data.registrations:[];
+      selectedClassFilter='';
+      loadedAt=Date.now();renderRows();
     }catch(e){
       box.innerHTML='<p style="color:#a00;font-weight:800">সার্ভার থেকে শিক্ষার্থী তালিকা আনা যায়নি: '+h(e&&e.message||e)+'</p><p>দয়া করে লগইন/সার্ভার সংযোগ পরীক্ষা করুন।</p>';
     }finally{loading=false}
