@@ -5760,6 +5760,27 @@ function getExamDashboardData(token, exam, className) {
   const matchedRegs=students.map(function(x){return registered[String(x.StudentID||'').trim()];}).filter(Boolean);
   return {ok:true,exam:ex,className:cl,students:students.map(function(x){const reg=registered[String(x.StudentID||'').trim()];return {student:x,registered:true,registration:reg||null};}),registrations:matchedRegs,results:results,counts:{students:students.length,registered:matchedRegs.length,results:results.length,published:results.filter(function(x){return /^(YES|TRUE|PUBLISHED|প্রকাশিত)$/i.test(String(x.Published||''));}).length}};
 }
+/* Tenant-safe roster for exam registration: only the authenticated institution's own students. */
+function getExamCandidateRegistrationData(token, exam) {
+  auth_(token); requireFeature_(token,'exam');
+  const ex=String(exam||'').trim();
+  if(!ex)return {ok:false,message:'আগে পরীক্ষার নাম নির্বাচন করুন।'};
+  const students=listRows_(SHEETS.STUDENTS,token,10000).filter(function(s){
+    const id=String(s.StudentID||'').trim();
+    const approval=String(s.ApprovalStatus||'ACTIVE').trim().toUpperCase();
+    return !!id && !/SUSPEND|INACTIVE|REJECT|BLOCK|DISABLE|CANCEL/.test(approval);
+  });
+  const registrations=listRows_(SHEETS.EXAM_REG,token,10000).filter(function(r){
+    return String(r.Exam||'').trim()===ex;
+  });
+  const studentIds=Object.create(null);
+  students.forEach(function(s){studentIds[String(s.StudentID||'').trim()]=true;});
+  const ownRegistrations=registrations.filter(function(r){
+    return !!studentIds[String(r.StudentID||'').trim()];
+  });
+  return {ok:true,exam:ex,students:students,registrations:ownRegistrations,
+    classes:Array.from(new Set(students.map(function(s){return String(s.Class||'').trim();}).filter(Boolean))).sort()};
+}
 function ensureExamAcademicYearColumn_(sh) {let headers=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});if(headers.indexOf('AcademicYear')<0){sh.getRange(1,headers.length+1).setValue('AcademicYear');headers.push('AcademicYear');}return headers;}
 function getExamDashboardOptions(token) {
   auth_(token); requireFeature_(token,'examDashboard');
