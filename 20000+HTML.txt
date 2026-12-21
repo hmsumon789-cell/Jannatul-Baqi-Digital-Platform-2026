@@ -2749,17 +2749,15 @@ function openOnlineReceiptPdfWindow2026(){
   });
   pdfWin.document.addEventListener('mouseup',function(){drag=false;shell.classList.remove('dragging');});
   try{
-    toast('A5 PDF তৈরি হচ্ছে...');
+    status.textContent='A5 PDF তৈরি হচ্ছে…';
     getOnlineReceiptPdfOnce2026().then(function(data){
       if(pdfWin.closed)return;
       pdfUrl=URL.createObjectURL(data.blob);
       frame.src=pdfUrl;frame.style.display='block';status.style.display='none';
       pdfWin.document.title=data.name;
       pdfWin.__jbPdfDownload=function(){downloadOnlineReceiptBlob2026(data);};
-      toast('A5 PDF প্রিভিউ আলাদা উইন্ডোতে খোলা হয়েছে।');
     }).catch(function(err){
       if(!pdfWin.closed)status.textContent='PDF তৈরি করা যায়নি: '+(err&&err.message?err.message:err);
-      toast('PDF তৈরি করা যায়নি: '+(err&&err.message?err.message:err));
     }).finally(function(){setOnlineReceiptActionBusy2026(false);});
   }catch(err){
     status.textContent='PDF তৈরি করা যায়নি: '+(err&&err.message?err.message:err);
