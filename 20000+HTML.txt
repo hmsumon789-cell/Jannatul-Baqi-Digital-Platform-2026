@@ -19377,18 +19377,11 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
   function name(r){return val(r.NameBN||r.Name||r.StudentName||r.NameEN)}
   function cls(r){return val(r.Class||r.Jamaat||r.Jamat||r.ClassName)}
   function examName(){return val(el('jbEcExam')&&el('jbEcExam').value)}
-  function sheetRows(r){return r&&r.ok&&Array.isArray(r.rows)?r.rows:[]}
-  async function loadSheet(sheet){
-    var r=await call('getSheetData',token,sheet,1000);
-    if(!r||!r.ok)throw new Error((r&&r.message)||sheet+' তালিকা পাওয়া যায়নি');
-    return sheetRows(r);
-  }
   function registered(r,ex){
-    var id=sid(r), cl=cls(r);
+    var id=sid(r);
     return examRows.some(function(q){
       return val(q.Exam||q.exam)===ex &&
-        val(q.StudentID||q.StudentId||q.ID||q.Id)===id &&
-        (!val(q.Class||q.Jamaat||q.class)||!cl||val(q.Class||q.Jamaat||q.class)===cl);
+        val(q.StudentID||q.StudentId||q.ID||q.Id)===id;
     });
   }
   function renderRows(){
@@ -19428,7 +19421,6 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
       if(!data||!data.ok)throw new Error((data&&data.message)||'পরীক্ষার্থী তালিকা পাওয়া যায়নি');
       studentRows=Array.isArray(data.students)?data.students:[];
       examRows=Array.isArray(data.registrations)?data.registrations:[];
-      selectedClassFilter='';
       loadedAt=Date.now();renderRows();
     }catch(e){
       box.innerHTML='<p style="color:#a00;font-weight:800">সার্ভার থেকে শিক্ষার্থী তালিকা আনা যায়নি: '+h(e&&e.message||e)+'</p><p>দয়া করে লগইন/সার্ভার সংযোগ পরীক্ষা করুন।</p>';
