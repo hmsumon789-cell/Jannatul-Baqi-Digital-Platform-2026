@@ -23856,6 +23856,29 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   }
   bindRepeatSearch();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindRepeatSearch);
+
+  /* সব সার্চ বাটনের click একই controller-এ পাঠান।
+     Capture delegation থাকায় পুরোনো inline/পুনরায় তৈরি হওয়া handler দ্বিতীয় ক্লিক আটকে দিতে পারবে না। */
+  if(!document.documentElement.dataset.jbUnifiedSearchClick20261221){
+    document.documentElement.dataset.jbUnifiedSearchClick20261221='1';
+    document.addEventListener('click',function(event){
+      var target=event.target;
+      var button=target&&target.closest?target.closest('#jbRepeatSearchButton20261220,button[onclick="doSearch(\\'login\\')"],button[onclick="doSearch(\\'app\\')"]'):null;
+      if(!button)return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if(button.id==='jbRepeatSearchButton20261220'){
+        var repeatSignal=document.getElementById('jbRepeatSearchSignal20261220');
+        var repeatQuery=document.getElementById('jbRepeatSearchQuery20261220');
+        var activeWhere=window.__jbLastSearchWhere2026==='app'?'app':'login';
+        runStudentSearch(activeWhere,repeatSignal&&repeatSignal.value,repeatQuery&&repeatQuery.value);
+        return;
+      }
+      var where=button.getAttribute('onclick').indexOf("'app'")>=0?'app':'login';
+      var signal=field(where,'Signal'),query=field(where,'Search');
+      runStudentSearch(where,signal&&signal.value,query&&query.value);
+    },true);
+  }
   window.syncSearchSignal('login');
   window.syncSearchSignal('app');
 })();
