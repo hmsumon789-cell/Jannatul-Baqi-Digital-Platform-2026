@@ -15273,19 +15273,44 @@ window.jbMkLoad=async function(){var ex=V('jbMkExam'),cl=V('jbMkClass'),sub=V('j
 window.jbMkSave=async function(){if(!ensureToken())return;var rows=window._jbMkRows||[],ex=V('jbMkExam'),cl=V('jbMkClass'),sub=V('jbMkSubject'),year=V('jbMkYear'),max=Number(V('jbMkMaxMark')||100);if(!rows.length||!ex||!cl||!sub||!year){msg('পরীক্ষা, শ্রেণি, বিষয় ও শিক্ষাবর্ষ নির্বাচন করে শিক্ষার্থী লোড করুন।');return}var inputs=document.querySelectorAll('[data-jbmk]'),marks=[];for(var i=0;i<rows.length;i++){if(!rows[i].selected)continue;var raw=String(inputs[i]&&inputs[i].value||'').trim();if(raw===''){msg('টিক দেওয়া প্রত্যেক শিক্ষার্থীর নম্বর লিখুন।');return}var n=Number(raw);if(!Number.isFinite(n)||n<0||n>max){msg('নম্বর ০ থেকে '+max+'-এর মধ্যে দিন।');return}var item={studentId:rows[i].studentId,name:rows[i].name,mark:n,maxMark:max,academicYear:year};if(window._jbMkFoundStudent&&String(window._jbMkFoundStudent.StudentID)===String(rows[i].studentId)){item.profile={NameBN:V('jbMkPName'),DOB:V('jbMkPDob'),AdmissionDate:V('jbMkPAdmissionDate'),FatherBN:V('jbMkPFather'),Address:V('jbMkPAddress'),Mobile:V('jbMkPMobile'),Email:V('jbMkPEmail'),Class:V('jbMkPClass')};}marks.push(item)}if(!marks.length){msg('নম্বর সংরক্ষণের জন্য অন্তত একজন শিক্ষার্থীর পাশে টিক দিন।');return}try{var r=await call('saveExamDashboardMarks',token,ex,cl,sub,marks);msg(r&&r.ok?r.message:((r&&r.message)||'নম্বর সংরক্ষণ ব্যর্থ'));}catch(e){msg('নম্বর সংরক্ষণ ব্যর্থ: '+E(e.message||e))}};
 window.jbRsBuild=async function(){
     var ex=V('jbRsExam'),cl=V('jbRsClass'),year=V('jbRsYear');if(!ex||!cl||!year){msg('পরীক্ষা, শ্রেণি ও শিক্ষাবর্ষ নির্বাচন করুন।');return}
-    var table=document.getElementById('jbRsTable');if(table)table.innerHTML='⏳ সংরক্ষিত নম্বর থেকে ফলাফল তৈরি হচ্ছে...';
-    try{var r=await data(ex,cl);if(!r||!r.ok)throw new Error(r&&r.message||'ফলাফল পাওয়া যায়নি');
-      var results=r.results||[],studentsById={};(r.students||[]).forEach(function(x){var st=x.student||{};if(st.StudentID!=null)studentsById[String(st.StudentID)]=st;});
-      var out=results.filter(function(rec){return String(rec.Exam||'').trim()===ex&&String(rec.Class||'').trim()===cl&&String(rec.AcademicYear||'').trim()===year;}).map(function(rec){
-        var st=studentsById[String(rec.StudentID)]||{},subs=getSubjectArray(rec),nums=subs.map(function(z){return Number(z.marks!=null?z.marks:(z.mark!=null?z.mark:NaN))}).filter(function(n){return Number.isFinite(n)}),avg=nums.length?nums.reduce(function(a,b){return a+b},0)/nums.length:0;
-        return {id:rec.StudentID,name:st.NameBN||rec.Name||'',total:Number(rec.Total||0),average:avg,gpa:rec.GPA||'',grade:rec.Grade||'',subjects:subs,published:/^(YES|TRUE|PUBLISHED|প্রকাশিত)$/i.test(String(rec.Published||''))};
-      }).sort(function(a,b){return b.total-a.total});
-      if(!out.length){window._jbServerExamResults={exam:ex,className:cl,year:year,rows:[]};if(table)table.innerHTML='<p>এই পরীক্ষা, শ্রেণি ও শিক্ষাবর্ষে RESULTS শিটে সংরক্ষিত নম্বর পাওয়া যায়নি। আগে নম্বর সেভ করুন এবং শিক্ষাবর্ষ মিলিয়ে নিন।</p>';var list=document.getElementById('jbRsList');if(list)list.innerHTML='';return}
-      var rank=0,last=null;out.forEach(function(x,i){if(last===null||x.total!==last)rank=i+1;last=x.total;x.rank=rank});
+    var table=document.getElementById('jbRsTable');if(table)table.innerHTML='⏳ নিবন্ধিত পরীক্ষার্থী ও সংরক্ষিত নম্বর মিলিয়ে ফলাফল তৈরি হচ্ছে...';
+    try{
+      var r=await data(ex,cl);if(!r||!r.ok)throw new Error(r&&r.message||'ফলাফল পাওয়া যায়নি');
+      var resultsById=Object.create(null),students=(r.students||[]).filter(function(x){return x&&x.registered&&x.student&&x.student.StudentID!=null;});
+      (r.results||[]).forEach(function(rec){
+        if(String(rec.Exam||'').trim()!==ex||String(rec.Class||'').trim()!==cl||String(rec.AcademicYear||'').trim()!==year)return;
+        resultsById[String(rec.StudentID||'').trim()]=rec;
+      });
+      var out=[],seen=Object.create(null);
+      students.forEach(function(entry){
+        var st=entry.student||{},id=String(st.StudentID||'').trim();if(!id||seen[id])return;seen[id]=true;
+        var rec=resultsById[id]||null,subs=rec?getSubjectArray(rec):[];
+        var nums=subs.map(function(z){return Number(z.marks!=null?z.marks:(z.mark!=null?z.mark:NaN));}).filter(function(n){return Number.isFinite(n);});
+        var hasResult=!!rec;
+        out.push({
+          id:id,name:st.NameBN||st.Name||rec&&rec.Name||'',
+          total:hasResult?Number(rec.Total||0):null,
+          average:nums.length?nums.reduce(function(a,b){return a+b;},0)/nums.length:null,
+          gpa:hasResult?rec.GPA||'':'',grade:hasResult?rec.Grade||'':'',
+          subjects:subs,published:hasResult&&/^(YES|TRUE|PUBLISHED|প্রকাশিত)$/i.test(String(rec.Published||'')),
+          hasResult:hasResult,rank:null
+        });
+      });
+      var marked=out.filter(function(x){return x.hasResult;});
+      marked.sort(function(a,b){return b.total-a.total;});
+      var pending=out.filter(function(x){return !x.hasResult;});
+      var rank=0,last=null;marked.forEach(function(x,i){if(last===null||x.total!==last)rank=i+1;last=x.total;x.rank=rank;});
+      out=marked.concat(pending);
       window._jbServerExamResults={exam:ex,className:cl,year:year,rows:out};
-      if(table)table.innerHTML='<div style="overflow:auto"><table class="jb-et"><tr><th>মেধাস্থান</th><th>ID</th><th>নাম</th><th>মোট নম্বর</th><th>গড় নম্বর</th><th>GPA</th><th>Grade</th><th>প্রকাশ</th></tr>'+out.map(function(x){return '<tr><td>'+x.rank+'</td><td>'+E(x.id)+'</td><td>'+E(x.name)+'</td><td>'+x.total+'</td><td>'+x.average.toFixed(2)+'</td><td>'+E(x.gpa)+'</td><td>'+E(x.grade)+'</td><td>'+(x.published?'প্রকাশিত':'ড্রাফট')+'</td></tr>'}).join('')+'</table></div>';
-      msg(out.length+' জনের সংরক্ষিত ফলাফল তৈরি হয়েছে।');if(window.jbRsShowList)await window.jbRsShowList(false);
-    }catch(e){if(table)table.innerHTML='<p>ফলাফল তৈরি হয়নি: '+E(e.message||e)+'</p>';msg('ফলাফল তৈরি হয়নি: '+E(e.message||e))}
+      if(!out.length){
+        if(table)table.innerHTML='<p>এই পরীক্ষা ও শ্রেণিতে কোনো নিবন্ধিত পরীক্ষার্থী পাওয়া যায়নি।</p>';
+        var emptyList=document.getElementById('jbRsList');if(emptyList)emptyList.innerHTML='';
+        msg('এই পরীক্ষা ও শ্রেণিতে নিবন্ধিত পরীক্ষার্থী পাওয়া যায়নি।');return;
+      }
+      if(table)table.innerHTML='<p><b>মোট নিবন্ধিত পরীক্ষার্থী: '+out.length+' জন</b> | নম্বর সংরক্ষিত: '+marked.length+' জন | নম্বর বাকি: '+pending.length+' জন</p><div style="overflow:auto"><table class="jb-et"><tr><th>মেধাস্থান</th><th>ID</th><th>নাম</th><th>মোট নম্বর</th><th>গড় নম্বর</th><th>GPA</th><th>Grade</th><th>অবস্থা</th></tr>'+out.map(function(x){return '<tr><td>'+(x.hasResult?x.rank:'—')+'</td><td>'+E(x.id)+'</td><td>'+E(x.name)+'</td><td>'+(x.hasResult?x.total:'—')+'</td><td>'+(x.average==null?'—':x.average.toFixed(2))+'</td><td>'+E(x.gpa||'—')+'</td><td>'+E(x.grade||'—')+'</td><td>'+(x.published?'প্রকাশিত':x.hasResult?'ড্রাফট':'নম্বর বাকি')+'</td></tr>';}).join('')+'</table></div>';
+      msg(out.length+' জন নিবন্ধিত পরীক্ষার্থীর তালিকা তৈরি হয়েছে; '+marked.length+' জনের নম্বর সংরক্ষিত, '+pending.length+' জনের নম্বর বাকি।');
+      if(window.jbRsShowList)await window.jbRsShowList(false);
+    }catch(e){if(table)table.innerHTML='<p>ফলাফল তৈরি হয়নি: '+E(e.message||e)+'</p>';msg('ফলাফল তৈরি হয়নি: '+E(e.message||e));}
   };
   window.jbRsPublish=async function(){
     if(!ensureToken())return;var ex=V('jbRsExam'),cl=V('jbRsClass'),year=V('jbRsYear');if(!ex||!cl||!year){msg('পরীক্ষা, শ্রেণি ও শিক্ষাবর্ষ নির্বাচন করুন।');return}
