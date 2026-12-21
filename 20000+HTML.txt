@@ -23788,6 +23788,10 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
     if(sourceSignal)sourceSignal.value=signal;
     if(sourceQuery)sourceQuery.value=query;
     showMessage('⏳ সার্চ চলছে…\nসংকেত: '+signal+'\nID: '+query+'\nসার্ভারের উত্তরের অপেক্ষায় আছি।',false);
+    /* আগেরবার সার্চ উইন্ডো বন্ধ হলে closeWindowSafely display:none!important বসায়।
+       পুনরায় সার্চে শুধু .show যোগ করলে উইন্ডো দৃশ্যমান হয় না; আগে inline display সরান। */
+    var searchWindow=document.getElementById('searchWin');
+    if(searchWindow)searchWindow.style.removeProperty('display');
     if(typeof window.openWindow==='function')window.openWindow('searchWin');
     syncRepeatBar(where,signal,query);
     var timer=null;
