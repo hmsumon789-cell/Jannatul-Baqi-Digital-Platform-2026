@@ -1304,7 +1304,7 @@ function renderMediaList(){const box=$('mediaList');if(!box)return;box.innerHTML
 async function deleteMediaByIndex(i){if(!media[i])return;const r=await call('deleteMedia',token,media[i].Serial);if(r&&r.ok){media.splice(i,1);if(mediaIndex>=media.length)mediaIndex=Math.max(0,media.length-1);renderMedia();renderMediaList();toast('মিডিয়া মুছে ফেলা হয়েছে।')}else toast((r&&r.message)||'ডিলিট ব্যর্থ')}
 async function fileData(id){const f=$(id)?.files?.[0];return f?await readFile(f):''}function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
 async function selectOnlineSignal(code){const el=$('loginSignal');if(el){el.value=String(code||'').toUpperCase();syncSearchSignal('login');$('loginSearch').focus();}else{const appSignal=$('appSignal');if(appSignal){appSignal.value=String(code||'').toUpperCase();syncSearchSignal('app');$('appSearch').focus();}}}
-function doSearch(where){const sig=$(where==='login'?'loginSignal':'appSignal').value,q=$(where==='login'?'loginSearch':'appSearch').value.trim();if(!sig)return toast('প্রথমে সংকেত নির্বাচন করুন।');if(!q)return toast('ID / মোবাইল / ইমেইল দিন।');const r=await call('searchAll',token,sig,q);if(!r.ok)return toast(r.message);$('searchBody').innerHTML=`<h3>${r.signal} / ${r.query} — ${r.count} ফলাফল</h3>`+table(r.matches);openWindow('searchWin')}
+async function doSearch(where){const sig=$(where==='login'?'loginSignal':'appSignal').value,q=$(where==='login'?'loginSearch':'appSearch').value.trim();if(!sig)return toast('প্রথমে সংকেত নির্বাচন করুন।');if(!q)return toast('ID / মোবাইল / ইমেইল দিন।');const r=await call('searchAll',token,sig,q);if(!r.ok)return toast(r.message);$('searchBody').innerHTML=`<h3>${r.signal} / ${r.query} — ${r.count} ফলাফল</h3>`+table(r.matches);openWindow('searchWin')}
 function table(rows){if(!rows.length)return '<p>কোন তথ্য পাওয়া যায়নি।</p>';const h=Object.keys(rows[0]);return '<div class="table-wrap"><table class="data-table"><thead><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+h.map(x=>`<td>${String(r[x]??'')}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>'}
 async function loadSheet(){var u=window.currentUser||{};var role=String(u.Role||u.role||'').toUpperCase().replace(/\s+/g,'_');if(role!=='SUPER_ADMIN'&&role!=='SUPERADMIN'){closeWindow('sheetWin');return toast('শুধু Super Admin মূল শিটে প্রবেশ করতে পারবেন।')}const s=$('sheetSelect').value;if(!s)return;const r=await call('getSheetData',token,s,300);if(!r||!r.ok)return toast((r&&r.message)||'শিট ডাটা পাওয়া যায়নি।');$('sheetBody').innerHTML=table(r.rows)}
 async function fillSheets(){const r=await call('getPublicConfig');$('sheetSelect').innerHTML=['ADMINS','STUDENTS','TEACHERS','DONORS','PAYMENTS','EXPENSES','RESULTS','ATTENDANCE','NOTICES','MEDIA','FILES','MADRASAS'].map(s=>`<option>${s}</option>`).join('')}
@@ -1397,7 +1397,14 @@ function downloadCurrentForm(){
     span.style.padding='3px';
     el.replaceWith(span);
   });
-  var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title></head><body><h2>'+($('winTitle').textContent||'ফর্ম')+'</h2>'+body.innerHTML+'
+  var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title></head><body><h2>'+($('winTitle').textContent||'ফর্ম')+'</h2>'+body.innerHTML+'</body></html>';
+  var blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=title+'.html';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  toast('ফর্ম ডাউনলোড করা হয়েছে');
+}
+</script>
 <style id="clean-media-controls-fix">
 .media-player-controls{display:none!important;height:0!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
 .dashboard-slider .slider-controls{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;margin-top:8px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
@@ -1571,15 +1578,8 @@ function downloadCurrentForm(){
   setTimeout(setLoginMainQR2026,1800);
 })();
 </script>
-</body></html>';
-  var blob=new Blob([html],{type:'text/html;charset=utf-8'});
-  var url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=title+'.html';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(url);},1000);
-  toast('ফর্ম ডাউনলোড করা হয়েছে');
-}
 
-
+<script>
 /* ===== EXAM DASHBOARD — stage 1, exam-only ===== */
 const EXAM_DRAFT_KEY='jb_exam_dashboard_drafts_2026';
 function examDrafts(){try{return JSON.parse(localStorage.getItem(EXAM_DRAFT_KEY)||'[]')}catch(e){return[]}}
@@ -1592,7 +1592,7 @@ function escExam(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/<
 function clearExamDraftForm(){['examNameNew','examYearNew','examStartNew','examEndNew','examNoteNew'].forEach(id=>{if($(id))$(id).value=id==='examYearNew'?'২০২৬':''});if($('examTypeNew'))$('examTypeNew').selectedIndex=0;if($('examPublishNew'))$('examPublishNew').value='NO'}
 function saveExamDraft(){const name=$('examNameNew')?.value.trim()||'',year=$('examYearNew')?.value.trim()||'',type=$('examTypeNew')?.value||'',start=$('examStartNew')?.value||'',end=$('examEndNew')?.value||'',publish=$('examPublishNew')?.value||'NO',note=$('examNoteNew')?.value.trim()||'';if(!name)return toast('পরীক্ষার নাম দিন।');if(start&&end&&end<start)return toast('শেষ তারিখ শুরুর তারিখের আগে হতে পারবে না।');const a=examDrafts();a.push({id:'EX-'+Date.now(),name,year,type,start,end,publish,note,createdAt:new Date().toISOString()});setExamDrafts(a);clearExamDraftForm();renderExamManager();renderExamDashboard();toast('পরীক্ষার খসড়া সংরক্ষণ হয়েছে।')}
 function deleteExamDraft(id){const a=examDrafts().filter(x=>x.id!==id);setExamDrafts(a);renderExamManager();renderExamDashboard();toast('পরীক্ষাটি মুছে ফেলা হয়েছে।')}
-\nfunction goHome(){window.scrollTo({top:0,behavior:'smooth'})}
+function goHome(){window.scrollTo({top:0,behavior:'smooth'})}
 function setMode(m){document.body.classList.remove('dark','gold');if(m==='dark')document.body.classList.add('dark');if(m==='gold')document.body.classList.add('gold');localStorage.mode=m}
 function setLang(l){localStorage.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'}
 function toast(t){
@@ -1631,6 +1631,7 @@ function dragWindow(el){
     document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
   };
 }
+
 </script>
 <script>
 /* ===== FORM DRAG INITIALIZATION ===== */
