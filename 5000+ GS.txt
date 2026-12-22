@@ -6088,8 +6088,17 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
   if(!student)return {ok:false,message:'শিক্ষার্থী পাওয়া যায়নি।'};
   const restriction=publicResultRestrictionForStudent_(student);
   if(restriction)return {ok:false,suspended:true,message:publicResultRestrictionNotice_(restriction)};
+  // Public login page sends (StudentID, selectedYear, selectedExam).
+  // Keep the one-argument legacy lookup, but apply the combined exam/year
+  // selection on the server when the two optional arguments are supplied.
+  const selectedYear=String(rollNo||'').trim();
+  const selectedExam=String(academicYear||'').trim();
   const rows=listRows_(SHEETS.RESULTS,'',10000).filter(function(x){
-    return String(x.StudentID||'').trim()===String(student.StudentID||'').trim() && /^(YES|TRUE|1|PUBLISHED|প্রকাশিত)$/i.test(String(x.Published||'').trim());
+    const sameStudent=String(x.StudentID||'').trim()===String(student.StudentID||'').trim();
+    const isPublished=/^(YES|TRUE|1|PUBLISHED|প্রকাশিত)$/i.test(String(x.Published||'').trim());
+    const selectionMatches=(!selectedYear&&!selectedExam)||
+      (!!selectedYear&&!!selectedExam&&publicExamYearMatches2026_(x.AcademicYear,x.Exam,selectedYear,selectedExam));
+    return sameStudent&&isPublished&&selectionMatches;
   });
   if(!rows.length)return {ok:false,message:'এই শিক্ষার্থীর প্রকাশিত ফলাফল পাওয়া যায়নি।'};
   return {ok:true,student:{studentId:student.StudentID,nameBN:student.NameBN||'',nameAR:student.NameAR||'',className:student.Class||'',mobile:student.Mobile||''},results:rows.map(function(x){
