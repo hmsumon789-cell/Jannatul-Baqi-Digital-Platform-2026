@@ -19549,7 +19549,7 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
  function el(id){return document.getElementById(id)}
  function V(id){return String((el(id)||{}).value||'').trim()}
  function jbReExamChoice20261125(){var p=V('jbReExam20261025').split('||');return {exam:p[0]||'',year:p[1]||''}}
- function jbReExamChoices20261125(){var types=['প্রথম সাময়িক','২য় সাময়িক','৩য় সাময়িক','বার্ষিক','টিউটোরিয়াল','ক্লাশ টেস্ট'],out=[];for(var y=2005;y<=2049;y++){var yr=y+'/'+(y+1);types.forEach(function(t){out.push({value:t+'||'+yr,label:t+' '+yr})})}return out}
+ function jbReExamChoices20261125(){var types=['প্রথম সাময়িক','২য় সাময়িক','৩য় সাময়িক','বার্ষিক','টিউটোরিয়াল','ক্লাশ টেস্ট'],out=[];for(var y=2005;y<=2049;y++){var yr=y+'/'+(y+1);types.forEach(function(t){out.push({value:t+'||'+yr,label:t+yr})})}return out}
  function E(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
  function msg(t){if(typeof toast==='function')toast(t);else alert(t)}
  function tokenOK(){if(typeof token==='undefined'||!token){msg('ফলাফল তৈরির আগে অনুমোদিত অ্যাডমিন হিসেবে লগইন করুন।');return false}return true}
@@ -21943,4 +21943,35 @@ body.offwhite #app a.button{
 })();
 </script>
 <!-- ===== END UNIFIED EXAM + ACADEMIC YEAR SELECTOR ===== -->
+
+<!-- ===== CENTRAL ONLINE RESULT: UNIFIED EXAM/YEAR CONTROL — 2026-12-22 ===== -->
+<script id="jb-unified-central-result-exam-year-20261222">
+(function(){
+ 'use strict';
+ var types=['প্রথম সাময়িক','২য় সাময়িক','৩য় সাময়িক','বার্ষিক','টিউটোরিয়াল','ক্লাশ টেস্ট'];
+ function el(id){return document.getElementById(id)}
+ function all(){var a=[];for(var y=2005;y<=2049;y++){var yr=y+'/'+(y+1);types.forEach(function(t){a.push({exam:t,year:yr,value:t+'||'+yr,label:t+yr})})}return a}
+ function sync(){var s=el('jbORPExamYearUnified20261222'),e=el('jbORPExam20261027'),y=el('jbORPYear20261027');if(!s||!e||!y)return;var p=String(s.value||'').split('||');e.value=p[0]||'';y.value=p[1]||''}
+ function mount(){
+  var exam=el('jbORPExam20261027'),year=el('jbORPYear20261027'),anchor=el('jbORPClass20261027');
+  if(!exam||!year||!anchor)return;
+  var select=el('jbORPExamYearUnified20261222');
+  if(!select){
+   var label=document.createElement('label');label.id='jbORPExamYearUnifiedWrap20261222';label.textContent='পরীক্ষা+শিক্ষাবর্ষ';
+   select=document.createElement('select');select.id='jbORPExamYearUnified20261222';label.appendChild(select);
+   anchor.parentElement.parentNode.insertBefore(label,anchor.parentElement);
+   exam.parentElement.style.display='none';year.parentElement.style.display='none';
+   select.addEventListener('change',sync);
+  }
+  var keep=select.value||(exam.value&&year.value?exam.value+'||'+year.value:'');
+  select.innerHTML='<option value="">পরীক্ষা+শিক্ষাবর্ষ নির্বাচন করুন</option>'+all().map(function(x){return '<option value="'+x.value+'">'+x.label+'</option>'}).join('');
+  if(keep&&all().some(function(x){return x.value===keep}))select.value=keep;
+  sync();
+ }
+ function start(){mount();var e=el('jbORPExam20261027');if(e&&window.MutationObserver&&!e.dataset.jbUnifiedObserver){e.dataset.jbUnifiedObserver='1';new MutationObserver(mount).observe(e,{childList:true})}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+ window.addEventListener('load',start);
+})();
+</script>
+<!-- ===== END CENTRAL ONLINE RESULT UNIFIED CONTROL ===== -->
 
