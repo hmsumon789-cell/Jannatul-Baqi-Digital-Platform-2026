@@ -6041,7 +6041,7 @@ function publicExamYearMatches2026_(rowYear,rowExam,year,exam){
   const y=clean(year),e=examKey(exam),ry=clean(rowYear),re=examKey(rowExam);
   const next=String(Number(digits(year))+1);
   const yearPair=y+clean(next);
-  const rowYearMatches=ry===y||ry===yearPair||ry.indexOf(y)===0;
+  const rowYearMatches=ry===y||ry===clean(next)||ry===yearPair||ry.indexOf(y)===0;
   const rowExamMatches=re===e||re===e+y||re===e+yearPair||re.indexOf(e+y)>=0||re.indexOf(e+yearPair)>=0;
   const combinedMatches=(ry+re).indexOf(e+y)>=0||(ry+re).indexOf(e+yearPair)>=0;
   return (rowYearMatches&&rowExamMatches)||combinedMatches;
