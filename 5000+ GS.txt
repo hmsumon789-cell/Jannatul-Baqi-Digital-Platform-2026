@@ -5814,9 +5814,9 @@ function getExamDashboardData(token, exam, className) {
   // The result-entry selector now combines exam + academic year (e.g.
   // "বার্ষিক 2026/2027"), while legacy EXAM_REG rows store only the exam name.
   // Match both forms; if a legacy row has AcademicYear, honor it.
-  const yearMatch=ex.match(/^(.*?)\\s+(\\d{4}\\s*\\/\\s*\\d{4})$/);
+  const yearMatch=ex.match(/^(.*?)\s+(\\d{4}\s*\/\s*\\d{4})$/);
   const baseExam=yearMatch?String(yearMatch[1]||'').trim():ex;
-  const selectedYear=yearMatch?String(yearMatch[2]||'').replace(/\\s/g,''):'';
+  const selectedYear=yearMatch?String(yearMatch[2]||'').replace(/\s/g,''):'';
   const allStudents=listRows_(SHEETS.STUDENTS,token,10000);
   // Join registrations to students by StudentID. Older EXAM_REG rows can
   // contain an empty or outdated Class field; use the student's current class.
@@ -5824,7 +5824,7 @@ function getExamDashboardData(token, exam, className) {
     const status=String(x.Status||'REGISTERED').trim().toUpperCase();
     const storedExam=String(x.Exam||'').trim();
     const examMatches=!ex||storedExam===ex||storedExam===baseExam;
-    const storedYear=String(x.AcademicYear||'').trim().replace(/\\s/g,'');
+    const storedYear=String(x.AcademicYear||'').trim().replace(/\s/g,'');
     const yearMatches=!selectedYear||!storedYear||storedYear===selectedYear;
     return examMatches&&yearMatches&&
       !/SUSPEND|INACTIVE|REJECT|CANCEL|DELETE/.test(status);
