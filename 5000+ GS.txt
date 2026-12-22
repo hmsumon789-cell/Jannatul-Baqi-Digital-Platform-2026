@@ -2357,15 +2357,28 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   const displayValues=sh.getDataRange().getDisplayValues();
   const idCol=headers.indexOf('AdmissionID'),statusCol=headers.indexOf('Status');
   let rowNum=-1;
-  const normAdmissionLookup_=function(v){return String(v==null?'':v).trim().toLowerCase();};
+  const normAdmissionLookup_=function(v){
+    return String(v==null?'':v)
+      .replace(/[০-৯]/g,function(d){return String('০১২৩৪৫৬৭৮৯'.indexOf(d));})
+      .replace(/[٠-٩]/g,function(d){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));})
+      .toLowerCase().replace(/[\\s\\u200c\\u200d]/g,'')
+      .replace(/[‐‑‒–—−]/g,'-');
+  };
+  const lookupIds_=Array.from(new Set([
+    admissionId,data.StudentID,data.studentId,data.FormID,data.FormId,data.HandwrittenID,
+    data.handwrittenId,data.RegistrationID,data.registrationId,data.RegistryID,data.registryId,
+    data.RegID,data.regId,data['রেজি:আইডি']
+  ].concat(Array.isArray(data.LookupIDs)?data.LookupIDs:[])
+    .map(normAdmissionLookup_).filter(Boolean)));
+  const matchesAdmissionLookup_=function(v){const candidate=normAdmissionLookup_(v);return !!candidate&&lookupIds_.indexOf(candidate)>=0;};
   const wantedAdmissionLookup_=normAdmissionLookup_(admissionId);
   for(let i=1;i<values.length;i++){
     const rowTenant=headers.indexOf('TenantAccount')>=0?String(values[i][headers.indexOf('TenantAccount')]||''):'';
     if(!tenant.root && rowTenant!==tenant.key)continue;
-    if(idCol>=0&&normAdmissionLookup_(displayValues[i][idCol])===wantedAdmissionLookup_){rowNum=i+1;break;}
+    if(idCol>=0&&matchesAdmissionLookup_(displayValues[i][idCol])){rowNum=i+1;break;}
     if(action==='LOAD'){
-      const directIdKeys=['StudentID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','RegistryID','RegID','রেজি:আইডি','SystemID','AutoID','ID'];
-      if(directIdKeys.some(function(key){const col=headers.indexOf(key);return col>=0&&normAdmissionLookup_(displayValues[i][col])===wantedAdmissionLookup_;})){rowNum=i+1;break;}
+      const directIdKeys=['StudentID','StudentId','studentId','FormID','FormId','formId','AdmissionID','AdmissionId','AdmissionFormID','AdmissionFormId','HandwrittenID','HandwrittenId','handwrittenId','OldID','OldId','RegistrationID','RegistrationId','RegistrationNo','RegistryID','RegistryId','RegID','RegId','RegNo','রেজি:আইডি','রেজি আইডি','SystemID','SystemId','AutoID','AutoId','ID'];
+      if(directIdKeys.some(function(key){const col=headers.indexOf(key);return col>=0&&matchesAdmissionLookup_(displayValues[i][col]);})){rowNum=i+1;break;}
 
       const fdCol=headers.indexOf('FormData');
       let payload={};
@@ -2373,8 +2386,8 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
       const flat={};
       const mergeLookup_=function(o){Object.keys(o||{}).forEach(function(k){const v=o[k];if(v&&typeof v==='object'&&!Array.isArray(v))mergeLookup_(v);else if(v!==''&&v!=null)flat[k]=v;});};
       if(payload&&typeof payload==='object')mergeLookup_(payload);
-      const idKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','registrationId','RegistryID','registryId','RegID','regId','রেজি:আইডি','SystemID','systemId','AutoID','autoId','ID'];
-      if(idKeys.some(function(k){return normAdmissionLookup_(flat[k])===wantedAdmissionLookup_;})){rowNum=i+1;break;}
+      const idKeys=['StudentID','StudentId','studentId','FormID','FormId','formId','AdmissionID','AdmissionId','AdmissionFormID','AdmissionFormId','HandwrittenID','HandwrittenId','handwrittenId','OldID','OldId','RegistrationID','RegistrationId','registrationId','RegistrationNo','RegistryID','RegistryId','registryId','RegID','RegId','regId','RegNo','রেজি:আইডি','রেজি আইডি','SystemID','SystemId','systemId','AutoID','AutoId','autoId','ID'];
+      if(idKeys.some(function(k){return matchesAdmissionLookup_(flat[k]);})){rowNum=i+1;break;}
     }
   }
   // A matching AdmissionID can be an existing incomplete draft being edited,
@@ -2409,13 +2422,13 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
         const studentValues=studentSheet.getDataRange().getValues();
         const studentDisplayValues=studentSheet.getDataRange().getDisplayValues();
         const studentHeaders=studentValues[0].map(String);
-        const studentLookupKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','registrationId','RegistryID','registryId','RegID','regId','রেজি:আইডি','SystemID','systemId','AutoID','autoId','ID'];
+        const studentLookupKeys=['StudentID','StudentId','studentId','FormID','FormId','formId','AdmissionID','AdmissionId','AdmissionFormID','AdmissionFormId','HandwrittenID','HandwrittenId','handwrittenId','OldID','OldId','RegistrationID','RegistrationId','registrationId','RegistrationNo','RegistryID','RegistryId','registryId','RegID','RegId','regId','RegNo','রেজি:আইডি','রেজি আইডি','SystemID','SystemId','systemId','AutoID','AutoId','autoId','ID'];
         for(let si=1;si<studentValues.length;si++){
           const studentRow=studentValues[si];
           const studentDisplayRow=studentDisplayValues[si];
           const matched=studentLookupKeys.some(function(key){
             const col=studentHeaders.indexOf(key);
-            return col>=0 && normAdmissionLookup_(studentDisplayRow[col])===wantedAdmissionLookup_;
+            return col>=0 && matchesAdmissionLookup_(studentDisplayRow[col]);
           });
           if(matched){
             const studentData={};
@@ -2455,13 +2468,13 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
         formData.RegistrationID,formData.registrationId,formData.RegistryID,formData.registryId,formData.RegID,formData.regId,formData['রেজি:আইডি'],formData.SystemID,formData.AutoID,formData.ID]
         .filter(function(v){return String(v==null?'':v).trim()!=='';})
         .map(normAdmissionLookup_);
-      const studentKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','registrationId','RegistryID','registryId','RegID','regId','রেজি:আইডি','SystemID','AutoID','ID'];
+      const studentKeys=['StudentID','StudentId','studentId','FormID','FormId','formId','AdmissionID','AdmissionId','AdmissionFormID','AdmissionFormId','HandwrittenID','HandwrittenId','handwrittenId','OldID','OldId','RegistrationID','RegistrationId','registrationId','RegistrationNo','RegistryID','RegistryId','registryId','RegID','RegId','regId','RegNo','রেজি:আইডি','রেজি আইডি','SystemID','SystemId','AutoID','AutoId','ID'];
       for(let si=1;si<sv.length && !mergedStudentFound;si++){
         const sr=sv[si];
         const sdr=sdv[si];
         const matched=studentKeys.some(function(key){
           const col=shd.indexOf(key);
-          return col>=0 && normAdmissionLookup_(sdr[col])!=='' && idCandidates.indexOf(normAdmissionLookup_(sdr[col]))>=0;
+          return col>=0 && matchesAdmissionLookup_(sdr[col]) || idCandidates.indexOf(normAdmissionLookup_(sdr[col]))>=0;
         });
         if(matched){
           shd.forEach(function(key,col){mergedFormData[key]=sr[col];});
