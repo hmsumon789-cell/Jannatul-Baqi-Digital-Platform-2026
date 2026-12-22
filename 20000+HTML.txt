@@ -23957,6 +23957,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
  var YEARS=Array.from({length:46},function(_,i){return String(2005+i)});
  function el(id){return document.getElementById(id)}
  function clean(v){return String(v==null?'':v).trim()}
+ function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
  function addOption(s,v){if(s&&!Array.prototype.some.call(s.options,function(o){return o.value===v})){var o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o)}}
  function parse(v){var p=String(v||'').split('|||');return {exam:p[0]||'',year:p[1]||''}}
  function makeCombined(id,examId,yearId){
@@ -23966,8 +23967,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
   var label=document.createElement('label');label.className='jb-exam-year-field-20261222';label.textContent='পরীক্ষা+শিক্ষাবর্ষ';
   var s=document.createElement('select');s.id=id;s.className='jb-exam-year-combined-20261222';
   var first=document.createElement('option');first.value='';first.textContent='পরীক্ষা+শিক্ষাবর্ষ নির্বাচন করুন';s.appendChild(first);label.appendChild(s);
-  ex.parentNode.insertBefore(label,ex);
-  if(ex.closest('label'))ex.closest('label').style.display='none';
+  var oldLabel=ex.closest('label');if(oldLabel&&oldLabel.parentNode){oldLabel.parentNode.insertBefore(label,oldLabel);oldLabel.style.display='none'}else{ex.parentNode.insertBefore(label,ex)}
   if(yr&&yr.closest('label'))yr.closest('label').style.display='none';
   function refill(){
    var names=EXAMS.slice(),keep=parse(s.value);
@@ -24001,7 +24001,7 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
     var r=await call('getPublicExamResultByRoll2026',rno,v.year,v.exam,c);
     if(!r||!r.ok){view.textContent=(r&&r.message)||'প্রকাশিত ফলাফল পাওয়া যায়নি।';return}
     var st=r.student||{},html='';
-    (r.results||[]).forEach(function(x){html+='<div class="jb-em-note"><h3>'+E(x.exam||v.exam)+' — '+E(x.academicYear||v.year)+'</h3><b>'+E(st.nameBN||'')+'</b><br>রোল: '+E(x.rollNo||rno)+' | শ্রেণি: '+E(x.className||st.className||'')+'<table class="jb-et"><tr><th>বিষয়</th><th>নম্বর</th></tr>'+(x.subjects||[]).map(function(y){var m=Number(y.marks!=null?y.marks:y.mark),f=Number.isFinite(m)&&m<33;return '<tr><td>'+E(y.subject||y.name||'')+'</td><td style="'+(f?'background:#ffe1e1;color:#b00020;font-weight:900;border:2px solid #d00020;':'')+'">'+E(y.marks!=null?y.marks:y.mark)+(f?' — ফেল':'')+'</td></tr>'}).join('')+'</table><p>মোট: '+E(x.total)+' | GPA: '+E(x.gpa)+' | Grade: '+E(x.grade)+' | মেধাক্রম: '+E(x.meritRank||'—')+'</p></div>'});
+    (r.results||[]).forEach(function(x){html+='<div class="jb-em-note"><h3>'+esc(x.exam||v.exam)+' — '+esc(x.academicYear||v.year)+'</h3><b>'+esc(st.nameBN||'')+'</b><br>রোল: '+esc(x.rollNo||rno)+' | শ্রেণি: '+esc(x.className||st.className||'')+'<table class="jb-et"><tr><th>বিষয়</th><th>নম্বর</th></tr>'+(x.subjects||[]).map(function(y){var m=Number(y.marks!=null?y.marks:y.mark),f=Number.isFinite(m)&&m<33;return '<tr><td>'+esc(y.subject||y.name||'')+'</td><td style="'+(f?'background:#ffe1e1;color:#b00020;font-weight:900;border:2px solid #d00020;':'')+'">'+esc(y.marks!=null?y.marks:y.mark)+(f?' — ফেল':'')+'</td></tr>'}).join('')+'</table><p>মোট: '+esc(x.total)+' | GPA: '+esc(x.gpa)+' | Grade: '+esc(x.grade)+' | মেধাক্রম: '+esc(x.meritRank||'—')+'</p></div>'});
     view.innerHTML=html||'প্রকাশিত ফলাফল পাওয়া যায়নি।';
    }catch(e){view.textContent='সার্ভার ত্রুটি: '+String(e&&e.message||e)}
   };
