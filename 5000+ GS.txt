@@ -6076,7 +6076,7 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
   if(!rows.length)return {ok:false,message:'এই শিক্ষার্থীর প্রকাশিত ফলাফল পাওয়া যায়নি।'};
   return {ok:true,student:{studentId:student.StudentID,nameBN:student.NameBN||'',nameAR:student.NameAR||'',className:student.Class||'',mobile:student.Mobile||''},results:rows.map(function(x){
     let subjects=[];try{const p=JSON.parse(String(x.SubjectData||'[]'));subjects=Array.isArray(p)?p:Object.keys(p||{}).map(function(k){return {subject:k,marks:p[k]};});}catch(e){}
-    return {exam:x.Exam,total:x.Total,gpa:x.GPA,grade:x.Grade,subjects:subjects};
+    return {exam:x.Exam,academicYear:x.AcademicYear||'',total:x.Total,gpa:x.GPA,grade:x.Grade,subjects:subjects};
   })};
 }
 
