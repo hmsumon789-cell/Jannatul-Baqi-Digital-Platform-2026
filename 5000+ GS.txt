@@ -6069,7 +6069,10 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
     // on an older result row. Match all IDs belonging to this same student.
     const studentIds=[student.StudentID,student.FormID,student.AdmissionID,student.HandwrittenID,student['রেজি:আইডি']]
       .map(normalize).filter(Boolean);
-    const requestedRoll=normalize(roll);
+    // Roll numbers may be stored with separators (/, -, spaces) that users
+    // may omit or enter differently; compare their alphanumeric form.
+    const normalizeRoll=function(v){return normalize(v).replace(/[^\\p{L}\\p{N}]/gu,'');};
+    const requestedRoll=normalizeRoll(roll);
     // Class labels may differ only by punctuation, spacing, or Bengali digit style.
     const classKey=function(v){
       return normalize(v)
@@ -6081,7 +6084,7 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
     const rows=listRows_(SHEETS.RESULTS,'',10000).filter(function(x){
       const resultIds=[x.StudentID,x.FormID,x.AdmissionID].map(normalize).filter(Boolean);
       const sameStudent=resultIds.some(function(id){return studentIds.indexOf(id)>=0;});
-      const resultRolls=[x.RollNo,x.Roll,x.ClassRoll,x.RollNumber].map(normalize).filter(Boolean);
+      const resultRolls=[x.RollNo,x.Roll,x.ClassRoll,x.RollNumber].map(normalizeRoll).filter(Boolean);
       const sameRoll=resultRolls.indexOf(requestedRoll)>=0;
       const resultClassKey=classKey(x.Class);
       const sameClass=!requestedClassKey||!resultClassKey||resultClassKey===requestedClassKey;
