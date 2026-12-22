@@ -6071,7 +6071,7 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
       .map(normalize).filter(Boolean);
     // Roll numbers may be stored with separators (/, -, spaces) that users
     // may omit or enter differently; compare their alphanumeric form.
-    const normalizeRoll=function(v){return normalize(v).replace(/[^\\p{L}\\p{N}]/gu,'');};
+    const normalizeRoll=function(v){return normalize(v).replace(/[^\p{L}\p{N}]/gu,'');};
     const requestedRoll=normalizeRoll(roll);
     // Class labels may differ only by punctuation, spacing, or Bengali digit style.
     const classKey=function(v){
