@@ -2364,7 +2364,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
     if(!tenant.root && rowTenant!==tenant.key)continue;
     if(idCol>=0&&normAdmissionLookup_(displayValues[i][idCol])===wantedAdmissionLookup_){rowNum=i+1;break;}
     if(action==='LOAD'){
-      const directIdKeys=['StudentID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','AutoID','ID'];
+      const directIdKeys=['StudentID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','RegistryID','RegID','রেজি:আইডি','SystemID','AutoID','ID'];
       if(directIdKeys.some(function(key){const col=headers.indexOf(key);return col>=0&&normAdmissionLookup_(displayValues[i][col])===wantedAdmissionLookup_;})){rowNum=i+1;break;}
 
       const fdCol=headers.indexOf('FormData');
@@ -2373,7 +2373,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
       const flat={};
       const mergeLookup_=function(o){Object.keys(o||{}).forEach(function(k){const v=o[k];if(v&&typeof v==='object'&&!Array.isArray(v))mergeLookup_(v);else if(v!==''&&v!=null)flat[k]=v;});};
       if(payload&&typeof payload==='object')mergeLookup_(payload);
-      const idKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','systemId','AutoID','autoId','ID'];
+      const idKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','registrationId','RegistryID','registryId','RegID','regId','রেজি:আইডি','SystemID','systemId','AutoID','autoId','ID'];
       if(idKeys.some(function(k){return normAdmissionLookup_(flat[k])===wantedAdmissionLookup_;})){rowNum=i+1;break;}
     }
   }
@@ -2409,7 +2409,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
         const studentValues=studentSheet.getDataRange().getValues();
         const studentDisplayValues=studentSheet.getDataRange().getDisplayValues();
         const studentHeaders=studentValues[0].map(String);
-        const studentLookupKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','systemId','AutoID','autoId','ID'];
+        const studentLookupKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','registrationId','RegistryID','registryId','RegID','regId','রেজি:আইডি','SystemID','systemId','AutoID','autoId','ID'];
         for(let si=1;si<studentValues.length;si++){
           const studentRow=studentValues[si];
           const studentDisplayRow=studentDisplayValues[si];
@@ -2421,6 +2421,8 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
             const studentData={};
             studentHeaders.forEach(function(key,col){studentData[key]=studentRow[col];});
             const normalizedStudentData=buildStudentFromAdmission_({},studentData);
+            const registryValue=studentData.RegistrationID||studentData.RegistryID||studentData.RegID||studentData['রেজি:আইডি']||'';
+            if(registryValue){studentData.RegistrationID=String(registryValue).trim();studentData['রেজি:আইডি']=String(registryValue).trim();}
             Object.keys(normalizedStudentData).forEach(function(key){if(normalizedStudentData[key]!==''&&normalizedStudentData[key]!=null)studentData[key]=normalizedStudentData[key];});
             const hasStudentDetails=['NameBN','StudentNameBN','Name','DOB','BirthDate','FatherBN','FatherName','Mobile','Class','Address'].some(function(key){return String(studentData[key]||'').trim()!=='';});
             if(!hasStudentDetails)return {ok:false,found:false,message:'আইডি দিয়ে STUDENTS রেকর্ড পাওয়া গেছে, কিন্তু নাম/জন্মতারিখ/অভিভাবক/যোগাযোগ/শ্রেণির তথ্য ফাঁকা। সংশ্লিষ্ট রেকর্ডের কলাম যাচাই করতে হবে।'};
@@ -2450,10 +2452,10 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
         directFormCol>=0?values[rowNum-1][directFormCol]:'',
         formData.StudentID,formData.studentId,formData.FormID,formData.formId,
         formData.HandwrittenID,formData.handwrittenId,formData.AdmissionFormID,
-        formData.SystemID,formData.AutoID,formData.ID]
+        formData.RegistrationID,formData.registrationId,formData.RegistryID,formData.registryId,formData.RegID,formData.regId,formData['রেজি:আইডি'],formData.SystemID,formData.AutoID,formData.ID]
         .filter(function(v){return String(v==null?'':v).trim()!=='';})
         .map(normAdmissionLookup_);
-      const studentKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','AutoID','ID'];
+      const studentKeys=['StudentID','studentId','FormID','formId','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','registrationId','RegistryID','registryId','RegID','regId','রেজি:আইডি','SystemID','AutoID','ID'];
       for(let si=1;si<sv.length && !mergedStudentFound;si++){
         const sr=sv[si];
         const sdr=sdv[si];
@@ -2489,7 +2491,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   const editCandidates=[admissionId,data.StudentID,data.FormID,data.HandwrittenID,data.handwrittenId,data.AutoID,data.SystemID,
     incomingFormForExisting.StudentID,incomingFormForExisting.studentId,incomingFormForExisting.FormID,incomingFormForExisting.formId,
     incomingFormForExisting.HandwrittenID,incomingFormForExisting.handwrittenId,incomingFormForExisting.AdmissionFormID,
-    incomingFormForExisting.AutoID,incomingFormForExisting.SystemID].filter(function(v){return String(v==null?'':v).trim()!=='';})
+    incomingFormForExisting.RegistrationID,incomingFormForExisting.registrationId,incomingFormForExisting.RegistryID,incomingFormForExisting.registryId,incomingFormForExisting.RegID,incomingFormForExisting.regId,incomingFormForExisting['রেজি:আইডি'],incomingFormForExisting.AutoID,incomingFormForExisting.SystemID].filter(function(v){return String(v==null?'':v).trim()!=='';})
     .map(normAdmissionLookup_);
   let existingStudentRow=-1, existingStudentHeaders=[], existingStudentValues=[], existingStudentId='';
   const existingStudentSheet=ss.getSheetByName(SHEETS.STUDENTS);
@@ -2497,7 +2499,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
     existingStudentValues=existingStudentSheet.getDataRange().getValues();
     var existingStudentDisplayValues=existingStudentSheet.getDataRange().getDisplayValues();
     existingStudentHeaders=existingStudentValues[0].map(String);
-    const studentLookupColumns=['StudentID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','AutoID','ID'];
+    const studentLookupColumns=['StudentID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','RegistryID','RegID','রেজি:আইডি','SystemID','AutoID','ID'];
     for(let si=1;si<existingStudentValues.length && existingStudentRow<0;si++){
       const sr=existingStudentValues[si];
       const sdr=existingStudentDisplayValues[si];
