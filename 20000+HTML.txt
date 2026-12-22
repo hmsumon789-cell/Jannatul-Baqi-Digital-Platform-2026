@@ -14161,6 +14161,7 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
   }
   function escResult(r){return r;}
   function normalizeYearDigits2026(v){return String(v==null?'':v).replace(/[০-৯٠-٩۰-۹]/g,function(d){var n=d.charCodeAt(0);return String(n>=0x09E6&&n<=0x09EF?n-0x09E6:n>=0x0660&&n<=0x0669?n-0x0660:n-0x06F0);}).replace(/\s+/g,'');}
+  function formatExamYear2026(exam,year){var e=String(exam||'').trim(),y=normalizeYearDigits2026(year);return y&&normalizeYearDigits2026(e).indexOf(y)<0?e+' '+y:e;}
   function render(r){
     var body=document.getElementById('jbOnlineExamResultBody2026');if(!body)return;
     if(!r||!r.ok){body.innerHTML='<div style="padding:20px;text-align:center;font-weight:900">❌ '+esc(r&&r.message||'ফলাফল পাওয়া যায়নি।')+'</div>';return;}
@@ -14185,7 +14186,7 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
     var out='<div class="jb-or-card" id="jbOnlineResultCard2026"><div class="jb-or-institution-head" id="jbOnlineResultCardDrag2026"><img class="jb-or-institution-logo" src="'+esc(logoSrc)+'" alt="মাদ্রাসার লোগো"><div class="jb-or-institution-text"><strong>জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</strong><span>المدرسة الجنة الباقية للبنات ودار الايتام</span><span>Jannatul Baky Mohila Madrasha &amp; Eatimkhana</span><small>ঠিকানা: উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</small><small>☎ হটলাইন: 01823316630</small></div><img class="jb-or-institution-qr" src="'+esc(qrSrc)+'" alt="মূল পেজের QR কোড"></div><div class="jb-or-head"><div class="jb-or-name">'+esc(s.nameBN||'শিক্ষার্থী')+'</div><div>'+esc(s.nameAR||'')+'</div></div>';
     out+='<div class="jb-or-meta"><div><b>ID</b><br>'+esc(s.studentId)+'</div><div><b>শ্রেণি/জামাত</b><br>'+esc(s.className)+'</div><div><b>মোবাইল</b><br>'+esc(s.mobile)+'</div></div>';
     (r.results||[]).forEach(function(x){
-      out+='<h3 style="text-align:center;margin:14px 0 7px">📘 '+esc(x.exam)+((x.academicYear||selectedYear)?' '+esc(normalizeYearDigits2026(x.academicYear||selectedYear)):'')+'</h3><div class="jb-or-meta"><div><b>মোট</b><br>'+esc(x.total)+'</div><div><b>GPA</b><br>'+esc(x.gpa)+'</div><div><b>Grade</b><br>'+esc(x.grade)+'</div></div>';
+      out+='<h3 style="text-align:center;margin:14px 0 7px">📘 '+esc(formatExamYear2026(x.exam,x.academicYear||selectedYear))+'</h3><div class="jb-or-meta"><div><b>মোট</b><br>'+esc(x.total)+'</div><div><b>GPA</b><br>'+esc(x.gpa)+'</div><div><b>Grade</b><br>'+esc(x.grade)+'</div></div>';
       out+='<div style="overflow:auto"><table class="jb-or-table"><thead><tr><th>বিষয়</th><th>নম্বর</th></tr></thead><tbody>';
       (x.subjects||[]).forEach(function(z){var n=z.subject||z.name||z.Subject||z.SubjectName||z.label||'';var m=z.marks!=null?z.marks:(z.mark!=null?z.mark:(z.Marks!=null?z.Marks:z.value));out+='<tr><td>'+esc(n)+'</td><td>'+esc(m)+'</td></tr>';});
       out+='</tbody></table></div>';
