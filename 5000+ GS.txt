@@ -6033,7 +6033,9 @@ function publicExamYearMatches2026_(rowYear,rowExam,year,exam){
   const clean=function(v){return digits(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');};
   const examKey=function(v){
     let s=clean(v);
-    s=s.replace(/প্রথম/g,'1').replace(/দ্বিতীয়/g,'2').replace(/দ্বিতীয়/g,'2').replace(/তৃতীয়/g,'3').replace(/তৃতীয়/g,'3');
+    s=s.replace(/প্রথম/g,'1').replace(/দ্বিতীয়|দ্বিতীয়/g,'2').replace(/তৃতীয়|তৃতীয়/g,'3');
+    // "প্রথম" ও "১ম", "দ্বিতীয়" ও "২য়"—সব রূপকে একই পরীক্ষার নামে রূপান্তর
+    s=s.replace(/([1-3])(?:ম|য়|য়)/g,'$1');
     return s;
   };
   const y=clean(year),e=examKey(exam),ry=clean(rowYear),re=examKey(rowExam);
