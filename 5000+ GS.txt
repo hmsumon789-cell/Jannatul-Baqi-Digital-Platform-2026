@@ -6065,12 +6065,18 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
     const studentId=String(student.StudentID||'').trim();
     const restriction=publicResultRestrictionForStudent_(student);
     if(restriction)return {ok:false,suspended:true,message:publicResultRestrictionNotice_(restriction)};
-    const studentRolls=[student.RollNo,student.Roll,student.ClassRoll,student.RollNumber].map(normalize).filter(Boolean);
+    // A student's admission/form/registry IDs may differ from the ID stored
+    // on an older result row. Match all IDs belonging to this same student.
+    const studentIds=[student.StudentID,student.FormID,student.AdmissionID,student.HandwrittenID,student['রেজি:আইডি']]
+      .map(normalize).filter(Boolean);
+    const requestedRoll=normalize(roll);
     const rows=listRows_(SHEETS.RESULTS,'',10000).filter(function(x){
-      const resultRoll=normalize(x.RollNo);
-      const rollMatches=resultRoll===normalize(roll)||studentRolls.indexOf(normalize(roll))>=0;
-      return normalize(x.StudentID)===normalize(studentId) &&
-        rollMatches &&
+      const resultIds=[x.StudentID,x.FormID,x.AdmissionID].map(normalize).filter(Boolean);
+      const sameStudent=resultIds.some(function(id){return studentIds.indexOf(id)>=0;});
+      const resultRolls=[x.RollNo,x.Roll,x.ClassRoll,x.RollNumber].map(normalize).filter(Boolean);
+      const sameRoll=resultRolls.indexOf(requestedRoll)>=0;
+      return sameStudent &&
+        sameRoll &&
         publicExamYearMatches2026_(x.AcademicYear,x.Exam,year,ex) &&
         (!cl||normalize(x.Class)===normalize(cl)) &&
         /^(YES|TRUE|1|PUBLISHED|প্রকাশিত)$/i.test(String(x.Published||'').trim());
