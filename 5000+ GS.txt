@@ -2159,6 +2159,7 @@ function syncAdmissionToStudent_(token,data,spreadsheet) {
   let form=data && data.FormData;
   if(typeof form==='string'){try{form=JSON.parse(form);}catch(e){form={};}}
   const src=buildStudentFromAdmission_(data,form);
+  const forceNewAcademicYearAdmission=data.NewAcademicYearAdmission===true || String(form.NewAcademicYearAdmission||'').toUpperCase()==='YES';
   ensureStudentRegistryIdColumn2026_(ss);
   if(!String(src.StudentID||'').trim()) src.StudentID=generateAdmissionStudentId2026_(ss);
   if(!String(src.RegistrationID||'').trim()) src.RegistrationID=generateStudentRegistryId2026_(ss);
@@ -2173,7 +2174,7 @@ function syncAdmissionToStudent_(token,data,spreadsheet) {
   const tenant=tenantIdentity_(token);
   const idCol=h.indexOf('StudentID'), birthCol=h.indexOf('BirthReg'), nidCol=h.indexOf('NID'), tenantCol=h.indexOf('TenantAccount');
   let existing=-1;
-  if(idCol>=0 && src.StudentID){
+  if(!forceNewAcademicYearAdmission && idCol>=0 && src.StudentID){
     const sourceCol=h.indexOf('SourceAccount');
     for(let i=1;i<vals.length;i++){
       if(String(vals[i][idCol]||'').trim()!==String(src.StudentID).trim()) continue;
@@ -2201,14 +2202,14 @@ function syncAdmissionToStudent_(token,data,spreadsheet) {
       }
     }
   }
-  if(existing<0 && birthCol>=0 && src.BirthReg) for(let i=1;i<vals.length;i++) if(String(vals[i][birthCol]).trim()===String(src.BirthReg).trim() && (tenant.root || (tenantCol>=0 && String(vals[i][tenantCol]||'')===tenant.key) || (h.indexOf('SourceAccount')>=0 && String(vals[i][h.indexOf('SourceAccount')]||'')===tenant.username))){existing=i+1;break;}
-  if(existing<0 && nidCol>=0 && src.NID) for(let i=1;i<vals.length;i++) if(String(vals[i][nidCol]).trim()===String(src.NID).trim() && (tenant.root || (tenantCol>=0 && String(vals[i][tenantCol]||'')===tenant.key) || (h.indexOf('SourceAccount')>=0 && String(vals[i][h.indexOf('SourceAccount')]||'')===tenant.username))){existing=i+1;break;}
+  if(!forceNewAcademicYearAdmission && existing<0 && birthCol>=0 && src.BirthReg) for(let i=1;i<vals.length;i++) if(String(vals[i][birthCol]).trim()===String(src.BirthReg).trim() && (tenant.root || (tenantCol>=0 && String(vals[i][tenantCol]||'')===tenant.key) || (h.indexOf('SourceAccount')>=0 && String(vals[i][h.indexOf('SourceAccount')]||'')===tenant.username))){existing=i+1;break;}
+  if(!forceNewAcademicYearAdmission && existing<0 && nidCol>=0 && src.NID) for(let i=1;i<vals.length;i++) if(String(vals[i][nidCol]).trim()===String(src.NID).trim() && (tenant.root || (tenantCol>=0 && String(vals[i][tenantCol]||'')===tenant.key) || (h.indexOf('SourceAccount')>=0 && String(vals[i][h.indexOf('SourceAccount')]||'')===tenant.username))){existing=i+1;break;}
   // Match legacy records by their saved form/system IDs before appending any row.
   const formLookupKeys=['FormID','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','AutoID','ID'];
   const formLookupCandidates=[src.FormID,data.AdmissionID,data.FormID,data.HandwrittenID,data.SystemID,data.AutoID]
     .filter(function(v){return String(v==null?'':v).trim()!=='';})
     .map(function(v){return String(v).trim().toLowerCase().replace(/[\s().-]/g,'');});
-  if(existing<0 && formLookupCandidates.length){
+  if(!forceNewAcademicYearAdmission && existing<0 && formLookupCandidates.length){
     for(let i=1;i<vals.length && existing<0;i++){
       const rowTenant=tenantCol>=0?String(vals[i][tenantCol]||''):'';
       const rowSource=h.indexOf('SourceAccount')>=0?String(vals[i][h.indexOf('SourceAccount')]||''):'';
@@ -2507,7 +2508,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
       if(hit){existingStudentRow=si+1;const sidCol=existingStudentHeaders.indexOf('StudentID');existingStudentId=sidCol>=0?String(sr[sidCol]||'').trim():'';}
     }
   }
-  if(rowNum<2 && existingStudentRow>1 && (data.EditExisting===true || action!=='LOAD')){
+  if(rowNum<2 && existingStudentRow>1 && data.NewAcademicYearAdmission!==true && (data.EditExisting===true || action!=='LOAD')){
     if(existingStudentId) data.StudentID=existingStudentId;
     if(!data.FormID) data.FormID=String(incomingFormForExisting.FormID||incomingFormForExisting.HandwrittenID||admissionId).trim();
     if(!data.AdmissionID) data.AdmissionID=admissionId;
