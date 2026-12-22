@@ -6031,7 +6031,12 @@ function getPublicExamResultStats2026(){
 function publicExamYearMatches2026_(rowYear,rowExam,year,exam){
   const digits=function(v){return String(v==null?'':v).replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d);});};
   const clean=function(v){return digits(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');};
-  const y=clean(year),e=clean(exam),ry=clean(rowYear),re=clean(rowExam);
+  const examKey=function(v){
+    let s=clean(v);
+    s=s.replace(/প্রথম/g,'1').replace(/দ্বিতীয়/g,'2').replace(/দ্বিতীয়/g,'2').replace(/তৃতীয়/g,'3').replace(/তৃতীয়/g,'3');
+    return s;
+  };
+  const y=clean(year),e=examKey(exam),ry=clean(rowYear),re=examKey(rowExam);
   const next=String(Number(digits(year))+1);
   const yearPair=y+clean(next);
   const rowYearMatches=ry===y||ry===yearPair||ry.indexOf(y)===0;
