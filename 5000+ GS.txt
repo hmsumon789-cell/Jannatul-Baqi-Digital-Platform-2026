@@ -6070,15 +6070,25 @@ function getPublicExamResult(query, rollNo, academicYear, exam, className) {
     const studentIds=[student.StudentID,student.FormID,student.AdmissionID,student.HandwrittenID,student['রেজি:আইডি']]
       .map(normalize).filter(Boolean);
     const requestedRoll=normalize(roll);
+    // Class labels may differ only by punctuation, spacing, or Bengali digit style.
+    const classKey=function(v){
+      return normalize(v)
+        .replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d);})
+        .replace(/শ্রেনী/g,'শ্রেণী')
+        .replace(/[^\\p{L}\\p{N}]/gu,'');
+    };
+    const requestedClassKey=classKey(cl);
     const rows=listRows_(SHEETS.RESULTS,'',10000).filter(function(x){
       const resultIds=[x.StudentID,x.FormID,x.AdmissionID].map(normalize).filter(Boolean);
       const sameStudent=resultIds.some(function(id){return studentIds.indexOf(id)>=0;});
       const resultRolls=[x.RollNo,x.Roll,x.ClassRoll,x.RollNumber].map(normalize).filter(Boolean);
       const sameRoll=resultRolls.indexOf(requestedRoll)>=0;
+      const resultClassKey=classKey(x.Class);
+      const sameClass=!requestedClassKey||!resultClassKey||resultClassKey===requestedClassKey;
       return sameStudent &&
         sameRoll &&
         publicExamYearMatches2026_(x.AcademicYear,x.Exam,year,ex) &&
-        (!cl||normalize(x.Class)===normalize(cl)) &&
+        sameClass &&
         /^(YES|TRUE|1|PUBLISHED|প্রকাশিত)$/i.test(String(x.Published||'').trim());
     });
     if(!rows.length)return {ok:false,message:'এই Student ID ও রোল নম্বরের জন্য নির্বাচিত শিক্ষাবর্ষ/পরীক্ষায় প্রকাশিত ফলাফল পাওয়া যায়নি। Student ID, রোল, শিক্ষাবর্ষ ও পরীক্ষার তথ্য মিলিয়ে আবার চেষ্টা করুন।'};
