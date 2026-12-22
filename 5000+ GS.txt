@@ -2271,6 +2271,7 @@ function savePublicAdmissionApplication2026(data) {
   const dob=String(src.DOB||'').trim(), mobile=String(src.Mobile||src.MobileID||'').trim();
   const studentClass=String(src.Class||'').trim(), address=String(src.Address||'').trim();
   if(!admissionId) return {ok:false,message:'আবেদন নম্বর পাওয়া যায়নি।'};
+  if(!String(src.AcademicYear||'').trim()) return {ok:false,message:'ভর্তি শিক্ষাবর্ষ নির্বাচন বাধ্যতামূলক।'};
   if(!name||!father||!dob||!mobile||!studentClass||!address) return {ok:false,message:'নাম, পিতার নাম, জন্মতারিখ, মোবাইল, শ্রেণি ও ঠিকানা পূরণ করুন।'};
   if(String(form.GuardianConsent||'').toUpperCase()!=='YES')return {ok:false,message:'অভিভাবকের সম্মতি নিশ্চিত করুন।'};
   if(admissionId.length>80||name.length>150||mobile.length>30) return {ok:false,message:'প্রদত্ত তথ্যের দৈর্ঘ্য সঠিক নয়।'};
@@ -2529,6 +2530,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   let admissionFormData=data.FormData;
   if(typeof admissionFormData==='string'){try{admissionFormData=JSON.parse(admissionFormData);}catch(e){admissionFormData={};}}
   const admissionPerson=buildStudentFromAdmission_(data,admissionFormData);
+  if(finalizing && !String(admissionPerson.AcademicYear||'').trim()) return {ok:false,message:'ভর্তি শিক্ষাবর্ষ নির্বাচন বাধ্যতামূলক।'};
   const admissionFormCheck=checkUniqueHandwrittenFormId_(admissionPerson.FormID,'','',admissionPerson,admissionId,ss);
   if(!admissionFormCheck.ok) return admissionFormCheck;
   data.Status=finalizing?'PENDING':'INCOMPLETE';
