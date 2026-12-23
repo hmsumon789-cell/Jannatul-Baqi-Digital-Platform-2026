@@ -1981,7 +1981,23 @@ function ensureStudentGuardianCodeColumn2026_(spreadsheet) {
   const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   const sh=ss.getSheetByName(SHEETS.STUDENTS);
   if(!sh) return null;
+  // Force the master STUDENTS sheet heading migration whenever this workflow runs.
   let heads=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
+  const bengaliDobCol=heads.indexOf('জন্ম তারিখ'),legacyDobCol=heads.indexOf('DOB');
+  if(bengaliDobCol<0&&legacyDobCol>=0){
+    sh.getRange(1,legacyDobCol+1).setValue('জন্ম তারিখ');
+    heads[legacyDobCol]='জন্ম তারিখ';
+  }else if(bengaliDobCol>=0&&legacyDobCol>=0){
+    const lr=sh.getLastRow();
+    if(lr>1){
+      const target=sh.getRange(2,bengaliDobCol+1,lr-1,1).getValues();
+      const legacy=sh.getRange(2,legacyDobCol+1,lr-1,1).getValues();
+      for(let i=0;i<target.length;i++)if((target[i][0]===''||target[i][0]===null)&&legacy[i][0]!==''&&legacy[i][0]!==null)target[i][0]=legacy[i][0];
+      sh.getRange(2,bengaliDobCol+1,lr-1,1).setValues(target);
+    }
+    sh.deleteColumn(legacyDobCol+1);
+  }
+  heads=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
   let admissionCol=heads.indexOf('AdmissionID'),formCol=heads.indexOf('FormID');
   if(admissionCol<0&&formCol>=0){sh.getRange(1,formCol+1).setValue('AdmissionID');admissionCol=formCol;formCol=-1;}
   else if(admissionCol>=0&&formCol>=0){const lr=sh.getLastRow();if(lr>1){const target=sh.getRange(2,admissionCol+1,lr-1,1).getValues(),legacy=sh.getRange(2,formCol+1,lr-1,1).getValues();for(let i=0;i<target.length;i++)if(!String(target[i][0]||'').trim()&&String(legacy[i][0]||'').trim())target[i][0]=legacy[i][0];sh.getRange(2,admissionCol+1,lr-1,1).setValues(target);}sh.deleteColumn(formCol+1);}
