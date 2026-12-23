@@ -7737,15 +7737,47 @@ function getDigitalAttendanceDirectory2026(token,personType){
   const kind=String(personType||'student').toLowerCase(),staffWords=['অফিস সহকারী','অন্যান্য স্টাফ','হিসাব সহকারী','কম্পিউটার অপারেটর','আয়া','নিরাপত্তা কর্মী','পরিচ্ছন্নতা কর্মী','স্টাফ','কর্মচারী'];
   const docs=function(r){try{return typeof r.Documents==='string'?JSON.parse(r.Documents||'{}'):(r.Documents||{});}catch(e){return {};}};
   const pick=function(r,d,keys){for(let i=0;i<keys.length;i++){const v=r[keys[i]]||d[keys[i]];if(v&&String(v).trim())return String(v).trim();}return '';};
+  const flatten=function(obj,out){Object.keys(obj||{}).forEach(function(k){const v=obj[k];if(v&&typeof v==='object'&&!Array.isArray(v))flatten(v,out);else if(v!==''&&v!=null)out[k]=v;});return out;};
   let out=[];
   if(kind==='student'){
-    const r=getStudentMasterList(token,'');out=(r.rows||[]).map(function(x){const d=docs(x);return {id:String(x.StudentID||x.AdmissionID||''),name:String(x.NameBN||x.Name||x.NameEN||''),group:String(x.Class||x.Department||''),email:pick(x,d,['GuardianEmail','ParentEmail','FatherEmail','ParentGuardianEmail']),mobile:pick(x,d,['GuardianMobile','ParentMobile','FatherMobile']),whatsapp:pick(x,d,['GuardianWhatsApp','ParentWhatsApp','WhatsApp'])};});
+    const r=getStudentMasterList(token,'');const admissions=listRows_(SHEETS.ADMISSIONS,token,10000)||[];
+    out=(r.rows||[]).map(function(x){
+      const d=docs(x),sid=String(x.StudentID||x.AdmissionID||'').trim();let form={};
+      admissions.forEach(function(a){if(String(a.StudentID||'').trim()===sid||String(a.AdmissionID||'').trim()===String(x.AdmissionID||'').trim()){
+        let fd=a.FormData;if(typeof fd==='string'){try{fd=JSON.parse(fd||'{}');}catch(e){fd={};}}
+        if(fd&&typeof fd==='object')form=flatten(fd,form);
+      }});
+      const merged=Object.assign({},form,d);
+      return {id:sid,name:String(x.NameBN||x.Name||x.NameEN||''),group:String(x.Class||x.Department||''),email:pick(x,merged,['GuardianEmail','ParentEmail','FatherEmail','ParentGuardianEmail','Email','email']),mobile:pick(x,merged,['GuardianMobile','ParentMobile','FatherMobile','Mobile','mobile','Phone']),whatsapp:pick(x,merged,['GuardianWhatsApp','ParentWhatsApp','WhatsApp'])};
+    });
   }else{
     const teachers=listRows_(SHEETS.TEACHERS,token,10000)||[],contacts=listRows_(SHEETS.CONTACTS,token,10000)||[];
     out=teachers.filter(function(x){const d=docs(x),p=pick(x,d,['Position','Department','Designation']);const staff=staffWords.some(function(w){return p.indexOf(w)>=0;});return kind==='staff'?true:!staff;}).map(function(x){const d=docs(x);return {id:String(x.TeacherID||x.StaffID||x.ID||''),name:String(x.NameBN||x.Name||x.NameEN||''),group:String(x.Position||x.Department||'শিক্ষক/শিক্ষিকা'),email:pick(x,d,['Email','email']),mobile:pick(x,d,['Mobile','Phone']),whatsapp:pick(x,d,['WhatsApp','Mobile'])};});
     if(kind==='staff')contacts.forEach(function(x){const id=String(x.ContactID||x.ID||'').trim();if(id&&!out.some(function(y){return y.id===id;}))out.push({id:id,name:String(x.NameBN||x.Name||x.NameEN||''),group:String(x.Role||'স্টাফ/কর্মী'),email:String(x.Email||''),mobile:String(x.Mobile||''),whatsapp:String(x.WhatsApp||'')});});
   }
   return {ok:true,rows:out.filter(function(x){return x.id&&x.name;})};
+}
+function updateDigitalAttendanceContact2026(token,payload){
+  auth_(token);requireFeature_(token,'attendance');payload=payload||{};
+  const kind=String(payload.personType||'').toLowerCase(),id=String(payload.personId||'').trim(),field=String(payload.field||'').toLowerCase(),value=String(payload.value||'').trim();
+  if(!id||['email','mobile'].indexOf(field)<0)return {ok:false,message:'ব্যক্তি ID বা যোগাযোগের ধরন সঠিক নয়।'};
+  if(field==='email'&&value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))return {ok:false,message:'সঠিক ইমেইল ঠিকানা লিখুন।'};
+  if(field==='mobile'&&value&&value.replace(/\D/g,'').length<7)return {ok:false,message:'সঠিক মোবাইল নম্বর লিখুন।'};
+  const ss=mediaSpreadsheetForToken2026_(token),sheetNames=kind==='student'?[SHEETS.STUDENTS]:kind==='teacher'?[SHEETS.TEACHERS]:kind==='staff'?[SHEETS.TEACHERS,SHEETS.CONTACTS]:[];
+  if(!sheetNames.length)return {ok:false,message:'ব্যক্তির ধরন সঠিক নয়।'};
+  for(let n=0;n<sheetNames.length;n++){
+    const sh=ss.getSheetByName(sheetNames[n]);if(!sh||sh.getLastRow()<2)continue;
+    const values=sh.getDataRange().getValues(),heads=values[0].map(function(x){return String(x||'').trim();});
+    const idKeys=kind==='student'?['StudentID','AdmissionID']:sheetNames[n]===SHEETS.TEACHERS?['TeacherID','StaffID','ID']:['ContactID','ID'];
+    const idCols=idKeys.map(function(k){return heads.indexOf(k);}).filter(function(c){return c>=0;});
+    const rowIndex=values.findIndex(function(row,i){return i>0&&idCols.some(function(c){return String(row[c]||'').trim()===id;});});
+    if(rowIndex<1)continue;
+    let col=heads.indexOf(field==='email'?'Email':'Mobile');
+    if(col<0){col=sh.getLastColumn();sh.getRange(1,col+1).setValue(field==='email'?'Email':'Mobile');col++;}
+    sh.getRange(rowIndex+1,col+1).setValue(value);SpreadsheetApp.flush();
+    return {ok:true,field:field,value:value,message:(field==='email'?'ইমেইল':'মোবাইল নম্বর')+' আপডেট হয়েছে। পরবর্তী হাজিরা নোটিফিকেশন এই তথ্য ব্যবহার করবে।'};
+  }
+  return {ok:false,message:'এই ID-র রেকর্ড পাওয়া যায়নি।'};
 }
 function ensureDigitalAttendanceColumns2026_(ss){
   const sh=ensureSheet_(ss,SHEETS.ATTENDANCE,HEADERS[SHEETS.ATTENDANCE]),keys=['PersonType','PersonID','PersonName','EventType','Method','GuardianEmail','PersonEmail','NotificationStatus','VerificationStatus'];
@@ -7771,8 +7803,8 @@ function saveDigitalAttendanceEvent2026(token,payload){
   if(!person)return {ok:false,message:'এই ID-তে প্রতিষ্ঠানের ব্যক্তি পাওয়া যায়নি।'};
   let d={};try{d=typeof person.Documents==='string'?JSON.parse(person.Documents||'{}'):(person.Documents||{});}catch(e){}
   const get=function(keys){for(let i=0;i<keys.length;i++){const v=person[keys[i]]||d[keys[i]];if(v&&String(v).trim())return String(v).trim();}return '';};
-  const name=String(person.NameBN||person.Name||person.NameEN||'').trim(),guardian=kind==='student'?get(['GuardianEmail','ParentEmail','FatherEmail','ParentGuardianEmail']):'',personEmail=kind==='student'?'':get(['Email','email','EmailID']);
-  const mobile=get(kind==='student'?['GuardianMobile','ParentMobile','FatherMobile']:['Mobile','Phone','WhatsApp']),wa=get(['GuardianWhatsApp','ParentWhatsApp']);
+  const name=String(person.NameBN||person.Name||person.NameEN||'').trim(),guardian=kind==='student'?get(['GuardianEmail','ParentEmail','FatherEmail','ParentGuardianEmail','Email','email']):'',personEmail=kind==='student'?'':get(['Email','email','EmailID']);
+  const mobile=get(kind==='student'?['GuardianMobile','ParentMobile','FatherMobile','Mobile','Phone']:['Mobile','Phone','WhatsApp']),wa=get(['GuardianWhatsApp','ParentWhatsApp']);
   const now=now_(),body='আসসালামু আলাইকুম।\n'+APP.nameBn+'\nনাম: '+name+'\nID: '+id+'\nতারিখ: '+date+'\nসময়: '+now+'\nঘটনা: '+event+'\nঅবস্থা: '+status+'\nপদ্ধতি: '+method;
   const subject='হাজিরা নোটিফিকেশন: '+name+' — '+event,targets=kind==='student'?(guardian?[guardian]:[]):([personEmail].concat(digitalAttendanceSuperAdminEmails2026_()));
   let emailSent=0;const seen={};targets.forEach(function(to){to=String(to||'').trim();const k=to.toLowerCase();if(k&&k.indexOf('@')>0&&!seen[k]){seen[k]=1;try{MailApp.sendEmail({to:to,subject:subject,body:body,name:APP.nameBn});emailSent++;}catch(e){}}});
