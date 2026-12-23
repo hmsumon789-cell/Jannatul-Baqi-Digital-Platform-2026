@@ -2541,7 +2541,7 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
     existingStudentValues=existingStudentSheet.getDataRange().getValues();
     var existingStudentDisplayValues=existingStudentSheet.getDataRange().getDisplayValues();
     existingStudentHeaders=existingStudentValues[0].map(String);
-    const studentLookupColumns=['StudentID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','RegistryID','RegID','রেজি:আইডি','SystemID','AutoID','ID'];
+    const studentLookupColumns=['StudentID','AdmissionID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','RegistrationID','RegistryID','RegID','রেজি:আইডি','SystemID','AutoID','ID'];
     for(let si=1;si<existingStudentValues.length && existingStudentRow<0;si++){
       const sr=existingStudentValues[si];
       const sdr=existingStudentDisplayValues[si];
@@ -3013,6 +3013,7 @@ function saveRecordUnlocked_(token,sheetName,data) {
   const sh=ss.getSheetByName(sheetName);
   if(isTenantScopedSheet_(sheetName)) ensureTenantSheetColumn_(sh);
   data=normalizeMobileFields_(data);
+  if(sheetName==='STUDENTS'&&data.FormID&&!data.AdmissionID)data.AdmissionID=data.FormID;
   if(sheetName==='PAYMENTS'&&String(data.StudentID||'').trim()){
     const resolvedPaymentPerson=resolveAdmissionIdentifier_(data.StudentID,ss);
     if(resolvedPaymentPerson.studentId)data.StudentID=resolvedPaymentPerson.studentId;
