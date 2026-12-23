@@ -16679,6 +16679,10 @@ window.jbRsBuild=async function(){
 #winBody .jb-att-method{border:1px solid #b58b32;border-radius:18px;padding:6px 9px;background:transparent;color:var(--text);font-weight:800;cursor:pointer;white-space:nowrap}
 #winBody .jb-att-method.active{background:linear-gradient(135deg,#a87919,#e6c66f);color:#201600;border-color:#8b6415}
 #winBody .jb-att-method-label{display:block;margin-top:4px;font-weight:700;color:var(--muted)}
+#winBody .jb-att-device-modes{display:flex;gap:9px;flex-wrap:wrap}
+#winBody .jb-att-device-mode{flex:1;min-width:220px;border:2px solid #b58b32;border-radius:14px;padding:12px;background:transparent;color:var(--text);font-weight:900;cursor:pointer;text-align:center}
+#winBody .jb-att-device-mode.active{background:linear-gradient(135deg,#a87919,#e6c66f);color:#201600;border-color:#8b6415}
+#winBody .jb-att-device-help{font-size:13px;color:var(--muted);margin-top:5px}
 
 @media(max-width:650px){#winBody .jb-attendance-toolbar{display:grid;grid-template-columns:1fr}#winBody .jb-attendance-toolbar label{min-width:0}}
 </style>
@@ -16686,13 +16690,14 @@ window.jbRsBuild=async function(){
 (function(){
   'use strict';
   var previousModuleForm=window.moduleForm;
-  var people=[],attendanceHistory=[],loadedType='student',loadSeq=0,attendanceMethods={};
+  var people=[],attendanceHistory=[],loadedType='student',loadSeq=0,attendanceMethods={},attendanceDeviceMode='personal';
   function el(id){return document.getElementById(id)}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function attendanceForm(){
     return '<div class="jb-attendance-wrap">'+
       '<div class="card" style="padding:12px"><h3 style="margin:0 0 5px">📋 ডিজিটাল হাজিরা</h3><div>শিক্ষার্থী বা শিক্ষক/শিক্ষিকার তালিকা লোড করে তারিখভিত্তিক উপস্থিতি নিন। হাজিরা ATTENDANCE শিটে সংরক্ষিত হবে।</div></div>'+
+      '<div class="card" style="padding:12px"><b>📱 হাজিরার ডিভাইস নির্বাচন</b><div class="jb-att-device-modes" style="margin-top:9px"><button type="button" id="jbAttDevicePersonal2026" class="jb-att-device-mode active" onclick="jbAttendanceSetDeviceMode2026(\'personal\')">📲 নিজস্ব মোবাইল / ট্যাব</button><button type="button" id="jbAttDeviceOffice2026" class="jb-att-device-mode" onclick="jbAttendanceSetDeviceMode2026(\'office\')">🏫 অফিসের নির্দিষ্ট ট্যাব / মোবাইল</button></div><div id="jbAttDeviceHelp2026" class="jb-att-device-help">নিজস্ব ডিভাইস মোড: নিজের মোবাইল বা ট্যাব থেকে হাজিরা এন্ট্রি করা হচ্ছে।</div></div>'+
       '<div class="jb-attendance-toolbar">'+
       '<label>হাজিরার ধরন<select id="jbAttendanceType2026" class="field" onchange="jbAttendanceLoad2026()"><option value="student">ছাত্র/ছাত্রী</option><option value="teacher">শিক্ষক/শিক্ষিকা</option></select></label>'+
       '<label>তারিখ<input id="jbAttendanceDate2026" class="field" type="date" value="'+today()+'" onchange="jbAttendanceLoad2026()"></label>'+
@@ -16729,6 +16734,14 @@ window.jbRsBuild=async function(){
       var key=esc(p.type+'|'+p.id);
       return '<tr data-jb-attendance-key="'+key+'"><td><input type="checkbox" class="jb-attendance-check" data-key="'+key+'"></td><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.group||p.branch||'—')+'</td><td><select class="jb-attendance-status-select" data-key="'+key+'"><option value="উপস্থিত">উপস্থিত</option><option value="অনুপস্থিত">অনুপস্থিত</option><option value="ছুটি">ছুটি</option></select></td><td><div class="jb-attendance-methods"><button type="button" class="jb-att-method" data-key="'+key+'" data-method="স্বাক্ষর" onclick="jbAttendanceMethod2026(\''+key+'\',\'স্বাক্ষর\')">✍️ স্বাক্ষর</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফিংগারপ্রিন্ট" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফিংগারপ্রিন্ট\')">☝️ ফিংগারপ্রিন্ট</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফেস" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফেস\')">📷 ফেস</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="চোখের আইরিশ" onclick="jbAttendanceMethod2026(\''+key+'\',\'চোখের আইরিশ\')">👁️ চোখের আইরিশ</button></div><small class="jb-att-method-label" data-key="'+key+'">পদ্ধতি নির্বাচন করুন</small></td></tr>';
     }).join('');
+  };
+  window.jbAttendanceSetDeviceMode2026=function(mode){
+    if(mode!=='personal'&&mode!=='office')return;
+    attendanceDeviceMode=mode;
+    var personal=el('jbAttDevicePersonal2026'),office=el('jbAttDeviceOffice2026'),help=el('jbAttDeviceHelp2026');
+    if(personal)personal.classList.toggle('active',mode==='personal');
+    if(office)office.classList.toggle('active',mode==='office');
+    if(help)help.textContent=mode==='office'?'অফিস ডিভাইস মোড: প্রতিষ্ঠানের নির্দিষ্ট মোবাইল বা ট্যাব থেকে হাজিরা এন্ট্রি করা হচ্ছে।':'নিজস্ব ডিভাইস মোড: নিজের মোবাইল বা ট্যাব থেকে হাজিরা এন্ট্রি করা হচ্ছে।';
   };
   window.jbAttendanceMethod2026=function(key,method){
     if(['স্বাক্ষর','ফিংগারপ্রিন্ট','ফেস','চোখের আইরিশ'].indexOf(method)<0)return;
@@ -16783,7 +16796,7 @@ window.jbRsBuild=async function(){
       for(var i=0;i<selected.length;i++){
         var item=selected[i],p=item.person,personId=p.id;
         var attendanceId='ATT-'+date.replace(/-/g,'')+'-'+personId.replace(/[^A-Za-z0-9-]/g,'').slice(0,24);
-        var method=attendanceMethods[p.type+'|'+personId]||'';if(!method){failed.push(p.name+' ('+personId+'): স্বাক্ষর/ফিংগারপ্রিন্ট/ফেস থেকে একটি পদ্ধতি নির্বাচন করা হয়নি');continue;}var note='ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী')+(p.branch?' | শাখা: '+p.branch:'')+' | পদ্ধতি: '+method;
+        var method=attendanceMethods[p.type+'|'+personId]||'';if(!method){failed.push(p.name+' ('+personId+'): স্বাক্ষর/ফিংগারপ্রিন্ট/ফেস/আইরিশ থেকে একটি পদ্ধতি নির্বাচন করা হয়নি');continue;}var deviceLabel=attendanceDeviceMode==='office'?'অফিস ডিভাইস':'নিজস্ব ডিভাইস';var note='ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী')+(p.branch?' | শাখা: '+p.branch:'')+' | ডিভাইস: '+deviceLabel+' | পদ্ধতি: '+method;
         var data={AttendanceID:attendanceId,StudentID:personId,Date:date,Status:item.status,Class:p.group||'',Branch:p.branch||'',Note:note};
         var old=existing.find(function(x){return String(x.Date||'').slice(0,10)===date&&String(x.StudentID||'')===personId&&String(x.Note||'').indexOf('ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী'))===0});
         try{
