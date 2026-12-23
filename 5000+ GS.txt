@@ -3134,6 +3134,7 @@ function updateRecord(token,sheetName,serial,data) {
 function updateRecordUnlocked_(token,sheetName,serial,data) {
   auth_(token); const featureMap={STUDENTS:'student',TEACHERS:'teacher',DONORS:'donor',PAYMENTS:'payment',EXPENSES:'finance',RESULTS:'result',EXAM_REG:'exam',ATTENDANCE:'attendance',NOTICES:'notice',SALARY:'salary',EXECUTIVES:'institution',ADVISERS:'institution',FOUNDERS:'institution',CERTIFICATES:'certificate',ID_CARDS:'idcard',ADMIT_CARDS:'admit',RECEIPTS:'receipt',ADMISSIONS:'admission'}; if(featureMap[sheetName]) requireFeature_(token,featureMap[sheetName]);
   data=normalizeMobileFields_(data);
+  if(sheetName==='STUDENTS'&&data.FormID&&!data.AdmissionID)data.AdmissionID=data.FormID;
   const ss=isTenantScopedSheet_(sheetName) ? mediaSpreadsheetForToken2026_(token) : SpreadsheetApp.getActiveSpreadsheet();
   if(['STUDENTS','TEACHERS'].includes(sheetName)) {
     ensureSheet_(ss,sheetName,HEADERS[sheetName]);
