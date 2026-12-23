@@ -1916,12 +1916,13 @@ function searchAll(token,signal,query) {
       payload=payload&&typeof payload==='object'?payload:{};
       const merged=Object.assign({},payload,{
         StudentID:String(payload.StudentID||item.StudentID||'').trim(),
-        FormID:String(payload.FormID||payload.HandwrittenID||payload.AdmissionFormID||item.AdmissionID||'').trim(),
+        AdmissionID:String(payload.AdmissionID||payload.FormID||payload.HandwrittenID||payload.AdmissionFormID||item.AdmissionID||'').trim(),
+        FormID:String(payload.AdmissionID||payload.FormID||payload.HandwrittenID||payload.AdmissionFormID||item.AdmissionID||'').trim(),
         Mobile:String(payload.Mobile||payload.Phone||payload.GuardianMobile||'').trim(),
         WhatsApp:String(payload.WhatsApp||'').trim(),
         Email:String(payload.Email||payload.GuardianEmail||'').trim(),
         'রেজি:আইডি':String(payload.RegistrationID||payload['রেজি:আইডি']||'').trim(),
-        EmailID:String(payload.EmailID||payload.Email||payload.GuardianEmail||'').trim(),
+        GuardianCode:String(payload.GuardianCode||payload.GuardianPortalCode||'').trim(),
         AdmissionID:String(item.AdmissionID||'').trim(),
         Class:String(payload.Class||item.Class||'').trim(),
         AdmissionStatus:String(item.Status||'').trim(),
@@ -7442,7 +7443,7 @@ function saveTenantPublicAdmissionApplication2026(madrasaId,data) {
     const admissionSheet=ss.getSheetByName(SHEETS.ADMISSIONS)||ensureSheet_(ss,SHEETS.ADMISSIONS,HEADERS[SHEETS.ADMISSIONS]);
     const studentSheet=ss.getSheetByName(SHEETS.STUDENTS)||ensureSheet_(ss,SHEETS.STUDENTS,HEADERS[SHEETS.STUDENTS]);
     ensureTenantSheetColumn_(admissionSheet);ensureTenantSheetColumn_(studentSheet);
-    ensureStudentRegistryIdColumn2026_(ss);
+    ensureStudentRegistryIdColumn2026_(ss);ensureStudentWorkflowColumns_(ss);
     const ah=admissionSheet.getRange(1,1,1,admissionSheet.getLastColumn()).getValues()[0].map(String);
     const av=admissionSheet.getDataRange().getDisplayValues(),aidCol=ah.indexOf('AdmissionID');
     if(aidCol>=0&&av.slice(1).some(function(row){return String(row[aidCol]||'').trim().toLowerCase()===admissionId.toLowerCase();}))
@@ -7483,8 +7484,9 @@ function saveTenantPublicAdmissionApplication2026(madrasaId,data) {
     SpreadsheetApp.flush();
     let autoDocuments=null;
     try{autoDocuments=ensureAutoPersonDocuments_('STUDENTS',src,src.StudentID,ss);}catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
-    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','TENANT-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'madrasa',account.Username||account.MadrasaID,true,form.GuardianPortalCode);
+    const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','TENANT-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'madrasa',account.Username||account.MadrasaID,true);
     if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};
+    if(guardianCode.portalCode)setStudentGuardianCode2026_(ss,src.StudentID,guardianCode.portalCode);
     return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID,RollNo:assignedRoll},studentWorkflow:{studentId:src.StudentID,rollNo:assignedRoll,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,rollNo:assignedRoll,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
   }catch(err){return {ok:false,message:'ভর্তি আবেদন সংরক্ষণ করা যায়নি: '+String(err&&err.message||err)};}
   finally{lock.releaseLock();}
