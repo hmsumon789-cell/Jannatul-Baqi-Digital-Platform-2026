@@ -7759,10 +7759,10 @@ function getDigitalAttendanceDirectory2026(token,personType){
 }
 function updateDigitalAttendanceContact2026(token,payload){
   auth_(token);requireFeature_(token,'attendance');payload=payload||{};
-  const kind=String(payload.personType||'').toLowerCase(),id=String(payload.personId||'').trim(),field=String(payload.field||'').toLowerCase(),value=String(payload.value||'').trim();
+  const kind=String(payload.personType||'').toLowerCase(),id=String(payload.personId||'').trim(),field=String(payload.field||'').toLowerCase(),value=String(payload.value==null?'':payload.value).trim();
   if(!id||['email','mobile'].indexOf(field)<0)return {ok:false,message:'ব্যক্তি ID বা যোগাযোগের ধরন সঠিক নয়।'};
-  if(field==='email'&&value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))return {ok:false,message:'সঠিক ইমেইল ঠিকানা লিখুন।'};
-  if(field==='mobile'&&value&&value.replace(/\D/g,'').length<7)return {ok:false,message:'সঠিক মোবাইল নম্বর লিখুন।'};
+  if(field==='email'&&value&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value))return {ok:false,message:'সঠিক ইমেইল ঠিকানা লিখুন।'};
+  if(field==='mobile'&&value&&value.replace(/\\D/g,'').length<7)return {ok:false,message:'সঠিক মোবাইল নম্বর লিখুন।'};
   const ss=mediaSpreadsheetForToken2026_(token),sheetNames=kind==='student'?[SHEETS.STUDENTS]:kind==='teacher'?[SHEETS.TEACHERS]:kind==='staff'?[SHEETS.TEACHERS,SHEETS.CONTACTS]:[];
   if(!sheetNames.length)return {ok:false,message:'ব্যক্তির ধরন সঠিক নয়।'};
   for(let n=0;n<sheetNames.length;n++){
@@ -7772,11 +7772,18 @@ function updateDigitalAttendanceContact2026(token,payload){
     const idCols=idKeys.map(function(k){return heads.indexOf(k);}).filter(function(c){return c>=0;});
     const rowIndex=values.findIndex(function(row,i){return i>0&&idCols.some(function(c){return String(row[c]||'').trim()===id;});});
     if(rowIndex<1)continue;
-    const preferred=kind==='student'?(field==='email'?['GuardianEmail','ParentEmail','FatherEmail','ParentGuardianEmail','Email']:['GuardianMobile','ParentMobile','FatherMobile','Mobile','Phone']):(field==='email'?['Email','email']:['Mobile','Phone']);
-    let col=-1;for(let k=0;k<preferred.length;k++){const found=heads.indexOf(preferred[k]);if(found>=0){col=found;break;}}
-    if(col<0){col=heads.length;sh.getRange(1,col+1).setValue(field==='email'?'Email':'Mobile');}
-    sh.getRange(rowIndex+1,col+1).setValue(value);SpreadsheetApp.flush();
-    return {ok:true,field:field,value:value,message:(field==='email'?'ইমেইল':'মোবাইল নম্বর')+' আপডেট হয়েছে। পরবর্তী হাজিরা নোটিফিকেশন এই তথ্য ব্যবহার করবে।'};
+    const preferred=kind==='student'?(field==='email'?['GuardianEmail','ParentEmail','FatherEmail','ParentGuardianEmail','Email','email']:['GuardianMobile','ParentMobile','FatherMobile','Mobile','Phone']):(field==='email'?['Email','email']:['Mobile','Phone']);
+    let cols=preferred.map(function(k){return heads.indexOf(k);}).filter(function(c){return c>=0;});
+    if(!cols.length){
+      const newHeader=preferred[0],newCol=heads.length;
+      sh.getRange(1,newCol+1).setValue(newHeader);
+      cols=[newCol];
+    }
+    // সব বিদ্যমান সমজাতীয় যোগাযোগ কলাম একই মানে আপডেট করি,
+    // যাতে পুরোনো FormData/GuardianEmail বা Mobile মান আর ফিরে না আসে।
+    cols.forEach(function(col){sh.getRange(rowIndex+1,col+1).setValue(value);});
+    SpreadsheetApp.flush();
+    return {ok:true,field:field,value:value,message:(field==='email'?'ইমেইল':'মোবাইল নম্বর')+' আপডেট হয়েছে। শিটে পুরোনো মানের জায়গায় নতুন মান সংরক্ষিত হয়েছে। পরবর্তী হাজিরা নোটিফিকেশন এই তথ্য ব্যবহার করবে।'};
   }
   return {ok:false,message:'এই ID-র রেকর্ড পাওয়া যায়নি।'};
 }
