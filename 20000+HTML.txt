@@ -16701,7 +16701,7 @@ window.jbRsBuild=async function(){
       '</div>'+
       '<div class="jb-attendance-toolbar"><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(true)">☑ দৃশ্যমান সবাই নির্বাচন</button><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(false)">☐ নির্বাচন বাতিল</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'উপস্থিত\')">✓ সবাই উপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'অনুপস্থিত\')">✕ সবাই অনুপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceLoad2026()">↻ তালিকা রিফ্রেশ</button></div>'+
       '<div id="jbAttendanceFeedback2026" class="jb-attendance-status" aria-live="polite">⏳ হাজিরার তালিকা লোড হচ্ছে...</div>'+
-      '<div class="jb-attendance-table-wrap"><table class="jb-attendance-table"><thead><tr><th>নির্বাচন</th><th>আইডি</th><th>নাম</th><th>শ্রেণি/পদবি</th><th>হাজিরার অবস্থা</th><th>হাজিরার পদ্ধতি</th></tr></thead><tbody id="jbAttendanceRows2026"><tr><td colspan="5" style="text-align:center;padding:20px">তালিকা লোড হচ্ছে...</td></tr></tbody></table></div>'+
+      '<div class="jb-attendance-table-wrap"><table class="jb-attendance-table"><thead><tr><th>নির্বাচন</th><th>আইডি</th><th>নাম</th><th>শ্রেণি/পদবি</th><th>হাজিরার অবস্থা</th><th>হাজিরার পদ্ধতি</th></tr></thead><tbody id="jbAttendanceRows2026"><tr><td colspan="6" style="text-align:center;padding:20px">তালিকা লোড হচ্ছে...</td></tr></tbody></table></div>'+
       '<div class="jb-attendance-toolbar"><button type="button" class="primary" onclick="jbAttendanceSave2026()">💾 নির্বাচিত হাজিরা সংরক্ষণ</button><button type="button" class="secondary" onclick="jbAttendanceLoadHistory2026()">🧾 এই তারিখের সংরক্ষিত হাজিরা</button></div>'+
       '<div id="jbAttendanceHistory2026"></div>'+
       '<div class="card" style="padding:12px"><b>কর্মচারীর হাজিরা</b><div class="form-grid" style="margin-top:8px"><label>কর্মচারী ID<input id="jbAttendanceStaffID2026" class="field" placeholder="কর্মচারী ID"></label><label>কর্মচারীর নাম<input id="jbAttendanceStaffName2026" class="field" placeholder="নাম"></label><label>অবস্থা<select id="jbAttendanceStaffStatus2026" class="field"><option>উপস্থিত</option><option>অনুপস্থিত</option><option>ছুটি</option></select></label></div><button type="button" class="secondary" style="margin-top:8px" onclick="jbAttendanceAddStaff2026()">＋ কর্মচারীর হাজিরা তালিকায় যোগ</button></div>'+
@@ -16724,7 +16724,7 @@ window.jbRsBuild=async function(){
   window.jbAttendanceRender2026=function(){
     var body=el('jbAttendanceRows2026');if(!body)return;
     var rows=filtered();
-    if(!rows.length){body.innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px">কোনো রেকর্ড পাওয়া যায়নি। তালিকা রিফ্রেশ করুন বা কর্মচারীর তথ্য নিচে যোগ করুন।</td></tr>';return}
+    if(!rows.length){body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px">কোনো রেকর্ড পাওয়া যায়নি। তালিকা রিফ্রেশ করুন বা কর্মচারীর তথ্য নিচে যোগ করুন।</td></tr>';return}
     body.innerHTML=rows.map(function(p,i){
       var key=esc(p.type+'|'+p.id);
       return '<tr data-jb-attendance-key="'+key+'"><td><input type="checkbox" class="jb-attendance-check" data-key="'+key+'"></td><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.group||p.branch||'—')+'</td><td><select class="jb-attendance-status-select" data-key="'+key+'"><option value="উপস্থিত">উপস্থিত</option><option value="অনুপস্থিত">অনুপস্থিত</option><option value="ছুটি">ছুটি</option></select></td><td><div class="jb-attendance-methods"><button type="button" class="jb-att-method" data-key="'+key+'" data-method="স্বাক্ষর" onclick="jbAttendanceMethod2026(\''+key+'\',\'স্বাক্ষর\')">✍️ স্বাক্ষর</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফিংগারপ্রিন্ট" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফিংগারপ্রিন্ট\')">☝️ ফিংগারপ্রিন্ট</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফেস" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফেস\')">📷 ফেস</button></div><small class="jb-att-method-label" data-key="'+key+'">পদ্ধতি নির্বাচন করুন</small></td></tr>';
@@ -16741,7 +16741,7 @@ window.jbRsBuild=async function(){
   window.jbAttendanceSetVisibleStatus2026=function(status){filtered().forEach(function(p){var k=p.type+'|'+p.id;var s=document.querySelector('.jb-attendance-status-select[data-key="'+CSS.escape(k)+'"]');if(s)s.value=status})};
   window.jbAttendanceLoad2026=async function(){
     var seq=++loadSeq;var type=String((el('jbAttendanceType2026')||{}).value||'student');loadedType=type;people=[];
-    var body=el('jbAttendanceRows2026');if(body)body.innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px">⏳ তালিকা লোড হচ্ছে...</td></tr>';
+    var body=el('jbAttendanceRows2026');if(body)body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px">⏳ তালিকা লোড হচ্ছে...</td></tr>';
     report('⏳ '+(type==='teacher'?'শিক্ষক/শিক্ষিকার':'ছাত্র/ছাত্রীর')+' তালিকা লোড হচ্ছে...',true);
     try{
       var r=type==='teacher'?await call('getModuleList',token,'teachers'):await call('getStudentMasterList',token,'ACTIVE');
@@ -16754,7 +16754,7 @@ window.jbRsBuild=async function(){
       report('✅ '+people.length+' জনের তালিকা পাওয়া গেছে। যাদের হাজিরা নেবেন তাদের নির্বাচন করুন, তারপর সংরক্ষণ করুন।',true);
     }catch(e){
       if(seq!==loadSeq)return;
-      if(body)body.innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px">❌ '+esc(e&&e.message?e.message:e)+'</td></tr>';
+      if(body)body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px">❌ '+esc(e&&e.message?e.message:e)+'</td></tr>';
       report('❌ তালিকা লোড হয়নি: '+(e&&e.message?e.message:e)+'। কর্মচারীর হাজিরা নিচের ফর্মে যোগ করা যাবে।',false);
     }
   };
