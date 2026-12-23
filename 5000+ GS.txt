@@ -7802,16 +7802,16 @@ function getPublicAttendanceDirectory2026(token,personType){
  return {ok:true,rows:rows.filter(x=>x.id&&x.name)};
 }
 function savePublicAttendanceStatus2026(token,payload){
- const ss=jbPublicAttendanceAuth2026_(token),p=payload||{},kind=String(p.personType||''),id=String(p.personId||'').trim(),date=String(p.date||''),event=String(p.eventType||''),status=String(p.status||'');
- if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||['আগমন','প্রস্থান'].indexOf(event)<0||['উপস্থিত','অনুপস্থিত'].indexOf(status)<0||['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'হাজিরার তথ্য অসম্পূর্ণ বা ভুল।'};
+ const ss=jbPublicAttendanceAuth2026_(token),p=payload||{},kind=String(p.personType||''),id=String(p.personId||'').trim(),date=String(p.date||''),event=String(p.eventType||''),status=String(p.status||''),academicYear=String(p.academicYear||'').trim();
+ const ay=academicYear.match(/^(20\d{2})-(20\d{2})$/);if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!ay||Number(ay[1])<2005||Number(ay[1])>2029||Number(ay[2])!==Number(ay[1])+1||['আগমন','প্রস্থান'].indexOf(event)<0||['উপস্থিত','অনুপস্থিত'].indexOf(status)<0||['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'শিক্ষাবর্ষ, হাজিরার তারিখ বা অন্যান্য তথ্য সঠিক নয়।'};
  const person=getPublicAttendanceDirectory2026(token,kind).rows.find(x=>x.id===id);if(!person)return {ok:false,message:'এই প্রতিষ্ঠানের তালিকায় ID পাওয়া যায়নি।'};
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
   const sh=ensureDigitalAttendanceColumns2026_(ss),h=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String),now=now_();
-  const d={Serial:nextSerial_(sh),AttendanceID:'ATT-'+Utilities.getUuid(),StudentID:id,Date:date,Status:status,Class:person.group,Branch:'',Note:'পাসওয়ার্ড-নিয়ন্ত্রিত ডিজিটাল হাজিরা',CreatedAt:now,PersonType:kind,PersonID:id,PersonName:person.name,EventType:event,Method:'সাধারণ',GuardianEmail:kind==='student'?person.email:'',PersonEmail:kind==='student'?'':person.email,NotificationStatus:'EMAIL_PENDING',VerificationStatus:'MANUAL'};
+  const d={Serial:nextSerial_(sh),AttendanceID:'ATT-'+Utilities.getUuid(),StudentID:id,Date:date,Status:status,Class:person.group,Branch:'',Note:'পাসওয়ার্ড-নিয়ন্ত্রিত ডিজিটাল হাজিরা',CreatedAt:now,PersonType:kind,PersonID:id,PersonName:person.name,EventType:event,AcademicYear:academicYear,Method:'সাধারণ',GuardianEmail:kind==='student'?person.email:'',PersonEmail:kind==='student'?'':person.email,NotificationStatus:'EMAIL_PENDING',VerificationStatus:'MANUAL'};
   sh.appendRow(h.map(k=>d[k]===undefined?'':d[k]));SpreadsheetApp.flush();
   if(person.email&&String(person.email).indexOf('@')>0){try{MailApp.sendEmail({to:person.email,subject:'হাজিরা নোটিফিকেশন: '+person.name+' — '+event,body:'আসসালামু আলাইকুম।\nজান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা\nনাম: '+person.name+'\nতারিখ: '+date+'\nঘটনা: '+event+'\nঅবস্থা: '+status});}catch(e){}}
-  return {ok:true,message:'হাজিরা সংরক্ষিত হয়েছে।'};
+  return {ok:true,message:'হাজিরা সংরক্ষিত হয়েছে। শিক্ষাবর্ষ: '+academicYear};
  }finally{lock.releaseLock();}
 }
 /* ===== END PUBLIC ATTENDANCE PASSWORD ACCESS ===== */
@@ -7872,7 +7872,7 @@ function updateDigitalAttendanceContact2026(token,payload){
   return {ok:false,message:'এই ID-র রেকর্ড পাওয়া যায়নি।'};
 }
 function ensureDigitalAttendanceColumns2026_(ss){
-  const sh=ensureSheet_(ss,SHEETS.ATTENDANCE,HEADERS[SHEETS.ATTENDANCE]),keys=['PersonType','PersonID','PersonName','EventType','Method','GuardianEmail','PersonEmail','NotificationStatus','VerificationStatus'];
+  const sh=ensureSheet_(ss,SHEETS.ATTENDANCE,HEADERS[SHEETS.ATTENDANCE]),keys=['PersonType','PersonID','PersonName','EventType','Method','GuardianEmail','PersonEmail','NotificationStatus','VerificationStatus','AcademicYear'];
   let h=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
   keys.forEach(function(k){if(h.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);h.push(k);}});
   return sh;
