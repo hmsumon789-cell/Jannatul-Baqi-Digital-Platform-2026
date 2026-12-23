@@ -7772,8 +7772,9 @@ function updateDigitalAttendanceContact2026(token,payload){
     const idCols=idKeys.map(function(k){return heads.indexOf(k);}).filter(function(c){return c>=0;});
     const rowIndex=values.findIndex(function(row,i){return i>0&&idCols.some(function(c){return String(row[c]||'').trim()===id;});});
     if(rowIndex<1)continue;
-    let col=heads.indexOf(field==='email'?'Email':'Mobile');
-    if(col<0){col=sh.getLastColumn();sh.getRange(1,col+1).setValue(field==='email'?'Email':'Mobile');col++;}
+    const contactColumn=kind==='student'?(field==='email'?'GuardianEmail':'GuardianMobile'):(field==='email'?'Email':'Mobile');
+    let col=heads.indexOf(contactColumn);
+    if(col<0){col=sh.getLastColumn();sh.getRange(1,col+1).setValue(contactColumn);col++;}
     sh.getRange(rowIndex+1,col+1).setValue(value);SpreadsheetApp.flush();
     return {ok:true,field:field,value:value,message:(field==='email'?'ইমেইল':'মোবাইল নম্বর')+' আপডেট হয়েছে। পরবর্তী হাজিরা নোটিফিকেশন এই তথ্য ব্যবহার করবে।'};
   }
