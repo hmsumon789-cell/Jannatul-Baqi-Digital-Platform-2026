@@ -32,7 +32,7 @@ const SHEETS = {
 
 const HEADERS = {
   ADMINS:['Serial','AdminID','NameBN','NameAR','NameEN','Username','PasswordHash','Email','Mobile','WhatsApp','Address','Photo','BirthReg','NID','ApprovalID','Role','Status','CreatedAt','Password','Permissions','ApprovedBy','ApprovedAt','TenantSpreadsheetId','TenantDatabaseStatus'],
-  STUDENTS:['Serial','StudentID','FormID','রেজি:আইডি','EmailID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','MotherBN','MotherAR','MotherEN','DOB','Gender','Class','Department','Branch','Residence','Mobile','WhatsApp','Email','Address','Photo','BirthReg','NID','Documents','CreatedAt','ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'],
+  STUDENTS:['Serial','StudentID','AdmissionID','রেজি:আইডি','GuardianCode','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','MotherBN','MotherAR','MotherEN','DOB','Gender','Class','Department','Branch','Residence','Mobile','WhatsApp','Email','Address','Photo','BirthReg','NID','Documents','CreatedAt','ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'],
   TEACHERS:['Serial','TeacherID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','Mobile','WhatsApp','Email','Department','Branch','Gender','Address','Photo','BirthReg','NID','Documents','CreatedAt','FormID','ApplicationType','ApplicationStatus','ReviewedBy','ReviewedAt','RejectionReason'],
   DONORS:['Serial','DonorID','NameBN','NameAR','NameEN','Mobile','WhatsApp','Email','Address','Amount','Fund','Photo','CreatedAt'],
   ADMISSIONS:['Serial','AdmissionID','StudentID','Session','Class','Branch','Status','FormData','CreatedAt'],
@@ -1976,10 +1976,31 @@ function listSignalRecords(token,signal,className) {
 
 
 /* ===== STUDENT MASTER WORKFLOW — AUTO LIST / PENDING APPROVAL — 2026-10-08 ===== */
+function ensureStudentGuardianCodeColumn2026_(spreadsheet) {
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
+  const sh=ss.getSheetByName(SHEETS.STUDENTS);
+  if(!sh) return null;
+  let heads=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
+  let admissionCol=heads.indexOf('AdmissionID'),formCol=heads.indexOf('FormID');
+  if(admissionCol<0&&formCol>=0){sh.getRange(1,formCol+1).setValue('AdmissionID');admissionCol=formCol;formCol=-1;}
+  else if(admissionCol>=0&&formCol>=0){const lr=sh.getLastRow();if(lr>1){const target=sh.getRange(2,admissionCol+1,lr-1,1).getValues(),legacy=sh.getRange(2,formCol+1,lr-1,1).getValues();for(let i=0;i<target.length;i++)if(!String(target[i][0]||'').trim()&&String(legacy[i][0]||'').trim())target[i][0]=legacy[i][0];sh.getRange(2,admissionCol+1,lr-1,1).setValues(target);}sh.deleteColumn(formCol+1);}
+  heads=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
+  let guardianCol=heads.indexOf('GuardianCode'),emailCol=heads.indexOf('EmailID');
+  if(guardianCol<0&&emailCol>=0){sh.getRange(1,emailCol+1).setValue('GuardianCode');guardianCol=emailCol;if(sh.getLastRow()>1)sh.getRange(2,guardianCol+1,sh.getLastRow()-1,1).clearContent();}
+  else if(guardianCol>=0&&emailCol>=0)sh.deleteColumn(emailCol+1);
+  return sh;
+}
+function setStudentGuardianCode2026_(spreadsheet,studentId,guardianCode) {
+  const sid=String(studentId||'').trim(),code=String(guardianCode||'').trim();if(!sid||!code)return false;
+  const sh=ensureStudentGuardianCodeColumn2026_(spreadsheet);if(!sh||sh.getLastRow()<2)return false;
+  const values=sh.getDataRange().getDisplayValues(),headers=values[0].map(String),idCol=headers.indexOf('StudentID'),codeCol=headers.indexOf('GuardianCode');if(idCol<0||codeCol<0)return false;
+  for(let i=1;i<values.length;i++)if(String(values[i][idCol]||'').trim()===sid){sh.getRange(i+1,codeCol+1).setValue(code);return true;}return false;
+}
 function ensureStudentWorkflowColumns_(spreadsheet) {
   const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   const sh=ss.getSheetByName(SHEETS.STUDENTS);
   if(!sh) return null;
+  ensureStudentGuardianCodeColumn2026_(ss);
   ['ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear','Roll'].forEach(function(h){
     if(sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].indexOf(h)<0){
       sh.getRange(1,sh.getLastColumn()+1).setValue(h);
@@ -2008,9 +2029,10 @@ function buildStudentFromAdmission_(data,form) {
   const d=Object.assign({},form||{},data||{});
   return {
     StudentID:getStudentField_(d,['StudentID','studentId','ID']),
-    FormID:getStudentField_(d,['FormID','formId','AdmissionID','admissionId']),
+    AdmissionID:getStudentField_(d,['AdmissionID','admissionId','FormID','formId']),
+    FormID:getStudentField_(d,['AdmissionID','admissionId','FormID','formId']),
     RegistrationID:getStudentField_(d,['RegistrationID','রেজি:আইডি']),
-    EmailID:getStudentField_(d,['EmailID','Email','email']),
+    GuardianCode:getStudentField_(d,['GuardianCode','GuardianPortalCode']),
     NameBN:getStudentField_(d,['NameBN','nameBn','Name','name','StudentNameBN']),
     NameAR:getStudentField_(d,['NameAR','nameAr']),
     NameEN:getStudentField_(d,['NameEN','nameEn']),
@@ -2205,7 +2227,7 @@ function syncAdmissionToStudent_(token,data,spreadsheet) {
   if(!forceNewAcademicYearAdmission && existing<0 && birthCol>=0 && src.BirthReg) for(let i=1;i<vals.length;i++) if(String(vals[i][birthCol]).trim()===String(src.BirthReg).trim() && (tenant.root || (tenantCol>=0 && String(vals[i][tenantCol]||'')===tenant.key) || (h.indexOf('SourceAccount')>=0 && String(vals[i][h.indexOf('SourceAccount')]||'')===tenant.username))){existing=i+1;break;}
   if(!forceNewAcademicYearAdmission && existing<0 && nidCol>=0 && src.NID) for(let i=1;i<vals.length;i++) if(String(vals[i][nidCol]).trim()===String(src.NID).trim() && (tenant.root || (tenantCol>=0 && String(vals[i][tenantCol]||'')===tenant.key) || (h.indexOf('SourceAccount')>=0 && String(vals[i][h.indexOf('SourceAccount')]||'')===tenant.username))){existing=i+1;break;}
   // Match legacy records by their saved form/system IDs before appending any row.
-  const formLookupKeys=['FormID','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','AutoID','ID'];
+  const formLookupKeys=['AdmissionID','FormID','HandwrittenID','handwrittenId','AdmissionFormID','SystemID','AutoID','ID'];
   const formLookupCandidates=[src.FormID,data.AdmissionID,data.FormID,data.HandwrittenID,data.SystemID,data.AutoID]
     .filter(function(v){return String(v==null?'':v).trim()!=='';})
     .map(function(v){return String(v).trim().toLowerCase().replace(/[\s().-]/g,'');});
@@ -2324,18 +2346,24 @@ function savePublicAdmissionApplication2026(data) {
     try{autoDocuments=ensureAutoPersonDocuments_('STUDENTS',src,src.StudentID);}catch(e){autoDocuments={ok:false,message:String(e&&e.message||e)};}
     const guardianCode=issueParentGuardianCode2026_(ss,src.StudentID,form.GuardianMobile||src.WhatsApp||src.Mobile,form.GuardianRelationship||'অভিভাবক','PUBLIC-ADMISSION:'+admissionId,data.Session||new Date().getFullYear(),'admin','PUBLIC_LOGIN',true);
     if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};
+    if(guardianCode.portalCode)setStudentGuardianCode2026_(ss,src.StudentID,guardianCode.portalCode);
     return {ok:true,row:{AdmissionID:admissionId,StudentID:src.StudentID,RollNo:assignedRoll},studentWorkflow:{studentId:src.StudentID,rollNo:assignedRoll,created:true,status:'PENDING'},admissionId:admissionId,studentId:src.StudentID,rollNo:assignedRoll,guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',autoDocuments:autoDocuments,message:'ভর্তি আবেদন সফলভাবে সংরক্ষিত হয়েছে।'};
   } catch(err) {
     return {ok:false,message:'ভর্তি আবেদন সংরক্ষণ করা যায়নি: '+String(err&&err.message||err)};
   } finally { lock.releaseLock(); }
 }
 
-function getNextStudentIdentifiers2026(token) {
-  let ss=SpreadsheetApp.getActiveSpreadsheet();
-  if(token){auth_(token);ss=mediaSpreadsheetForToken2026_(token);}
-  ensureSheet_(ss,SHEETS.STUDENTS,HEADERS[SHEETS.STUDENTS]);
-  ensureStudentRegistryIdColumn2026_(ss);
-  return {ok:true,studentId:generateAdmissionStudentId2026_(ss),registrationId:generateStudentRegistryId2026_(ss)};
+function admissionFormYear2026_(value) {const m=String(value==null?'':value).match(/(?:19|20)\d{2}/);return m?m[0]:'';}
+function generateAdmissionFormId2026_(spreadsheet,academicYear) {
+  const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet(),year=admissionFormYear2026_(academicYear);if(!year)throw new Error('ভর্তি আইডি তৈরির আগে শিক্ষাবর্ষ নির্বাচন করুন।');
+  const prefix='JBFA-'+year+'-';let max=0;
+  [SHEETS.STUDENTS,SHEETS.ADMISSIONS].forEach(function(name){const sh=ss.getSheetByName(name);if(!sh||sh.getLastRow()<2)return;const v=sh.getDataRange().getDisplayValues(),heads=v[0].map(String);[heads.indexOf('AdmissionID'),heads.indexOf('FormID')].forEach(function(c){if(c<0)return;for(let i=1;i<v.length;i++){const id=String(v[i][c]||'').trim().toUpperCase();if(id.indexOf(prefix)===0){const n=Number(id.slice(prefix.length));if(Number.isInteger(n)&&n>max)max=n;}}});});
+  const cfg=ensureSheet_(ss,SHEETS.CONFIG,HEADERS[SHEETS.CONFIG]||['Key','Value','UpdatedAt']),cv=cfg.getDataRange().getValues(),key='ADMISSION_FORM_SEQUENCE_'+year;let row=-1;
+  for(let i=1;i<cv.length;i++)if(String(cv[i][0]||'')===key){row=i+1;max=Math.max(max,Number(cv[i][1])||0);break;}
+  if(max>=9999)throw new Error('এই শিক্ষাবর্ষের ভর্তি আইডির ৯৯৯৯টি সিরিয়াল পূর্ণ হয়েছে।');const next=max+1;if(row>0)cfg.getRange(row,2).setValue(next);else cfg.appendRow([key,next,now_()]);return prefix+String(next).padStart(4,'0');
+}
+function getNextStudentIdentifiers2026(token,academicYear) {
+  return withStudentIdentityLock_(function(){let ss=SpreadsheetApp.getActiveSpreadsheet();if(token){auth_(token);ss=mediaSpreadsheetForToken2026_(token);}ensureSheet_(ss,SHEETS.STUDENTS,HEADERS[SHEETS.STUDENTS]);ensureStudentRegistryIdColumn2026_(ss);ensureStudentGuardianCodeColumn2026_(ss);const result={ok:true,studentId:generateAdmissionStudentId2026_(ss),registrationId:generateStudentRegistryId2026_(ss),admissionFormId:''};if(String(academicYear||'').trim())result.admissionFormId=generateAdmissionFormId2026_(ss,academicYear);return result;});
 }
 
 function saveAdmissionDraft2026(token,data,action) {
@@ -2568,8 +2596,9 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   const sid=String((workflow&&workflow.studentId)||data.StudentID||'').trim();
   if(sid&&headers.indexOf('StudentID')>=0)sh.getRange(rowNum,headers.indexOf('StudentID')+1).setValue(sid);
   SpreadsheetApp.flush();
-  const guardianCode=issueParentGuardianCode2026_(ss,sid,admissionFormData.GuardianMobile||admissionFormData.WhatsApp||admissionFormData.Mobile,admissionFormData.GuardianRelationship||admissionFormData.GuardianType||'অভিভাবক','DASHBOARD-ADMISSION:'+admissionId,admissionFormData.Session||new Date().getFullYear(),auth_(token).accountType,auth_(token).username,true,admissionFormData.GuardianPortalCode);
+  const guardianCode=issueParentGuardianCode2026_(ss,sid,admissionFormData.GuardianMobile||admissionFormData.WhatsApp||admissionFormData.Mobile,admissionFormData.GuardianRelationship||admissionFormData.GuardianType||'অভিভাবক','DASHBOARD-ADMISSION:'+admissionId,admissionFormData.Session||new Date().getFullYear(),auth_(token).accountType,auth_(token).username,true);
   if(!guardianCode.ok)return {ok:false,message:'ভর্তি রেকর্ড হয়েছে, কিন্তু অভিভাবক কোড তৈরি হয়নি: '+guardianCode.message};
+  if(guardianCode.portalCode)setStudentGuardianCode2026_(ss,sid,guardianCode.portalCode);
   return {ok:true,row:{AdmissionID:admissionId,StudentID:sid,RollNo:String(workflow.rollNo||'')},studentWorkflow:workflow,rollNo:String(workflow.rollNo||''),guardianCode:guardianCode.portalCode||'',guardianCodeAlreadyExists:!!guardianCode.alreadyExists,status:'PENDING',message:'ভর্তি আবেদন সংরক্ষিত হয়েছে; প্রশাসনিক অনুমোদন ও পেমেন্ট যাচাই প্রযোজ্য।'};
 }
 
