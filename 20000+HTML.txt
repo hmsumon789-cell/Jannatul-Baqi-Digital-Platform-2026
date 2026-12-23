@@ -16683,6 +16683,10 @@ window.jbRsBuild=async function(){
 #winBody .jb-att-device-mode{flex:1;min-width:220px;border:2px solid #b58b32;border-radius:14px;padding:12px;background:transparent;color:var(--text);font-weight:900;cursor:pointer;text-align:center}
 #winBody .jb-att-device-mode.active{background:linear-gradient(135deg,#a87919,#e6c66f);color:#201600;border-color:#8b6415}
 #winBody .jb-att-device-help{font-size:13px;color:var(--muted);margin-top:5px}
+#jbAttendanceSignModal2026{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:14px}
+#jbAttendanceSignModal2026 .jb-att-sign-card{width:min(620px,100%);background:#fffef8;color:#183324;border-radius:16px;padding:16px;box-shadow:0 15px 55px rgba(0,0,0,.35)}
+#jbAttendanceSignModal2026 canvas{display:block;width:100%;height:190px;background:#fff;border:2px dashed #a88942;border-radius:10px;touch-action:none;cursor:crosshair}
+#jbAttendanceSignModal2026 .jb-att-sign-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 
 @media(max-width:650px){#winBody .jb-attendance-toolbar{display:grid;grid-template-columns:1fr}#winBody .jb-attendance-toolbar label{min-width:0}}
 </style>
@@ -16690,7 +16694,7 @@ window.jbRsBuild=async function(){
 (function(){
   'use strict';
   var previousModuleForm=window.moduleForm;
-  var people=[],attendanceHistory=[],loadedType='student',loadSeq=0,attendanceMethods={},attendanceDeviceMode='personal';
+  var people=[],attendanceHistory=[],loadedType='student',loadSeq=0,attendanceMethods={},attendanceDeviceMode='personal',attendanceSignatures={};
   function el(id){return document.getElementById(id)}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -16743,10 +16747,32 @@ window.jbRsBuild=async function(){
     if(office)office.classList.toggle('active',mode==='office');
     if(help)help.textContent=mode==='office'?'অফিস ডিভাইস মোড: প্রতিষ্ঠানের নির্দিষ্ট মোবাইল বা ট্যাব থেকে হাজিরা এন্ট্রি করা হচ্ছে।':'নিজস্ব ডিভাইস মোড: নিজের মোবাইল বা ট্যাব থেকে হাজিরা এন্ট্রি করা হচ্ছে।';
   };
+  window.jbAttendanceOpenSign2026=function(key){
+    var person=people.find(function(p){return p.type+'|'+p.id===key});if(!person)return;
+    var old=document.getElementById('jbAttendanceSignModal2026');if(old)old.remove();
+    var modal=document.createElement('div');modal.id='jbAttendanceSignModal2026';
+    modal.innerHTML='<div class="jb-att-sign-card"><h3 style="margin:0 0 5px">✍️ আঙুল দিয়ে স্বাক্ষর</h3><div style="margin-bottom:10px">নাম: '+esc(person.name)+' | ID: '+esc(person.id)+'</div><canvas id="jbAttendanceSignCanvas2026" width="1200" height="360" aria-label="আঙুল দিয়ে এখানে স্বাক্ষর করুন"></canvas><div style="font-size:12px;color:#52665a;margin-top:6px">স্ক্রিনে আঙুল বা স্টাইলাস দিয়ে স্বাক্ষর করুন। ভুল হলে মুছুন চাপুন।</div><div class="jb-att-sign-actions"><button type="button" id="jbAttendanceSignCancel2026" class="secondary">বাতিল</button><button type="button" id="jbAttendanceSignClear2026" class="secondary">মুছুন</button><button type="button" id="jbAttendanceSignSave2026" class="primary">স্বাক্ষর নিশ্চিত করুন</button></div></div>';
+    document.body.appendChild(modal);
+    var canvas=document.getElementById('jbAttendanceSignCanvas2026'),ctx=canvas.getContext('2d'),drawing=false,ink=false,last=null;
+    ctx.strokeStyle='#142d20';ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';
+    function point(e){var r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+    canvas.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();drawing=true;last=point(e);try{canvas.setPointerCapture(e.pointerId)}catch(ignore){}ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(last.x+.1,last.y+.1);ctx.stroke();ink=true;},{passive:false});
+    canvas.addEventListener('pointermove',function(e){if(!drawing)return;e.preventDefault();var p=point(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;ink=true;},{passive:false});
+    function stop(){drawing=false;last=null;}canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop);
+    document.getElementById('jbAttendanceSignClear2026').onclick=function(){ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;};
+    document.getElementById('jbAttendanceSignCancel2026').onclick=function(){modal.remove();};
+    document.getElementById('jbAttendanceSignSave2026').onclick=function(){
+      if(!ink){alert('আগে স্ক্রিনে আঙুল দিয়ে স্বাক্ষর করুন।');return;}
+      attendanceSignatures[key]=canvas.toDataURL('image/png');
+      var label=document.querySelector('.jb-att-method-label[data-key="'+CSS.escape(key)+'"]');if(label)label.textContent='✓ আঙুলের স্বাক্ষর নেওয়া হয়েছে';
+      modal.remove();
+    };
+  };
   window.jbAttendanceMethod2026=function(key,method){
     if(['স্বাক্ষর','ফিংগারপ্রিন্ট','ফেস','চোখের আইরিশ'].indexOf(method)<0)return;
     attendanceMethods[key]=method;
-    document.querySelectorAll('.jb-att-method[data-key="'+CSS.escape(key)+'"]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-method')===method);});
+    if(method==='স্বাক্ষর'){window.jbAttendanceOpenSign2026(key);}
+    document.querySelectorAll('.jb-att-method[data-key="'+CSS.escape(key)+'"]).forEach(function(b){b.classList.toggle('active',b.getAttribute('data-method')===method);});
     var label=document.querySelector('.jb-att-method-label[data-key="'+CSS.escape(key)+'"]');if(label)label.textContent='নির্বাচিত পদ্ধতি: '+method;
     var check=document.querySelector('.jb-attendance-check[data-key="'+CSS.escape(key)+'"]');if(check)check.checked=true;
   };
@@ -16796,7 +16822,7 @@ window.jbRsBuild=async function(){
       for(var i=0;i<selected.length;i++){
         var item=selected[i],p=item.person,personId=p.id;
         var attendanceId='ATT-'+date.replace(/-/g,'')+'-'+personId.replace(/[^A-Za-z0-9-]/g,'').slice(0,24);
-        var method=attendanceMethods[p.type+'|'+personId]||'';if(!method){failed.push(p.name+' ('+personId+'): স্বাক্ষর/ফিংগারপ্রিন্ট/ফেস/আইরিশ থেকে একটি পদ্ধতি নির্বাচন করা হয়নি');continue;}var deviceLabel=attendanceDeviceMode==='office'?'অফিস ডিভাইস':'নিজস্ব ডিভাইস';var note='ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী')+(p.branch?' | শাখা: '+p.branch:'')+' | ডিভাইস: '+deviceLabel+' | পদ্ধতি: '+method;
+        var method=attendanceMethods[p.type+'|'+personId]||'';if(!method){failed.push(p.name+' ('+personId+'): স্বাক্ষর/ফিংগারপ্রিন্ট/ফেস/আইরিশ থেকে একটি পদ্ধতি নির্বাচন করা হয়নি');continue;}if(method==='স্বাক্ষর'&&!attendanceSignatures[p.type+'|'+personId]){failed.push(p.name+' ('+personId+'): আঙুল দিয়ে স্বাক্ষর সম্পন্ন করুন');continue;}var deviceLabel=attendanceDeviceMode==='office'?'অফিস ডিভাইস':'নিজস্ব ডিভাইস';var note='ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী')+(p.branch?' | শাখা: '+p.branch:'')+' | ডিভাইস: '+deviceLabel+' | পদ্ধতি: '+method+(method==='স্বাক্ষর'?' | স্বাক্ষর-ছবি: '+attendanceSignatures[p.type+'|'+personId]:'');
         var data={AttendanceID:attendanceId,StudentID:personId,Date:date,Status:item.status,Class:p.group||'',Branch:p.branch||'',Note:note};
         var old=existing.find(function(x){return String(x.Date||'').slice(0,10)===date&&String(x.StudentID||'')===personId&&String(x.Note||'').indexOf('ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী'))===0});
         try{
