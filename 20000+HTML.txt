@@ -16675,13 +16675,18 @@ window.jbRsBuild=async function(){
 #winBody .jb-attendance-table th{position:sticky;top:0;background:var(--panel);z-index:1}
 #winBody .jb-attendance-table select{min-width:110px;max-width:100%;padding:6px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text)}
 #winBody .jb-attendance-status{padding:10px;border:2px solid var(--border);border-radius:10px;font-weight:800}
+#winBody .jb-attendance-methods{display:flex;gap:5px;flex-wrap:wrap;min-width:270px}
+#winBody .jb-att-method{border:1px solid #b58b32;border-radius:18px;padding:6px 9px;background:transparent;color:var(--text);font-weight:800;cursor:pointer;white-space:nowrap}
+#winBody .jb-att-method.active{background:linear-gradient(135deg,#a87919,#e6c66f);color:#201600;border-color:#8b6415}
+#winBody .jb-att-method-label{display:block;margin-top:4px;font-weight:700;color:var(--muted)}
+
 @media(max-width:650px){#winBody .jb-attendance-toolbar{display:grid;grid-template-columns:1fr}#winBody .jb-attendance-toolbar label{min-width:0}}
 </style>
 <script id="jb-digital-attendance-js-20261011">
 (function(){
   'use strict';
   var previousModuleForm=window.moduleForm;
-  var people=[],attendanceHistory=[],loadedType='student',loadSeq=0;
+  var people=[],attendanceHistory=[],loadedType='student',loadSeq=0,attendanceMethods={};
   function el(id){return document.getElementById(id)}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -16696,7 +16701,7 @@ window.jbRsBuild=async function(){
       '</div>'+
       '<div class="jb-attendance-toolbar"><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(true)">☑ দৃশ্যমান সবাই নির্বাচন</button><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(false)">☐ নির্বাচন বাতিল</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'উপস্থিত\')">✓ সবাই উপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'অনুপস্থিত\')">✕ সবাই অনুপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceLoad2026()">↻ তালিকা রিফ্রেশ</button></div>'+
       '<div id="jbAttendanceFeedback2026" class="jb-attendance-status" aria-live="polite">⏳ হাজিরার তালিকা লোড হচ্ছে...</div>'+
-      '<div class="jb-attendance-table-wrap"><table class="jb-attendance-table"><thead><tr><th>নির্বাচন</th><th>আইডি</th><th>নাম</th><th>শ্রেণি/পদবি</th><th>হাজিরার অবস্থা</th></tr></thead><tbody id="jbAttendanceRows2026"><tr><td colspan="5" style="text-align:center;padding:20px">তালিকা লোড হচ্ছে...</td></tr></tbody></table></div>'+
+      '<div class="jb-attendance-table-wrap"><table class="jb-attendance-table"><thead><tr><th>নির্বাচন</th><th>আইডি</th><th>নাম</th><th>শ্রেণি/পদবি</th><th>হাজিরার অবস্থা</th><th>হাজিরার পদ্ধতি</th></tr></thead><tbody id="jbAttendanceRows2026"><tr><td colspan="5" style="text-align:center;padding:20px">তালিকা লোড হচ্ছে...</td></tr></tbody></table></div>'+
       '<div class="jb-attendance-toolbar"><button type="button" class="primary" onclick="jbAttendanceSave2026()">💾 নির্বাচিত হাজিরা সংরক্ষণ</button><button type="button" class="secondary" onclick="jbAttendanceLoadHistory2026()">🧾 এই তারিখের সংরক্ষিত হাজিরা</button></div>'+
       '<div id="jbAttendanceHistory2026"></div>'+
       '<div class="card" style="padding:12px"><b>কর্মচারীর হাজিরা</b><div class="form-grid" style="margin-top:8px"><label>কর্মচারী ID<input id="jbAttendanceStaffID2026" class="field" placeholder="কর্মচারী ID"></label><label>কর্মচারীর নাম<input id="jbAttendanceStaffName2026" class="field" placeholder="নাম"></label><label>অবস্থা<select id="jbAttendanceStaffStatus2026" class="field"><option>উপস্থিত</option><option>অনুপস্থিত</option><option>ছুটি</option></select></label></div><button type="button" class="secondary" style="margin-top:8px" onclick="jbAttendanceAddStaff2026()">＋ কর্মচারীর হাজিরা তালিকায় যোগ</button></div>'+
@@ -16722,8 +16727,15 @@ window.jbRsBuild=async function(){
     if(!rows.length){body.innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px">কোনো রেকর্ড পাওয়া যায়নি। তালিকা রিফ্রেশ করুন বা কর্মচারীর তথ্য নিচে যোগ করুন।</td></tr>';return}
     body.innerHTML=rows.map(function(p,i){
       var key=esc(p.type+'|'+p.id);
-      return '<tr data-jb-attendance-key="'+key+'"><td><input type="checkbox" class="jb-attendance-check" data-key="'+key+'"></td><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.group||p.branch||'—')+'</td><td><select class="jb-attendance-status-select" data-key="'+key+'"><option value="উপস্থিত">উপস্থিত</option><option value="অনুপস্থিত">অনুপস্থিত</option><option value="ছুটি">ছুটি</option></select></td></tr>';
+      return '<tr data-jb-attendance-key="'+key+'"><td><input type="checkbox" class="jb-attendance-check" data-key="'+key+'"></td><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.group||p.branch||'—')+'</td><td><select class="jb-attendance-status-select" data-key="'+key+'"><option value="উপস্থিত">উপস্থিত</option><option value="অনুপস্থিত">অনুপস্থিত</option><option value="ছুটি">ছুটি</option></select></td><td><div class="jb-attendance-methods"><button type="button" class="jb-att-method" data-key="'+key+'" data-method="স্বাক্ষর" onclick="jbAttendanceMethod2026(\''+key+'\',\'স্বাক্ষর\')">✍️ স্বাক্ষর</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফিংগারপ্রিন্ট" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফিংগারপ্রিন্ট\')">☝️ ফিংগারপ্রিন্ট</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফেস" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফেস\')">📷 ফেস</button></div><small class="jb-att-method-label" data-key="'+key+'">পদ্ধতি নির্বাচন করুন</small></td></tr>';
     }).join('');
+  };
+  window.jbAttendanceMethod2026=function(key,method){
+    if(['স্বাক্ষর','ফিংগারপ্রিন্ট','ফেস'].indexOf(method)<0)return;
+    attendanceMethods[key]=method;
+    document.querySelectorAll('.jb-att-method[data-key="'+CSS.escape(key)+'"]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-method')===method);});
+    var label=document.querySelector('.jb-att-method-label[data-key="'+CSS.escape(key)+'"]');if(label)label.textContent='নির্বাচিত পদ্ধতি: '+method;
+    var check=document.querySelector('.jb-attendance-check[data-key="'+CSS.escape(key)+'"]');if(check)check.checked=true;
   };
   window.jbAttendanceSelectVisible2026=function(on){filtered().forEach(function(p){var k=p.type+'|'+p.id;var c=document.querySelector('.jb-attendance-check[data-key="'+CSS.escape(k)+'"]');if(c)c.checked=!!on})};
   window.jbAttendanceSetVisibleStatus2026=function(status){filtered().forEach(function(p){var k=p.type+'|'+p.id;var s=document.querySelector('.jb-attendance-status-select[data-key="'+CSS.escape(k)+'"]');if(s)s.value=status})};
@@ -16771,7 +16783,7 @@ window.jbRsBuild=async function(){
       for(var i=0;i<selected.length;i++){
         var item=selected[i],p=item.person,personId=p.id;
         var attendanceId='ATT-'+date.replace(/-/g,'')+'-'+personId.replace(/[^A-Za-z0-9-]/g,'').slice(0,24);
-        var note='ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী')+(p.branch?' | শাখা: '+p.branch:'');
+        var method=attendanceMethods[p.type+'|'+personId]||'';if(!method){failed.push(p.name+' ('+personId+'): স্বাক্ষর/ফিংগারপ্রিন্ট/ফেস থেকে একটি পদ্ধতি নির্বাচন করা হয়নি');continue;}var note='ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী')+(p.branch?' | শাখা: '+p.branch:'')+' | পদ্ধতি: '+method;
         var data={AttendanceID:attendanceId,StudentID:personId,Date:date,Status:item.status,Class:p.group||'',Branch:p.branch||'',Note:note};
         var old=existing.find(function(x){return String(x.Date||'').slice(0,10)===date&&String(x.StudentID||'')===personId&&String(x.Note||'').indexOf('ধরন: '+(p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী'))===0});
         try{
