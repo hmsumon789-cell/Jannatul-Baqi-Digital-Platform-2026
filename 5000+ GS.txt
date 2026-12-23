@@ -7732,6 +7732,90 @@ function getPublicExamResultByRoll2026(rollNo,academicYear,examName,className){
 /* ===== END PUBLIC ROLL-ONLY LOOKUP ===== */
 
 /* ===== DIGITAL ATTENDANCE EMAIL + SMS/WHATSAPP QUEUES — 2026-12-23 ===== */
+
+/* ===== PUBLIC ATTENDANCE PASSWORD ACCESS — 2026-12-23 ===== */
+const JB_PUBLIC_ATT_2026={enabled:'JB_PUBLIC_ATT_ENABLED_2026',until:'JB_PUBLIC_ATT_SUSPEND_UNTIL_2026',permanent:'JB_PUBLIC_ATT_PERMANENT_2026',salt:'JB_PUBLIC_ATT_SALT_2026',hash:'JB_PUBLIC_ATT_HASH_2026'};
+function jbPublicAttendanceSettings2026_(){
+ const p=PropertiesService.getScriptProperties(),until=Number(p.getProperty(JB_PUBLIC_ATT_2026.until)||0),now=Date.now();
+ if(until&&now>=until){p.deleteProperty(JB_PUBLIC_ATT_2026.until);p.setProperty(JB_PUBLIC_ATT_2026.permanent,'false');}
+ const paused=String(p.getProperty(JB_PUBLIC_ATT_2026.permanent)||'false')==='true'||Number(p.getProperty(JB_PUBLIC_ATT_2026.until)||0)>Date.now();
+ return {enabled:String(p.getProperty(JB_PUBLIC_ATT_2026.enabled)||'false')==='true'&&!paused,suspendedUntil:Number(p.getProperty(JB_PUBLIC_ATT_2026.until)||0),permanent:String(p.getProperty(JB_PUBLIC_ATT_2026.permanent)||'false')==='true',passwordSet:!!p.getProperty(JB_PUBLIC_ATT_2026.hash)};
+}
+function jbPublicAttendanceTenant2026_(){
+ const sh=masterSpreadsheet_().getSheetByName(SHEETS.MADRASAS);
+ if(!sh||sh.getLastRow()<2)throw new Error('MAIN_MADRASA_NOT_FOUND');
+ const v=sh.getDataRange().getValues(),h=v[0].map(String),ix=k=>h.indexOf(k);
+ const found=v.slice(1).filter(r=>String(r[ix('Name')]||'').trim()==='জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা');
+ if(found.length!==1)throw new Error('MAIN_MADRASA_REGISTRY_NOT_UNIQUE');
+ const r=found[0],db=String(r[ix('TenantSpreadsheetId')]||'').trim();
+ if(String(r[ix('Status')]||'').toUpperCase()!=='ACTIVE'||!db||String(r[ix('TenantDatabaseStatus')]||'').toUpperCase()!=='ACTIVE')throw new Error('MAIN_MADRASA_DATABASE_NOT_ACTIVE');
+ return SpreadsheetApp.openById(db);
+}
+function jbPublicAttendanceHash2026_(password,salt){
+ return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(salt)+'|'+String(password),Utilities.Charset.UTF_8));
+}
+function getPublicAttendanceAccessControl2026(token){
+ if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই নিয়ন্ত্রণ ব্যবহার করতে পারবেন।'};
+ const s=jbPublicAttendanceSettings2026_();
+ return {ok:true,enabled:s.enabled,suspendedUntil:s.suspendedUntil,permanent:s.permanent,passwordSet:s.passwordSet};
+}
+function setPublicAttendanceAccessControl2026(token,action,durationHours,newPassword){
+ if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই নিয়ন্ত্রণ পরিবর্তন করতে পারবেন।'};
+ const p=PropertiesService.getScriptProperties(),a=String(action||''),hours=Number(durationHours||0);
+ if(a==='enable'){
+  if(newPassword&&String(newPassword).length<4)return {ok:false,message:'পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।'};
+  if(newPassword){const salt=Utilities.getUuid()+Utilities.getUuid();p.setProperty(JB_PUBLIC_ATT_2026.salt,salt);p.setProperty(JB_PUBLIC_ATT_2026.hash,jbPublicAttendanceHash2026_(newPassword,salt));}
+  else if(!p.getProperty(JB_PUBLIC_ATT_2026.hash)){const salt=Utilities.getUuid()+Utilities.getUuid();p.setProperty(JB_PUBLIC_ATT_2026.salt,salt);p.setProperty(JB_PUBLIC_ATT_2026.hash,jbPublicAttendanceHash2026_('1234',salt));}
+  p.setProperty(JB_PUBLIC_ATT_2026.enabled,'true');p.setProperty(JB_PUBLIC_ATT_2026.permanent,'false');p.deleteProperty(JB_PUBLIC_ATT_2026.until);
+ }else if(a==='temporary'){
+  if([12,24,48,72].indexOf(hours)<0)return {ok:false,message:'১২, ২৪, ৪৮ অথবা ৭২ ঘণ্টা নির্বাচন করুন।'};
+  p.setProperty(JB_PUBLIC_ATT_2026.enabled,'true');p.setProperty(JB_PUBLIC_ATT_2026.permanent,'false');p.setProperty(JB_PUBLIC_ATT_2026.until,String(Date.now()+hours*3600000));
+ }else if(a==='permanent'){
+  p.setProperty(JB_PUBLIC_ATT_2026.enabled,'false');p.setProperty(JB_PUBLIC_ATT_2026.permanent,'true');p.deleteProperty(JB_PUBLIC_ATT_2026.until);
+ }else return {ok:false,message:'নিয়ন্ত্রণের ধরন সঠিক নয়।'};
+ return getPublicAttendanceAccessControl2026(token);
+}
+function createPublicAttendanceSession2026(password){
+ if(!jbPublicAttendanceSettings2026_().enabled)return {ok:false,message:'ডিজিটাল হাজিরা প্যানেল বর্তমানে স্থগিত রয়েছে।'};
+ const p=PropertiesService.getScriptProperties(),salt=p.getProperty(JB_PUBLIC_ATT_2026.salt),hash=p.getProperty(JB_PUBLIC_ATT_2026.hash);
+ if(!salt||!hash||jbPublicAttendanceHash2026_(password,salt)!==hash)return {ok:false,message:'পাসওয়ার্ড সঠিক নয়।'};
+ jbPublicAttendanceTenant2026_();
+ const t=Utilities.getUuid()+Utilities.getUuid();CacheService.getScriptCache().put('JB_PUBLIC_ATT_SESSION:'+t,'1',1800);
+ return {ok:true,token:t,expiresIn:1800};
+}
+function jbPublicAttendanceAuth2026_(token){
+ if(!jbPublicAttendanceSettings2026_().enabled)throw new Error('PUBLIC_ATTENDANCE_SUSPENDED');
+ if(!token||CacheService.getScriptCache().get('JB_PUBLIC_ATT_SESSION:'+String(token))!=='1')throw new Error('PUBLIC_ATTENDANCE_SESSION_EXPIRED');
+ return jbPublicAttendanceTenant2026_();
+}
+function getPublicAttendanceDirectory2026(token,personType){
+ const ss=jbPublicAttendanceAuth2026_(token),kind=String(personType||'student').toLowerCase();
+ if(['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'বিভাগ সঠিক নয়।'};
+ const read=name=>{const sh=ss.getSheetByName(name);if(!sh||sh.getLastRow()<2)return [];const v=sh.getDataRange().getValues(),h=v[0].map(String);return v.slice(1).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);return o;});};
+ const rows=[];
+ if(kind==='student')read(SHEETS.STUDENTS).forEach(x=>rows.push({id:String(x.StudentID||x.AdmissionID||''),name:String(x.NameBN||x.Name||x.NameEN||''),group:String(x.Class||x.Department||''),email:String(x.GuardianEmail||x.ParentEmail||x.Email||''),mobile:String(x.GuardianMobile||x.ParentMobile||x.Mobile||'')}));
+ else{
+  const words=['অফিস সহকারী','অন্যান্য স্টাফ','হিসাব সহকারী','কম্পিউটার অপারেটর','আয়া','নিরাপত্তা কর্মী','পরিচ্ছন্নতা কর্মী','স্টাফ','কর্মচারী'];
+  read(SHEETS.TEACHERS).forEach(x=>{let d={};try{d=typeof x.Documents==='string'?JSON.parse(x.Documents||'{}'):(x.Documents||{});}catch(e){}const pos=String(x.Position||x.Department||d.Position||d.Department||'');const staff=words.some(w=>pos.indexOf(w)>=0);if((kind==='staff')===staff)rows.push({id:String(x.TeacherID||x.StaffID||x.ID||''),name:String(x.NameBN||x.Name||x.NameEN||''),group:pos||'শিক্ষক/শিক্ষিকা',email:String(x.Email||d.Email||''),mobile:String(x.Mobile||d.Mobile||'')});});
+  if(kind==='staff')read(SHEETS.CONTACTS).forEach(x=>{const id=String(x.ContactID||x.ID||'');if(id&&!rows.some(y=>y.id===id))rows.push({id:id,name:String(x.NameBN||x.Name||x.NameEN||''),group:String(x.Role||'স্টাফ/কর্মী'),email:String(x.Email||''),mobile:String(x.Mobile||'')});});
+ }
+ return {ok:true,rows:rows.filter(x=>x.id&&x.name)};
+}
+function savePublicAttendanceStatus2026(token,payload){
+ const ss=jbPublicAttendanceAuth2026_(token),p=payload||{},kind=String(p.personType||''),id=String(p.personId||'').trim(),date=String(p.date||''),event=String(p.eventType||''),status=String(p.status||'');
+ if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||['আগমন','প্রস্থান'].indexOf(event)<0||['উপস্থিত','অনুপস্থিত'].indexOf(status)<0||['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'হাজিরার তথ্য অসম্পূর্ণ বা ভুল।'};
+ const person=getPublicAttendanceDirectory2026(token,kind).rows.find(x=>x.id===id);if(!person)return {ok:false,message:'এই প্রতিষ্ঠানের তালিকায় ID পাওয়া যায়নি।'};
+ const lock=LockService.getScriptLock();lock.waitLock(15000);
+ try{
+  const sh=ensureDigitalAttendanceColumns2026_(ss),h=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String),now=now_();
+  const d={Serial:nextSerial_(sh),AttendanceID:'ATT-'+Utilities.getUuid(),StudentID:id,Date:date,Status:status,Class:person.group,Branch:'',Note:'পাসওয়ার্ড-নিয়ন্ত্রিত ডিজিটাল হাজিরা',CreatedAt:now,PersonType:kind,PersonID:id,PersonName:person.name,EventType:event,Method:'সাধারণ',GuardianEmail:kind==='student'?person.email:'',PersonEmail:kind==='student'?'':person.email,NotificationStatus:'EMAIL_PENDING',VerificationStatus:'MANUAL'};
+  sh.appendRow(h.map(k=>d[k]===undefined?'':d[k]));SpreadsheetApp.flush();
+  if(person.email&&String(person.email).indexOf('@')>0){try{MailApp.sendEmail({to:person.email,subject:'হাজিরা নোটিফিকেশন: '+person.name+' — '+event,body:'আসসালামু আলাইকুম।\nজান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা\nনাম: '+person.name+'\nতারিখ: '+date+'\nঘটনা: '+event+'\nঅবস্থা: '+status});}catch(e){}}
+  return {ok:true,message:'হাজিরা সংরক্ষিত হয়েছে।'};
+ }finally{lock.releaseLock();}
+}
+/* ===== END PUBLIC ATTENDANCE PASSWORD ACCESS ===== */
+
 function getDigitalAttendanceDirectory2026(token,personType){
   auth_(token);requireFeature_(token,'attendance');
   const kind=String(personType||'student').toLowerCase(),staffWords=['অফিস সহকারী','অন্যান্য স্টাফ','হিসাব সহকারী','কম্পিউটার অপারেটর','আয়া','নিরাপত্তা কর্মী','পরিচ্ছন্নতা কর্মী','স্টাফ','কর্মচারী'];
