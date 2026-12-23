@@ -6301,11 +6301,28 @@ function getPublishedResultSlides2026_(){
   return out.reverse();
 }
 function savePublicResultSlide2026(token,payload){
-  auth_(token); requireFeature_(token,'slides');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin অনলাইন ফলাফল স্লাইডে প্রকাশ করতে পারবেন।'};
+  auth_(token); requireFeature_(token,'slides');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin অনলাইন ফলাফল স্লাইড সম্পাদনা/প্রকাশ করতে পারবেন।'};
   payload=payload||{};const name=String(payload.name||'').trim();
   if(!name)return {ok:false,message:'শিক্ষার্থী / মাদ্রাসার নাম আবশ্যক।'};
   const type=['STUDENT','MADRASA','OTHER'].indexOf(String(payload.type||'').toUpperCase())>=0?String(payload.type).toUpperCase():'OTHER';
-  const sh=resultSlidesSheet2026_(),id='RSL-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase(),now=now_();
+  const sh=resultSlidesSheet2026_(),now=now_(),editId=String(payload.id||'').trim();
+  const values=sh.getDataRange().getValues();
+  if(editId){
+    for(let i=1;i<values.length;i++){
+      if(String(values[i][0]||'')!==editId)continue;
+      const row=i+1,oldPhotoRef=String(values[i][10]||'');
+      const photoRef=payload.photoData?storeAccountImage_(payload.photoData,'result-slide','achievement'):oldPhotoRef;
+      sh.getRange(row,2,1,13).setValues([[
+        type,name,String(payload.subtitle||''),String(payload.rank||''),String(payload.award||''),
+        String(payload.academicYear||''),String(payload.exam||''),String(payload.className||''),
+        String(payload.details||''),photoRef,'PUBLISHED',values[i][12]||now,now
+      ]]);
+      log_(sessionUser_(token),'update','RESULT_SLIDES_2026',editId,'অনলাইন ফলাফল সাফল্য/মেধা স্লাইডের তথ্য সম্পাদনা');
+      return {ok:true,id:editId,message:'স্লাইডের তথ্য সফলভাবে সম্পাদনা ও সংরক্ষণ হয়েছে।'};
+    }
+    return {ok:false,message:'সম্পাদনার স্লাইড রেকর্ড পাওয়া যায়নি। তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।'};
+  }
+  const id='RSL-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
   const photoRef=payload.photoData?storeAccountImage_(payload.photoData,'result-slide','achievement'):String(payload.photoRef||'');
   sh.appendRow([id,type,name,String(payload.subtitle||''),String(payload.rank||''),String(payload.award||''),String(payload.academicYear||''),String(payload.exam||''),String(payload.className||''),String(payload.details||''),photoRef,'PUBLISHED',now,now]);
   log_(sessionUser_(token),'publish','RESULT_SLIDES_2026',id,'অনলাইন ফলাফল সাফল্য/মেধা স্লাইডে প্রকাশ');
@@ -6314,7 +6331,7 @@ function savePublicResultSlide2026(token,payload){
 function getPublicResultSlides2026(token){
   auth_(token); requireFeature_(token,'slides');if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রকাশিত স্লাইডের তালিকা দেখতে পারবেন।'};
   const sh=resultSlidesSheet2026_(),values=sh.getDataRange().getValues(),items=[];
-  for(let i=1;i<values.length;i++){const r=values[i];if(!String(r[0]||''))continue;const type=String(r[1]||'OTHER').toUpperCase();items.push({id:String(r[0]),type:type,typeLabel:type==='STUDENT'?'শিক্ষার্থী':(type==='MADRASA'?'মাদ্রাসা':'অন্যান্য'),name:String(r[2]||''),rank:String(r[4]||''),award:String(r[5]||''),status:String(r[11]||'')});}
+  for(let i=1;i<values.length;i++){const r=values[i];if(!String(r[0]||''))continue;const type=String(r[1]||'OTHER').toUpperCase();items.push({id:String(r[0]),type:type,typeLabel:type==='STUDENT'?'শিক্ষার্থী':(type==='MADRASA'?'মাদ্রাসা':'অন্যান্য'),name:String(r[2]||''),subtitle:String(r[3]||''),rank:String(r[4]||''),award:String(r[5]||''),academicYear:String(r[6]||''),exam:String(r[7]||''),className:String(r[8]||''),details:String(r[9]||''),photoUrl:accountImageUrl_(r[10]),status:String(r[11]||'')});}
   return {ok:true,items:items.reverse()};
 }
 function archivePublicResultSlide2026(token,id){
