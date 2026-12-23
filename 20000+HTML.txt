@@ -24208,7 +24208,36 @@ window.jbAttLoad2026=async function(){people=[];feedback('তালিকা ল
 window.jbAttSave2026=async function(){var date=(E('jbAttendanceDate2026')||{}).value,eventType=(E('jbAttendanceEvent2026')||{}).value;var sel=filtered().filter(function(p){var c=document.querySelector('.jb-att-check[data-k="'+CSS.escape(p.type+'|'+p.id)+'"]');return c&&c.checked}).map(function(p){var s=document.querySelector('.jb-att-status[data-k="'+CSS.escape(p.type+'|'+p.id)+'"]');return {p:p,status:s?s.value:'উপস্থিত'}});if(!date||!sel.length)return feedback('তারিখ নির্বাচন করুন এবং অন্তত একজনকে টিক দিন।',false);var n=0,err=[];for(var i=0;i<sel.length;i++){try{var x=sel[i],r=await call('saveDigitalAttendanceEvent2026',token,{personType:x.p.type,personId:x.p.id,date:date,eventType:eventType,status:x.status,method:x.p.method||'সাধারণ'});if(r&&r.ok)n++;else err.push(x.p.name+': '+(r&&r.message||'ব্যর্থ'))}catch(e){err.push(sel[i].p.name+': '+(e.message||e))}}feedback(n+' জনের হাজিরা সংরক্ষিত। ইমেইল পাঠানোর ফল সার্ভার থেকে নিশ্চিত করা হয়েছে।'+(err.length?' ব্যর্থ: '+err.join('; '):''),!err.length);if(n)window.jbAttendanceLoadHistory2026()};
 var prev=window.jbAttendanceLoadHistory2026;
 window.jbAttendanceLoadHistory2026=async function(){var box=E('jbAttendanceHistory2026');if(!box)return;try{var r=await call('getSheetData',token,'ATTENDANCE',5000);if(!r||!r.ok)throw new Error(r&&r.message||'তথ্য পাওয়া যায়নি');var d=(E('jbAttendanceDate2026')||{}).value,rows=(r.rows||[]).filter(function(x){return String(x.Date||'').slice(0,10)===d});box.innerHTML='<div class="card" style="padding:10px"><b>'+X(d)+' তারিখের হাজিরা ('+rows.length+')</b><div class="table-wrap"><table class="data-table"><thead><tr><th>নাম</th><th>ঘটনা</th><th>অবস্থা</th><th>পদ্ধতি</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+X(x.PersonName||x.StudentID||'')+'</td><td>'+X(x.EventType||'')+'</td><td>'+X(x.Status||'')+'</td><td>'+X(x.Method||'')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}catch(e){box.textContent=e.message||e}};
-window.openModule=function(key){var r=typeof oldOpenModule==='function'?oldOpenModule.apply(this,arguments):undefined;if(String(key||'').toLowerCase()==='attendance')setTimeout(jbAttLoad2026,150);return r};
+window.openModule=function(key){
+  if(String(key||'').toLowerCase()==='attendance'){
+    var tab=window.open('','_blank');
+    if(!tab){alert('নতুন উইন্ডো খুলতে ব্রাউজারের Pop-up অনুমতি দিন।');return}
+    var pageUrl=location.href;
+    tab.document.open();
+    tab.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ডিজিটাল হাজিরা</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:linear-gradient(135deg,#0d3024,#1c563d 55%,#b18a35);font-family:system-ui,sans-serif}.top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#fff;font-weight:900;letter-spacing:.2px}.top span{color:#f5d77d}.frame{width:100%;height:calc(100% - 58px);border:0;background:#fff;display:block;box-shadow:0 -5px 25px #0003}</style></head><body><div class="top">🕌 <span>জান্নাতুল বাক্বী ডিজিটাল প্ল্যাটফর্ম</span><span>📋 ডিজিটাল হাজিরা</span></div><iframe class="frame" id="attendanceApp" src="'+pageUrl.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></iframe></body></html>');
+    tab.document.close();
+    var frame=tab.document.getElementById('attendanceApp');
+    frame.addEventListener('load',function(){
+      var tries=0;
+      function mount(){
+        try{
+          var w=frame.contentWindow,d=frame.contentDocument,body=d.getElementById('winBody'),win=d.getElementById('formWin');
+          if(!body||!win||typeof w.moduleForm!=='function'){if(++tries<30)setTimeout(mount,250);return}
+          d.getElementById('winTitle').textContent='📋 ডিজিটাল হাজিরা';
+          body.innerHTML=w.moduleForm('attendance');
+          win.classList.remove('minimized');
+          win.style.cssText='display:flex!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-height:100vh!important;margin:0!important;border-radius:0!important;z-index:999999!important;transform:none!important';
+          body.style.cssText='display:block!important;overflow:auto!important;max-height:calc(100vh - 58px)!important;padding:14px!important';
+          var close=win.querySelector('.window-close, .close-btn, [onclick*="closeWindow"]');if(close)close.style.display='none';
+          if(typeof w.jbAttLoad2026==='function')w.jbAttLoad2026();
+        }catch(e){if(++tries<30)setTimeout(mount,250)}
+      }
+      setTimeout(mount,300);
+    });
+    return;
+  }
+  return typeof oldOpenModule==='function'?oldOpenModule.apply(this,arguments):undefined;
+};
 })();
 </script>
 <!-- ===== END DIGITAL ATTENDANCE GROUPS UI OVERRIDE ===== -->
