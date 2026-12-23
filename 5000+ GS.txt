@@ -3714,6 +3714,9 @@ function listRows_(sheet,token,limit){
   const identity=session?tenantIdentity_(token):null;
   const sourceSS=identity&&!identity.root?mediaSpreadsheetForToken2026_(token):SpreadsheetApp.getActiveSpreadsheet();
   const isolated=identity&&!identity.root&&sourceSS.getId()!==masterSpreadsheet_().getId();
+  // Always migrate the STUDENTS header on the exact spreadsheet being listed.
+  // This includes the Super Admin/master path, which bypasses tenant-aware setup.
+  if(sheet===SHEETS.STUDENTS) ensureStudentWorkflowColumns_(sourceSS);
   const sh=sourceSS.getSheetByName(sheet); if(!sh||sh.getLastRow()<2)return [];
   const v=sh.getDataRange().getValues(), h=v[0].map(String);
   let rows=v.slice(1).map(r=>objectFrom_(h,r));
