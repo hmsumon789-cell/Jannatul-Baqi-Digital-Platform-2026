@@ -15023,7 +15023,7 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
   window.jbFinancePrintReceipt2026=function(){
     var x=el('jbFinanceReceiptPrint2026');if(!x)return;
     var w=window.open('','_blank','width=850,height=750');if(!w)return;
-    w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>মানি রসিদ</title><style>@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Bengali",sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.jb-finance-receipt{height:277mm;min-height:277mm;border:2px solid #222;padding:16px;overflow:hidden}.jb-finance-actions{display:none!important}</style></head><body>'+x.outerHTML+'</body></html>');w.document.close();
+    var printNode=x.cloneNode(true);printNode.querySelectorAll('canvas.jb-touch-sign-pad-20261223').forEach(function(cv){var im=document.createElement('img');im.src=cv.toDataURL('image/png');im.style.cssText='display:block;width:100%;height:82px;object-fit:contain';cv.parentNode.replaceChild(im,cv)});w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>মানি রসিদ</title><style>@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Bengali",sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.jb-finance-receipt{height:277mm;min-height:277mm;border:2px solid #222;padding:16px;overflow:hidden}.jb-finance-actions{display:none!important}</style></head><body>'+printNode.outerHTML+'</body></html>');w.document.close();
     var imgs=Array.from(w.document.images||[]);Promise.all(imgs.map(function(im){if(im.complete)return Promise.resolve();return new Promise(function(resolve){im.onload=resolve;im.onerror=resolve;setTimeout(resolve,5000);});})).then(function(){w.focus();setTimeout(function(){w.print()},250);});
   };
   window.jbFinanceDownloadReceipt2026=function(){
@@ -16626,7 +16626,7 @@ window.jbRsBuild=async function(){
       '<label>প্রদানের মাধ্যম<select id="jbSalaryMethod2026" class="field"><option value="হ্যান্ড ক্যাশ">হ্যান্ড ক্যাশ</option><option value="ব্যাংক">ব্যাংক</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="অন্যান্য">অন্যান্য</option></select></label>'+
       '<label>প্রদানের তারিখ<input id="jbSalaryDate2026" class="field" type="date" value="'+date+'" required></label>'+
       '<label class="full">বিবরণ / Reference<textarea id="jbSalaryNote2026" class="field" rows="2" placeholder="লেনদেন নম্বর বা প্রয়োজনীয় বিবরণ"></textarea></label></div>'+
-      '<div id="jbSalaryFeedback2026" class="card" style="padding:9px;margin:10px 0" aria-live="polite">বেতনের তথ্য পূরণ করে নিচের বাটনে চাপুন।</div>'+
+      '<div id="jbSalaryFeedback2026" class="card" style="padding:9px;margin:10px 0" aria-live="polite">বেতনের তথ্য পূরণ করে নিচের বাটনে চাপুন।</div><div id="jbSalaryVoucher2026"></div>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" onclick="jbSaveSalaryPayment2026()">💾 বেতন প্রদান সংরক্ষণ করুন</button><button class="secondary" type="button" onclick="jbClearSalaryPayment2026()">🧹 ফর্ম পরিষ্কার</button></div></div>';
   }
   window.moduleForm=function(key){
@@ -16654,7 +16654,7 @@ window.jbRsBuild=async function(){
       var employeeType=String((el('jbSalaryEmployeeType2026')||{}).value||'শিক্ষক/শিক্ষিকা');var note=String((el('jbSalaryNote2026')||{}).value||'').trim();var data={SalaryID:'SAL-'+Date.now(),EmployeeID:employeeId,Name:name,Month:month,Amount:amount,Method:method,Date:date,Note:'কর্মীর ধরন: '+employeeType+(note?' | '+note:'')};
       var result=await call('saveRecord',token,'SALARY',data);
       if(!result||!result.ok){report('❌ বেতন সংরক্ষণ হয়নি: '+((result&&result.message)||'সার্ভার থেকে সফলতার উত্তর পাওয়া যায়নি।'),false);return;}
-      report('✅ বেতন প্রদান সফলভাবে সংরক্ষিত হয়েছে। বেতন ID: '+data.SalaryID+' | '+name+' | '+month+' | '+amount.toLocaleString('bn-BD')+' টাকা',true);
+      report('✅ বেতন প্রদান সফলভাবে সংরক্ষিত হয়েছে। বেতন ID: '+data.SalaryID+' | '+name+' | '+month+' | '+amount.toLocaleString('bn-BD')+' টাকা',true);var voucher=el('jbSalaryVoucher2026');if(voucher){voucher.innerHTML='<section id="jbSalaryVoucherPrint2026" style="margin:12px 0;padding:16px;border:2px solid #8b5e00;border-radius:10px;background:#fff;color:#111;font-family:Arial,\'Noto Sans Bengali\',sans-serif"><h2 style="text-align:center;margin:0 0 6px">বেতন প্রদানের ভাউচার</h2><p style="text-align:center;margin:0 0 14px">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</p><table style="width:100%;border-collapse:collapse"><tbody>'+[['বেতন ID',data.SalaryID],['কর্মী ID',employeeId],['কর্মীর নাম',name],['কর্মীর ধরন',employeeType],['বেতনের মাস',month],['পরিমাণ',amount.toLocaleString(\'bn-BD\')+' টাকা'],['প্রদানের মাধ্যম',method],['তারিখ',date],['বিবরণ',note||'—']].map(function(row){return '<tr><th style="text-align:left;border:1px solid #888;padding:7px;width:32%">'+row[0]+'</th><td style="border:1px solid #888;padding:7px">'+String(row[1]).replace(/[&<>\"]/g,function(ch){return {\'&\':\'&amp;\',\'<\':\'&lt;\',\'>\':\'&gt;\',\'\"\':\'&quot;\'}[ch]})+'</td></tr>'}).join('')+'</tbody></table><div style="display:flex;gap:18px;justify-content:space-between;margin-top:30px"><div style="width:48%;text-align:center"><b>গ্রহণকারীর স্বাক্ষর</b><div class="signature-line"></div></div><div style="width:48%;text-align:center"><b>প্রদানকারীর স্বাক্ষর</b><div class="signature-line"></div></div></div></section><div style="display:flex;gap:8px;justify-content:center;margin:8px 0"><button type="button" class="primary" onclick="jbSalaryPrintVoucher2026()">🖨️ ভাউচার প্রিন্ট / PDF</button></div>';if(typeof window.jbRefreshTouchSignaturePads20261223==='function')window.jbRefreshTouchSignaturePads20261223();}
       ['jbSalaryEmployeeID2026','jbSalaryName2026','jbSalaryAmount2026','jbSalaryNote2026'].forEach(function(id){if(el(id))el(id).value='';});
     }catch(error){report('❌ বেতন সংরক্ষণে সার্ভার ত্রুটি: '+(error&&error.message?error.message:error),false);}
     finally{if(btn){btn.disabled=false;btn.textContent='💾 বেতন প্রদান সংরক্ষণ করুন';}}
@@ -24068,5 +24068,29 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
  function boot(){scan(document);if(window.MutationObserver&&document.body)new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(n){if(n.nodeType===1)scan(n)})})}).observe(document.body,{childList:true,subtree:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
  window.jbRefreshTouchSignaturePads20261223=function(){scan(document)};
+})();
+</script>
+
+
+<style id="jb-signature-voucher-print-20261223">
+.jb-finance-signatures-2026,.jb-payment-signatures-2026{display:flex;justify-content:space-between;gap:18px;margin-top:28px}
+.jb-finance-signatures-2026>span,.jb-payment-signatures-2026>span{display:block;flex:1;min-width:0;text-align:center}
+.jb-finance-signatures-2026 .signature-line,.jb-payment-signatures-2026 .signature-line{min-height:68px!important}
+@media(max-width:600px){.jb-finance-signatures-2026,.jb-payment-signatures-2026{gap:8px}}
+@media print{.jb-finance-signatures-2026,.jb-payment-signatures-2026{break-inside:avoid;page-break-inside:avoid}}
+</style>
+<script id="jb-salary-voucher-print-20261223">
+(function(){
+ window.jbSalaryPrintVoucher2026=function(){
+  var source=document.getElementById('jbSalaryVoucherPrint2026');if(!source)return;
+  var clone=source.cloneNode(true);
+  clone.querySelectorAll('canvas.jb-touch-sign-pad-20261223').forEach(function(cv){
+   var im=document.createElement('img');try{im.src=cv.toDataURL('image/png')}catch(e){im.src=''}
+   im.style.cssText='display:block;width:100%;height:82px;object-fit:contain';cv.parentNode.replaceChild(im,cv);
+  });
+  var w=window.open('','_blank','width=850,height=750');if(!w){toast('প্রিন্ট উইন্ডো খোলা যায়নি। Pop-up অনুমতি দিন।');return;}
+  w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বেতন প্রদানের ভাউচার</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,"Noto Sans Bengali",sans-serif;color:#111}.signature-line{min-height:68px;border:1px dashed #b99b55;background:#fffef8}.jb-touch-sign-tools-20261223{display:none!important}</style></head><body>'+clone.outerHTML+'</body></html>');
+  w.document.close();w.onload=function(){w.focus();setTimeout(function(){w.print()},250)};
+ };
 })();
 </script>
