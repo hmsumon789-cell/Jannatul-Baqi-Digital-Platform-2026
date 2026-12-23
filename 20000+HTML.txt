@@ -10640,12 +10640,12 @@ window.saveResult=async function(k){
     var isStudents=/^STUDENTS?$/i.test(String(backendKey||''))||/শিক্ষার্থী|ছাত্র|ছাত্রী/i.test(String(currentTitle||''));
     if(isStudents){
       var h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px"><input id="studentListSearch2026" class="field" style="flex:1;min-width:240px" placeholder="শুধু Student ID দিয়ে খুঁজুন" oninput="filterStudentList2026(this.value)"><button class="secondary" type="button" onclick="var x=document.getElementById(\'studentListSearch2026\');if(x){x.value=\'\';filterStudentList2026(\'\')}">✖ সার্চ মুছুন</button></div>';
-      h+='<div class="table-wrap"><table class="data-table" style="min-width:2450px"><thead><tr><th>১. সিরিয়াল</th><th>২. ভর্তি-কালীন হাতে লেখা ID</th><th>৩. সিস্টেম Student ID</th><th>৪. রেজি:আইডি / ইমেইল ID</th><th>৫. ফটো</th><th>৬. জন্ম তারিখ</th><th>৭. নাম বাংলা</th><th>৮. নাম আরবি</th><th>৯. নাম ইংরেজি</th><th>১০. পিতার নাম বাংলা</th><th>১১. পিতার নাম আরবি</th><th>১২. পিতার নাম ইংরেজি</th><th>১৩. মাতার নাম বাংলা</th><th>১৪. মাতার নাম আরবি</th><th>১৫. মাতার নাম ইংরেজি</th><th>১৬. শ্রেণি/জামাত</th><th>১৭. বিভাগ</th><th>১৮. জেলা</th><th>১৯. উপজেলা/থানা</th><th>২০. ইউনিয়ন</th><th>২১. ওয়ার্ড</th><th>২২. ডাকঘর</th><th>২৩. গ্রাম</th><th>২৪. ফটো URL</th><th>২৫. সংযুক্তি/ডকুমেন্ট</th><th>২৬. কার্যক্রম</th></tr></thead><tbody>';
+      h+='<div class="table-wrap"><table class="data-table" style="min-width:2450px"><thead><tr><th>১. সিরিয়াল</th><th>২. ভর্তি আইডি (AdmissionID)</th><th>৩. সিস্টেম Student ID</th><th>৪. রেজি:আইডি / অভিভাবক কোড</th><th>৫. ফটো</th><th>৬. জন্ম তারিখ</th><th>৭. নাম বাংলা</th><th>৮. নাম আরবি</th><th>৯. নাম ইংরেজি</th><th>১০. পিতার নাম বাংলা</th><th>১১. পিতার নাম আরবি</th><th>১২. পিতার নাম ইংরেজি</th><th>১৩. মাতার নাম বাংলা</th><th>১৪. মাতার নাম আরবি</th><th>১৫. মাতার নাম ইংরেজি</th><th>১৬. শ্রেণি/জামাত</th><th>১৭. বিভাগ</th><th>১৮. জেলা</th><th>১৯. উপজেলা/থানা</th><th>২০. ইউনিয়ন</th><th>২১. ওয়ার্ড</th><th>২২. ডাকঘর</th><th>২৩. গ্রাম</th><th>২৪. ফটো URL</th><th>২৫. সংযুক্তি/ডকুমেন্ট</th><th>২৬. কার্যক্রম</th></tr></thead><tbody>';
       if(!rows.length)h+='<tr><td colspan="26">কোন শিক্ষার্থীর তথ্য পাওয়া যায়নি।</td></tr>';
       rows.forEach(function(r,i){
         var ix=currentRows.indexOf(r);if(ix<0)ix=i;
         function v(){for(var j=0;j<arguments.length;j++){var x=r[arguments[j]];if(x!==undefined&&x!==null&&String(x).trim()!=='')return String(x)}return ''}
-        var sid=v('StudentID','ID','Id'),formId=v('FormID','AdmissionID','AdmissionNo','HandwrittenID','ApplicationID');
+        var sid=v('StudentID','ID','Id'),formId=v('AdmissionID','FormID','AdmissionNo','HandwrittenID','ApplicationID');
         var registrationId=v('রেজি:আইডি','RegistrationID'),guardianCode=v('GuardianCode');
         var photo=v('PhotoURL','Photo','StudentPhoto','Image'),docs=v('Documents','Document','Attachments','BirthReg','NID');
         var search=String(sid||'').trim().toLowerCase();
@@ -17870,7 +17870,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  'use strict';
  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
  var labels={
-  HandwrittenID:'হাতে লেখা আইডি',FormID:'আবেদন আইডি',StudentID:'শিক্ষার্থী আইডি',NameBN:'শিক্ষার্থীর নাম (বাংলা)',NameAR:'শিক্ষার্থীর নাম (আরবি)',NameEN:'শিক্ষার্থীর নাম (ইংরেজি)',
+  HandwrittenID:'পুরাতন হাতে লেখা আইডি',AdmissionID:'ভর্তি আইডি',FormID:'আবেদন আইডি',StudentID:'শিক্ষার্থী আইডি',NameBN:'শিক্ষার্থীর নাম (বাংলা)',NameAR:'শিক্ষার্থীর নাম (আরবি)',NameEN:'শিক্ষার্থীর নাম (ইংরেজি)',
   FatherBN:'পিতার নাম',MotherBN:'মাতার নাম',DOB:'জন্ম তারিখ',Gender:'লিঙ্গ',Class:'শ্রেণি/জামাত',Department:'বিভাগ',Branch:'শাখা',StudentCategory:'শিক্ষার্থীর ধরন',AdmissionEntryType:'ভর্তির ধরন',
   Mobile:'মোবাইল',WhatsApp:'হোয়াটসঅ্যাপ',Email:'ইমেইল',CurrentAddress:'বর্তমান ঠিকানা',Address:'ঠিকানা',PermanentAddress:'স্থায়ী ঠিকানা',Division:'বিভাগ/ডিভিশন',District:'জেলা',Upazila:'উপজেলা/থানা',Union:'ইউনিয়ন',Ward:'ওয়ার্ড',Post:'ডাকঘর',PostCode:'পোস্ট কোড',Village:'গ্রাম',
   ReceiptID:'রসিদ নম্বর',Category:'ফি/পেমেন্টের খাত',Amount:'পরিমাণ (টাকা)',Method:'পেমেন্ট মাধ্যম',Reference:'Transaction / Reference ID',Month:'মাস',PayerMobile:'প্রদানকারীর মোবাইল',Date:'তারিখ',Note:'বিবরণ'
