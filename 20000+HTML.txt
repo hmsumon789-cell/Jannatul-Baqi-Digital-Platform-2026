@@ -1488,25 +1488,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <div class="lc-logo-side"><img class="lc-logo" id="loginContactLogo20261013" alt="মাদ্রাসার লোগো"></div>
     <div class="lc-center">
       <div id="jbLoginContactActionRow20261215" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;margin:0 auto 8px"><button type="button" class="jb-contact-quick-button-20261026" onclick="openWindow('quickWin')">যোগাযোগ +দ্রুত সেবা</button><button type="button" id="jbDigitalAttendanceLoginBtn20261223" class="primary" onclick="return false" style="display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:7px 13px;border:3px double #b68b22;border-radius:999px;background:linear-gradient(135deg,#0a6846,#d6b34a);color:#fff;font-weight:900;cursor:pointer;white-space:nowrap">📋 ডিজিটাল হাজিরা প্যানেল</button><button type="button" id="jbParentPortalLoginBtn20261215" class="primary" onclick="return openParentPortalFromLogin2026(event)" style="display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:3px double #b68b22;border-radius:999px;background:linear-gradient(135deg,#0a6846,#d6b34a);color:#fff;font-weight:900;cursor:pointer;white-space:nowrap">👨‍👩‍👧 অভিভাবক প্যানেল</button></div>
-<script id="jb-public-attendance-click-bind-20261223">
-(function(){
- function bindAttendanceLoginButton20261223(){
-  var b=document.getElementById('jbDigitalAttendanceLoginBtn20261223');
-  if(!b||b.dataset.jbAttendanceBound==='1')return;
-  b.dataset.jbAttendanceBound='1';
-  b.addEventListener('click',function(ev){
-   ev.preventDefault();ev.stopPropagation();
-   try{
-    if(typeof window.openPublicAttendancePanel2026==='function')window.openPublicAttendancePanel2026();
-    else alert('ডিজিটাল হাজিরা প্যানেল চালু হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।');
-   }catch(err){alert('ডিজিটাল হাজিরা প্যানেল খুলতে সমস্যা হয়েছে: '+String(err&&err.message||err));}
-  },true);
- }
- bindAttendanceLoginButton20261223();
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindAttendanceLoginButton20261223);
-})();
-</script>
-      <div class="lc-name">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div>
+<div class="lc-name">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div>
       <div class="lc-address">উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</div>
       <div class="lc-hotline">☎ হটলাইন: 01823316630</div>
     </div>
@@ -24284,4 +24266,26 @@ window.openPublicAttendancePanel2026=function(){
 };
 </script>
 
+<script id="jb-public-attendance-delegated-click-20261223">
+(function(){
+ function handleAttendanceLoginClick20261223(ev){
+  var node=ev.target;
+  while(node&&node!==document&&node.id!=='jbDigitalAttendanceLoginBtn20261223')node=node.parentNode;
+  if(!node||node===document)return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
+  try{
+   if(typeof window.openPublicAttendancePanel2026==='function'){
+    window.openPublicAttendancePanel2026();
+   }else{
+    alert('ডিজিটাল হাজিরা প্যানেলের মূল ফাংশন পাওয়া যায়নি। Apps Script-এ সর্বশেষ HTML সংস্করণ Deploy করুন।');
+   }
+  }catch(err){
+   alert('ডিজিটাল হাজিরা প্যানেল খুলতে সমস্যা হয়েছে: '+String(err&&err.message||err));
+  }
+ }
+ document.addEventListener('click',handleAttendanceLoginClick20261223,true);
+})();
+</script>
 <!-- ===== END DIGITAL ATTENDANCE GROUPS UI OVERRIDE ===== -->
