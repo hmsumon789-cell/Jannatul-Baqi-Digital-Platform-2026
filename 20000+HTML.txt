@@ -24208,13 +24208,12 @@ window.jbAttLoad2026=async function(){people=[];feedback('তালিকা ল
 window.jbAttSave2026=async function(){var date=(E('jbAttendanceDate2026')||{}).value,eventType=(E('jbAttendanceEvent2026')||{}).value;var sel=filtered().filter(function(p){var c=document.querySelector('.jb-att-check[data-k="'+CSS.escape(p.type+'|'+p.id)+'"]');return c&&c.checked}).map(function(p){var s=document.querySelector('.jb-att-status[data-k="'+CSS.escape(p.type+'|'+p.id)+'"]');return {p:p,status:s?s.value:'উপস্থিত'}});if(!date||!sel.length)return feedback('তারিখ নির্বাচন করুন এবং অন্তত একজনকে টিক দিন।',false);var n=0,err=[];for(var i=0;i<sel.length;i++){try{var x=sel[i],r=await call('saveDigitalAttendanceEvent2026',token,{personType:x.p.type,personId:x.p.id,date:date,eventType:eventType,status:x.status,method:x.p.method||'সাধারণ'});if(r&&r.ok)n++;else err.push(x.p.name+': '+(r&&r.message||'ব্যর্থ'))}catch(e){err.push(sel[i].p.name+': '+(e.message||e))}}feedback(n+' জনের হাজিরা সংরক্ষিত। ইমেইল পাঠানোর ফল সার্ভার থেকে নিশ্চিত করা হয়েছে।'+(err.length?' ব্যর্থ: '+err.join('; '):''),!err.length);if(n)window.jbAttendanceLoadHistory2026()};
 var prev=window.jbAttendanceLoadHistory2026;
 window.jbAttendanceLoadHistory2026=async function(){var box=E('jbAttendanceHistory2026');if(!box)return;try{var r=await call('getSheetData',token,'ATTENDANCE',5000);if(!r||!r.ok)throw new Error(r&&r.message||'তথ্য পাওয়া যায়নি');var d=(E('jbAttendanceDate2026')||{}).value,rows=(r.rows||[]).filter(function(x){return String(x.Date||'').slice(0,10)===d});box.innerHTML='<div class="card" style="padding:10px"><b>'+X(d)+' তারিখের হাজিরা ('+rows.length+')</b><div class="table-wrap"><table class="data-table"><thead><tr><th>নাম</th><th>ঘটনা</th><th>অবস্থা</th><th>পদ্ধতি</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+X(x.PersonName||x.StudentID||'')+'</td><td>'+X(x.EventType||'')+'</td><td>'+X(x.Status||'')+'</td><td>'+X(x.Method||'')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}catch(e){box.textContent=e.message||e}};
+window.__jbGetAttendanceSession2026=function(){return {token:token||'',user:currentUser||null};};
 window.openModule=function(key){
   if(String(key||'').toLowerCase()==='attendance'){
     var params=new URLSearchParams(location.search);
     if(params.get('jbAttendanceWindow')==='1'){
-      var result=typeof oldOpenModule==='function'?oldOpenModule.apply(this,arguments):undefined;
-      setTimeout(function(){if(typeof jbAttLoad2026==='function')jbAttLoad2026()},250);
-      return result;
+      return typeof oldOpenModule==='function'?oldOpenModule.apply(this,arguments):undefined;
     }
     var target=new URL(location.href);
     target.searchParams.set('jbAttendanceWindow','1');
@@ -24226,9 +24225,27 @@ window.openModule=function(key){
 };
 if(new URLSearchParams(location.search).get('jbAttendanceWindow')==='1'){
   window.addEventListener('load',function(){
-    setTimeout(function(){
-      if(typeof window.openModule==='function')window.openModule('attendance');
-    },900);
+    var status=document.createElement('div');
+    status.style.cssText='position:fixed;inset:0;z-index:9999999;display:flex;align-items:center;justify-content:center;background:#103b2c;color:#fff;font:800 18px system-ui;text-align:center;padding:24px';
+    status.textContent='🔐 লগইন সেশন সংযোগ করে হাজিরা ফর্ম খোলা হচ্ছে…';
+    document.body.appendChild(status);
+    setTimeout(async function(){
+      try{
+        if(!window.opener||typeof window.opener.__jbGetAttendanceSession2026!=='function')throw new Error('মূল লগইন পেজের সংযোগ পাওয়া যায়নি। মূল পেজ থেকে আবার ডিজিটাল হাজিরা বাটনে চাপুন।');
+        var session=window.opener.__jbGetAttendanceSession2026();
+        if(!session||!session.token)throw new Error('আপনার লগইন সেশন পাওয়া যায়নি। আগে মূল পেজে লগইন করুন।');
+        token=session.token;currentUser=session.user||{};
+        $('loginPage').classList.add('jb-login-hidden-2026');
+        $('app').classList.add('show','jb-dashboard-visible-2026');
+        if(typeof loadApp==='function')await loadApp();
+        status.remove();
+        if(typeof window.openModule==='function')window.openModule('attendance');
+        setTimeout(function(){if(typeof jbAttLoad2026==='function')jbAttLoad2026()},500);
+      }catch(e){
+        status.style.background='#5a1720';
+        status.textContent='হাজিরা ফর্ম খোলা যায়নি: '+(e&&e.message||e);
+      }
+    },300);
   },{once:true});
 }
 })();
