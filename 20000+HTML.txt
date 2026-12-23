@@ -11848,7 +11848,7 @@ body.dark #jbDocBuilderWin{background:#000;color:#ffe95c;border-color:#ff1f2f}bo
   var size=currentDoc&&['idcard','half','admit','receipt','landscape'].indexOf(currentDoc.size)>=0?currentDoc.size:'a4';
   var rows=[];document.querySelectorAll('#jbDocFields .jb-doc-field').forEach(function(d){var inp=d.querySelector('input[data-key]'),cb=d.querySelector('input[type="checkbox"]');if(!inp||(cb&&!cb.checked))return;var v=String(inp.value||'').trim();if(v)rows.push({key:inp.dataset.key,label:(d.querySelector('label')?.textContent||label(inp.dataset.key)).replace(/^\s*☑?\s*/,''),value:v})});
   var subjectRows='';var subjectText=gv('SubjectData');if(subjectText){try{var sd=JSON.parse(subjectText);if(Array.isArray(sd))subjectRows=sd.map(function(x){return '<tr><td>'+esc(x.subject||x.Subject||'')+'</td><td>'+esc(x.marks==null?'':x.marks)+'</td></tr>'}).join('')}catch(e){}}
-  var fieldHtml=rows.filter(function(x){return x.key!=='SubjectData'&&x.key!=='Photo'&&x.key!=='QR'}).map(function(x){return '<div class="jb-generic-field-2026"><span>'+esc(x.label)+'</span><b>'+esc(x.value)+'</b></div>'}).join('');
+  var fieldHtml=rows.filter(function(x){return x.key!=='SubjectData'&&x.key!=='Photo'&&x.key!=='QR'}).map(function(x){var isSig=/signature|স্বাক্ষর|sign/i.test(String(x.key||'')+' '+String(x.label||''));var valHtml=isSig&&/^data:image\\//i.test(String(x.value||''))?'<img src="'+esc(x.value)+'" alt="স্বাক্ষর" style="display:block;max-width:220px;width:100%;height:58px;object-fit:contain;object-position:left bottom">':esc(x.value);return '<div class="jb-generic-field-2026"><span>'+esc(x.label)+'</span><b>'+valHtml+'</b></div>'}).join('');
   var photo=gv('Photo');var p=document.createElement('div');p.className='jb-doc-preview '+size;p.style.cssText='position:relative;box-sizing:border-box;background:#fff;color:#172033;border:8px solid #1769aa;padding:7mm;overflow:hidden;font-family:"Noto Sans Bengali","Noto Sans",Arial,sans-serif;'+(size==='idcard'?'width:86mm;height:54mm;min-height:54mm;padding:5mm;border-width:5px;':size==='receipt'?'width:148mm;height:100mm;min-height:100mm;padding:4mm;border-width:6px;':size==='admit'?'width:148mm;height:210mm;min-height:210mm;padding:6mm;':size==='landscape'?'width:297mm;height:210mm;min-height:210mm;padding:8mm;border-width:10px;':size==='half'?'width:210mm;min-height:148mm;':'width:210mm;min-height:297mm;');
   p.innerHTML='<div class="jb-generic-frame-2026"><div class="jb-generic-head-2026"><div class="jb-generic-mark-2026">✦</div><div><div class="jb-generic-inst-2026">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div><div class="jb-generic-address-2026">উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</div><div class="jb-generic-title-2026">'+esc(currentDoc.title||'Document')+'</div></div><div class="jb-generic-mark-2026">✦</div></div><div class="jb-generic-meta-2026"><span>ডকুমেন্ট ID: '+esc(gv('DocumentID')||'তৈরির পর সংরক্ষণ করুন')+'</span><span>Student ID: '+esc(sid)+'</span><span>তারিখ: '+esc(gv('IssueDate')||gv('Date')||new Date().toLocaleDateString('bn-BD'))+'</span></div>'+(photo?'<div class="jb-generic-photo-2026"><img src="'+esc(photo)+'" alt="ছবি"></div>':'')+'<div class="jb-generic-fields-2026">'+(fieldHtml||'<div>তথ্য পূরণ করে আবার তৈরি করুন।</div>')+'</div>'+(subjectRows?'<table class="jb-generic-subjects-2026"><thead><tr><th>বিষয়</th><th>নম্বর</th></tr></thead><tbody>'+subjectRows+'</tbody></table>':'')+'<div class="jb-generic-sign-2026"><span>প্রস্তুতকারীর স্বাক্ষর</span><span>প্রধান শিক্ষিকা / মুহতামিম</span><span>মাদ্রাসার সিল</span></div><div class="jb-generic-footer-2026">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা • অফিসিয়াল ডকুমেন্ট</div></div>';
   var wrap=E('jbDocPreviewWrap');wrap.innerHTML='';var bar=document.createElement('div');bar.className='jb-doc-actions';bar.innerHTML='<button class="secondary" onclick="jbEditPreview()">✏️ এডিট</button><button class="secondary" onclick="jbSaveDraft()">💾 সেভ + History</button><button class="secondary" onclick="jbShowHistory()">🔎 ID দিয়ে খুঁজুন</button><button class="secondary" onclick="jbDownload()">⬇️ ডাউনলোড</button><button class="primary" onclick="jbPrint()">🖨️ প্রিন্ট</button>';p.appendChild(bar);wrap.appendChild(p);
@@ -13599,7 +13599,7 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
     var rows=fieldRows(k), titleText=TITLES[k]||'ডকুমেন্ট';
     var photo=val('Photo');
     var photoHtml=photo?'<img class="jb-doc-photo" src="'+esc(photo)+'" alt="ছবি">':'';
-    var table='<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>'+rows.map(function(r){return '<tr><td style="width:30%;border:1px solid #555;padding:5px;font-weight:900">'+esc(r[0])+'</td><td style="border:1px solid #555;padding:5px">'+esc(r[1])+'</td></tr>'}).join('')+'</tbody></table>';
+    var table='<table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>'+rows.map(function(r){var isSig=/স্বাক্ষর|signature|sign/i.test(String(r[0]||''));var cell=isSig&&/^data:image\\//i.test(String(r[1]||''))?'<img src="'+esc(r[1])+'" alt="স্বাক্ষর" style="display:block;max-width:220px;width:100%;height:58px;object-fit:contain;object-position:left bottom">':esc(r[1]);return '<tr><td style="width:30%;border:1px solid #555;padding:5px;font-weight:900">'+esc(r[0])+'</td><td style="border:1px solid #555;padding:5px">'+cell+'</td></tr>'}).join('')+'</tbody></table>';
     var intro='';
     if(k==='admission_form')intro='<p style="font-size:12px;line-height:1.8;margin:8px 0">আমি উপরোক্ত তথ্য সঠিকভাবে প্রদান করে জান্নাতুল বাক্বী মহিলা মাদ্রাসায় ভর্তির জন্য আবেদন করছি।</p>';
     if(k==='leave_form')intro='<p style="font-size:12px;line-height:1.8;margin:8px 0">বিনীত আবেদন, উপরোক্ত কারণে নির্ধারিত সময়ের জন্য ছুটি মঞ্জুর করার অনুরোধ করছি।</p>';
@@ -13614,7 +13614,7 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
     if(k==='teacher_id'||k==='executive_id'){
       p.innerHTML=photoHtml+'<div class="jb-doc-head"><h2 style="font-size:16px">'+esc(titleText)+'</h2><p style="font-weight:900">'+esc(val('NameBN'))+'</p></div>'+table+'<div style="text-align:center;margin-top:8px;font-size:10px;font-weight:900">জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</div>';
     }else{
-      p.innerHTML='<div class="jb-doc-head"><h2>'+esc(titleText)+'</h2><p>জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</p><p style="font-size:10px">উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</p></div>'+intro+table+'<div style="display:flex;justify-content:space-between;margin-top:28px;font-size:11px"><span>আবেদনকারী/সদস্য</span><span>যাচাইকারী</span><span>প্রধান শিক্ষিকা/মুহতামিম</span></div>';
+      p.innerHTML='<div class="jb-doc-head"><h2>'+esc(titleText)+'</h2><p>জান্নাতুল বাক্বী মহিলা মাদ্রাসা ও এতিমখানা</p><p style="font-size:10px">উপজেলা মডেল টাউন কোনাখোলা, কেরাণীগঞ্জ, ঢাকা-১৩১০</p></div>'+intro+table+'<div class="jb-doc-signature-row-2026" style="display:flex;justify-content:space-between;gap:12px;margin-top:28px;font-size:11px"><span>আবেদনকারী/সদস্যের স্বাক্ষর</span><span>যাচাইকারীর স্বাক্ষর</span><span>প্রধান শিক্ষিকা/মুহতামিমের স্বাক্ষর</span></div>';
     }
     wrap.innerHTML='';var bar=document.createElement('div');bar.className='jb-doc-actions';
     bar.innerHTML='<button class="secondary" onclick="jbEditPreview()">✏️ এডিট</button><button class="secondary" onclick="jbDownload()">⬇️ ডাউনলোড</button><button class="primary" onclick="jbPrint()">🖨️ প্রিন্ট</button>';
@@ -24011,4 +24011,61 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
 </style>
 <script id="jb-admission-inline-search-enter-20261222">
 (function(){function bind(){var root=document.getElementById('admAdmissionRedesign20261011');if(!root)return;var input=root.querySelector('#admOldIDSearch20261222');if(input&&!input.dataset.jbEnterSearch20261222){input.dataset.jbEnterSearch20261222='1';input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(typeof window.jbAdmissionLoadDraftDirect2026==='function')window.jbAdmissionLoadDraftDirect2026(input.value);}});}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();if(window.MutationObserver)new MutationObserver(bind).observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
+
+
+<style id="jb-universal-touch-signature-20261223">
+.signature-line{height:auto!important;min-height:76px!important;border:1px dashed #b99b55!important;border-radius:8px!important;background:#fffef8!important;overflow:hidden!important;margin:8px 4px 0!important;touch-action:none!important}
+.jb-touch-sign-pad-20261223{display:block;width:100%;height:82px;min-height:82px;background:#fffef8;touch-action:none;cursor:crosshair;border-radius:7px}
+.jb-touch-sign-tools-20261223{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+.jb-touch-sign-clear-20261223{font-size:11px!important;padding:4px 10px!important;min-height:27px!important;border-radius:999px!important}
+.jb-doc-signature-row-2026>span,.jb-generic-sign-2026 span{display:flex;flex-direction:column;align-items:center;min-width:0;flex:1}
+.jb-doc-signature-row-2026 .jb-touch-sign-pad-20261223,.jb-generic-sign-2026 .jb-touch-sign-pad-20261223{height:58px;min-height:58px}
+.jb-doc-field .jb-touch-sign-pad-20261223{height:90px;min-height:90px;border:1px dashed #b99b55}
+@media(max-width:700px){.jb-doc-signature-row-2026{flex-direction:column!important}.jb-doc-signature-row-2026>span{width:100%}.form-signatures{grid-template-columns:1fr!important}}
+@media print{.jb-touch-sign-tools-20261223{display:none!important}.jb-touch-sign-pad-20261223{border:0!important;background:transparent!important}}
+</style>
+<script id="jb-universal-touch-signature-20261223">
+(function(){
+ if(window.__jbTouchSignatureBoot20261223)return;window.__jbTouchSignatureBoot20261223=true;
+ var padSeq=0;
+ function makePad(host,store){
+  if(!host||host.dataset.jbTouchPadReady==='1')return;
+  host.dataset.jbTouchPadReady='1';host.style.position=host.style.position||'relative';
+  var canvas=document.createElement('canvas');canvas.className='jb-touch-sign-pad-20261223';canvas.setAttribute('aria-label','এখানে আঙুল বা মাউস দিয়ে স্বাক্ষর করুন');canvas.dataset.jbSignatureCanvas='1';
+  canvas.width=1000;canvas.height=180;host.appendChild(canvas);
+  var tools=document.createElement('div');tools.className='jb-touch-sign-tools-20261223';
+  var clear=document.createElement('button');clear.type='button';clear.className='secondary jb-touch-sign-clear-20261223';clear.textContent='মুছুন';
+  tools.appendChild(clear);host.appendChild(tools);
+  var ctx=canvas.getContext('2d'),drawing=false,hasInk=false,last=null;
+  ctx.strokeStyle='#142d20';ctx.lineWidth=4.5;ctx.lineCap='round';ctx.lineJoin='round';
+  function point(e){var r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*(canvas.width/r.width),y:(e.clientY-r.top)*(canvas.height/r.height)}}
+  function start(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();drawing=true;last=point(e);try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+    ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(last.x+.1,last.y+.1);ctx.stroke();hasInk=true;sync();}
+  function move(e){if(!drawing)return;e.preventDefault();var p=point(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;hasInk=true;sync();}
+  function end(e){if(!drawing)return;drawing=false;last=null;sync();}
+  function sync(){if(store)store.value=hasInk?canvas.toDataURL('image/png'):'';canvas.dataset.hasSignature=hasInk?'1':'0';}
+  canvas.addEventListener('pointerdown',start,{passive:false});canvas.addEventListener('pointermove',move,{passive:false});canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end);
+  clear.addEventListener('click',function(e){e.preventDefault();ctx.clearRect(0,0,canvas.width,canvas.height);hasInk=false;sync();});
+  if(store&&/^data:image\\//i.test(store.value||'')){var img=new Image();img.onload=function(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);hasInk=true;sync()};img.src=store.value;}
+ }
+ function scan(root){
+  root=root||document;
+  root.querySelectorAll('.signature-line').forEach(function(x){makePad(x,null)});
+  root.querySelectorAll('input[data-key],input[placeholder],input[type="text"]').forEach(function(inp){
+   if(inp.dataset.jbSignatureField==='1')return;
+   var key=String(inp.dataset.key||'')+' '+String(inp.placeholder||'')+' '+String(inp.closest('.jb-doc-field')?.textContent||'')+' '+String(inp.closest('label')?.textContent||'');
+   if(!/signature|স্বাক্ষর/i.test(key))return;
+   inp.dataset.jbSignatureField='1';inp.type='hidden';
+   var host=document.createElement('div');host.className='jb-touch-sign-field-20261223';inp.parentNode.insertBefore(host,inp.nextSibling);makePad(host,inp);
+  });
+  root.querySelectorAll('.jb-generic-sign-2026 span,.jb-doc-signature-row-2026 span').forEach(function(x){
+   if(x.dataset.jbSignatureReady==='1')return;
+   x.dataset.jbSignatureReady='1';makePad(x,null);
+  });
+ }
+ function boot(){scan(document);if(window.MutationObserver&&document.body)new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes&&m.addedNodes.forEach(function(n){if(n.nodeType===1)scan(n)})})}).observe(document.body,{childList:true,subtree:true});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+ window.jbRefreshTouchSignaturePads20261223=function(){scan(document)};
+})();
 </script>
