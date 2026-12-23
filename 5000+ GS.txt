@@ -2418,9 +2418,9 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
   const matchesAdmissionLookup_=function(v){const candidate=normAdmissionLookup_(v);return !!candidate&&lookupIds_.indexOf(candidate)>=0;};
   const wantedAdmissionLookup_=normAdmissionLookup_(admissionId);
   for(let i=1;i<values.length;i++){
-    const rowTenant=headers.indexOf('TenantAccount')>=0?String(values[i][headers.indexOf('TenantAccount')]||''):'';
-    if(!tenant.root && rowTenant!==tenant.key)continue;
-    if(idCol>=0&&matchesAdmissionLookup_(displayValues[i][idCol])){rowNum=i+1;break;}
+    if(!tenantCanSeeRow_(SHEETS.ADMISSIONS,headers,values[i],token))continue;
+    // Student ID, Registration ID, Form ID বা legacy ID—যে কোনো কলামে থাকলেও মিলবে।
+    if(displayValues[i].some(matchesAdmissionLookup_)){rowNum=i+1;break;}
     if(action==='LOAD'){
       const directIdKeys=['StudentID','StudentId','studentId','FormID','FormId','formId','AdmissionID','AdmissionId','AdmissionFormID','AdmissionFormId','HandwrittenID','HandwrittenId','handwrittenId','OldID','OldId','RegistrationID','RegistrationId','RegistrationNo','RegistryID','RegistryId','RegID','RegId','RegNo','রেজি:আইডি','রেজি আইডি','SystemID','SystemId','AutoID','AutoId','ID'];
       if(directIdKeys.some(function(key){const col=headers.indexOf(key);return col>=0&&matchesAdmissionLookup_(displayValues[i][col]);})){rowNum=i+1;break;}
@@ -2471,10 +2471,9 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
         for(let si=1;si<studentValues.length;si++){
           const studentRow=studentValues[si];
           const studentDisplayRow=studentDisplayValues[si];
-          const matched=studentLookupKeys.some(function(key){
-            const col=studentHeaders.indexOf(key);
-            return col>=0 && matchesAdmissionLookup_(studentDisplayRow[col]);
-          });
+          if(!tenantCanSeeRow_(SHEETS.STUDENTS,studentHeaders,studentRow,token))continue;
+          // হেডারের বানান/স্পেস ভিন্ন হলেও পুরো সারির যেকোনো ID কলামে মিল খুঁজবে।
+          const matched=studentDisplayRow.some(matchesAdmissionLookup_);
           if(matched){
             const studentData={};
             studentHeaders.forEach(function(key,col){studentData[key]=studentRow[col];});
@@ -2517,9 +2516,11 @@ function saveAdmissionDraft2026Unlocked_(token,data,action) {
       for(let si=1;si<sv.length && !mergedStudentFound;si++){
         const sr=sv[si];
         const sdr=sdv[si];
-        const matched=studentKeys.some(function(key){
-          const col=shd.indexOf(key);
-          return col>=0 && matchesAdmissionLookup_(sdr[col]) || idCandidates.indexOf(normAdmissionLookup_(sdr[col]))>=0;
+        if(!tenantCanSeeRow_(SHEETS.STUDENTS,shd,sr,token))continue;
+        // ADMISSIONS-এ পাওয়া দুই/একাধিক পরিচয় নম্বর দিয়ে একই শিক্ষার্থীকে মিলানো।
+        const matched=sdr.some(function(cell){
+          const normalized=normAdmissionLookup_(cell);
+          return !!normalized && (matchesAdmissionLookup_(cell)||idCandidates.indexOf(normalized)>=0);
         });
         if(matched){
           shd.forEach(function(key,col){mergedFormData[key]=sr[col];});
