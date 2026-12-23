@@ -7887,8 +7887,8 @@ function digitalAttendanceSuperAdminEmails2026_(){
 }
 function saveDigitalAttendanceEvent2026(token,payload){
   auth_(token);requireFeature_(token,'attendance');payload=payload||{};
-  const kind=String(payload.personType||'student').toLowerCase(),id=String(payload.personId||'').trim(),date=String(payload.date||'').trim(),event=String(payload.eventType||'').trim(),status=String(payload.status||'').trim(),method=String(payload.method||'সাধারণ').trim();
-  if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||['আগমন','প্রস্থান'].indexOf(event)<0||['উপস্থিত','অনুপস্থিত'].indexOf(status)<0||['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'হাজিরার তথ্য অসম্পূর্ণ বা ভুল।'};
+  const kind=String(payload.personType||'student').toLowerCase(),id=String(payload.personId||'').trim(),date=String(payload.date||'').trim(),event=String(payload.eventType||'').trim(),status=String(payload.status||'').trim(),method=String(payload.method||'সাধারণ').trim(),academicYear=String(payload.academicYear||'').trim();
+  if(!/^20(?:0[5-9]|1\d|2[0-9])-(?:200[6-9]|20[1-3]\d)$/.test(academicYear)||Number(academicYear.slice(5))-Number(academicYear.slice(0,4))!==1||!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||['আগমন','প্রস্থান'].indexOf(event)<0||['উপস্থিত','অনুপস্থিত'].indexOf(status)<0||['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'হাজিরার তথ্য অসম্পূর্ণ বা ভুল।'};
   const ss=mediaSpreadsheetForToken2026_(token);ensureDigitalAttendanceColumns2026_(ss);
   const sourceSheets=kind==='student'?[SHEETS.STUDENTS]:kind==='teacher'?[SHEETS.TEACHERS]:[SHEETS.TEACHERS,SHEETS.CONTACTS];let person=null,source='';
   sourceSheets.some(function(name){const r=listRowsFromSpreadsheet_(ss,name,10000).find(function(x){return String(x.StudentID||x.TeacherID||x.StaffID||x.ContactID||x.ID||'').trim()===id;});if(r){person=r;source=name;return true;}return false;});
@@ -7897,13 +7897,13 @@ function saveDigitalAttendanceEvent2026(token,payload){
   const get=function(keys){for(let i=0;i<keys.length;i++){const v=person[keys[i]]||d[keys[i]];if(v&&String(v).trim())return String(v).trim();}return '';};
   const name=String(person.NameBN||person.Name||person.NameEN||'').trim(),guardian=kind==='student'?get(['GuardianEmail','ParentEmail','FatherEmail','ParentGuardianEmail','Email','email']):'',personEmail=kind==='student'?'':get(['Email','email','EmailID']);
   const mobile=get(kind==='student'?['GuardianMobile','ParentMobile','FatherMobile','Mobile','Phone']:['Mobile','Phone','WhatsApp']),wa=get(['GuardianWhatsApp','ParentWhatsApp']);
-  const now=now_(),body='আসসালামু আলাইকুম।\n'+APP.nameBn+'\nনাম: '+name+'\nID: '+id+'\nতারিখ: '+date+'\nসময়: '+now+'\nঘটনা: '+event+'\nঅবস্থা: '+status+'\nপদ্ধতি: '+method;
+  const now=now_(),body='আসসালামু আলাইকুম।\n'+APP.nameBn+'\nনাম: '+name+'\nID: '+id+'\nতারিখ: '+date+'\nসময়: '+now+'\nঘটনা: '+event+'\nঅবস্থা: '+status+'\nপদ্ধতি: '+method+'\nশিক্ষাবর্ষ: '+academicYear;
   const subject='হাজিরা নোটিফিকেশন: '+name+' — '+event,targets=kind==='student'?(guardian?[guardian]:[]):([personEmail].concat(digitalAttendanceSuperAdminEmails2026_()));
   let emailSent=0;const seen={};targets.forEach(function(to){to=String(to||'').trim();const k=to.toLowerCase();if(k&&k.indexOf('@')>0&&!seen[k]){seen[k]=1;try{MailApp.sendEmail({to:to,subject:subject,body:body,name:APP.nameBn});emailSent++;}catch(e){}}});
   let smsQueued=0,waQueued=0;const phone=normalizeBdMobile_(mobile),waPhone=normalizeBdMobile_(wa);
   if(phone){const q=ensureSheet_(ss,SHEETS.SMS_QUEUE,HEADERS[SHEETS.SMS_QUEUE]);q.appendRow([nextSerial_(q),'ATT-SMS-'+Utilities.getUuid(),phone,body,'QUEUED','NOT_CONNECTED','',now]);smsQueued++;}
   if(waPhone){const q=ensureSheet_(ss,'WHATSAPP_QUEUE',['Serial','QueueID','WhatsApp','Message','Status','Provider','SentAt','CreatedAt']);q.appendRow([nextSerial_(q),'ATT-WA-'+Utilities.getUuid(),waPhone,body,'QUEUED','NOT_CONNECTED','',now]);waQueued++;}
-  const data={AttendanceID:'ATT-'+Utilities.getUuid(),StudentID:id,Date:date,Status:status,Class:String(person.Class||person.Department||person.Position||''),Branch:String(person.Branch||''),Note:'ডিজিটাল হাজিরা | '+source,PersonType:kind,PersonID:id,PersonName:name,EventType:event,Method:method,GuardianEmail:guardian,PersonEmail:personEmail,NotificationStatus:'EMAIL_SENT_'+emailSent+'_SMS_QUEUE_'+smsQueued+'_WA_QUEUE_'+waQueued,VerificationStatus:method==='সাধারণ'?'MANUAL':'DEVICE_ENROLLMENT_REQUIRED'};
+  const data={AttendanceID:'ATT-'+Utilities.getUuid(),StudentID:id,Date:date,Status:status,Class:String(person.Class||person.Department||person.Position||''),Branch:String(person.Branch||''),Note:'ডিজিটাল হাজিরা | '+source,PersonType:kind,PersonID:id,PersonName:name,EventType:event,Method:method,AcademicYear:academicYear,GuardianEmail:guardian,PersonEmail:personEmail,NotificationStatus:'EMAIL_SENT_'+emailSent+'_SMS_QUEUE_'+smsQueued+'_WA_QUEUE_'+waQueued,VerificationStatus:method==='সাধারণ'?'MANUAL':'DEVICE_ENROLLMENT_REQUIRED'};
   const saved=saveRecord(token,'ATTENDANCE',data);if(!saved||!saved.ok)return saved||{ok:false,message:'হাজিরা সংরক্ষণ হয়নি।'};
   return {ok:true,emailSent:emailSent,smsQueued:smsQueued,whatsappQueued:waQueued,verificationStatus:data.VerificationStatus,message:'রেকর্ড সংরক্ষিত। ইমেইল পাঠানো: '+emailSent+'; SMS Queue: '+smsQueued+'; WhatsApp Queue: '+waQueued+'.'};
 }
