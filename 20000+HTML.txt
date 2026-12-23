@@ -3764,7 +3764,7 @@ window.renderAccountList=function(type){
   if(type==='students'||type==='all')arr=arr.concat((d.admissions||[]).map(function(x){return Object.assign({_type:'studentAdmission'},x)}));
   var box=$('accountListUi');if(!box)return;
   box.innerHTML='';
-  if(type==='all')renderPublicAttendanceAccessControl2026_();
+  renderPublicAttendanceAccessControl2026_();
   if(!arr.length){box.innerHTML='<div class="account-card">কোনো Account পাওয়া যায়নি।</div>';return}
   arr.forEach(function(x){
     var id=x._type==='admin'?x.AdminID:(x._type==='madrasa'?x.MadrasaID:x.AdmissionID);
@@ -3817,7 +3817,7 @@ window.renderAccountList=function(type){
 };
 function renderPublicAttendanceAccessControl2026_(){
  var box=$('accountListUi');if(!box||!superUser())return;
- var p=document.createElement('div');p.className='account-card';p.innerHTML='<b>📋 পাবলিক ডিজিটাল হাজিরা অনুমতি</b><div id="jbpaStatus">অবস্থা যাচাই হচ্ছে…</div><div id="jbpaActions" class="account-actions-ui"></div>';box.appendChild(p);
+ var p=document.createElement('div');p.className='account-card';p.innerHTML='<b>📋 পাবলিক ডিজিটাল হাজিরা প্যানেল নিয়ন্ত্রণ</b><div id="jbpaStatus">অবস্থা যাচাই হচ্ছে…</div><div id="jbpaActions" class="account-actions-ui"></div>';box.appendChild(p);
  var s=p.querySelector('#jbpaStatus'),a=p.querySelector('#jbpaActions');
  function b(t,f){var x=document.createElement('button');x.type='button';x.textContent=t;x.onclick=f;a.appendChild(x);}
  function refresh(){call('getPublicAttendanceAccessControl2026',token).then(function(r){if(!r||!r.ok)throw Error(r.message);s.textContent=r.enabled?'চালু':r.permanent?'স্থায়ী স্থগিত':r.suspendedUntil?'সাময়িক স্থগিত':'বন্ধ';if(r.suspendedUntil)s.textContent+=' — পুনরায় চালু: '+new Date(r.suspendedUntil).toLocaleString('bn-BD');}).catch(function(e){s.textContent=e.message;});}
