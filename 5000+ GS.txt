@@ -32,7 +32,7 @@ const SHEETS = {
 
 const HEADERS = {
   ADMINS:['Serial','AdminID','NameBN','NameAR','NameEN','Username','PasswordHash','Email','Mobile','WhatsApp','Address','Photo','BirthReg','NID','ApprovalID','Role','Status','CreatedAt','Password','Permissions','ApprovedBy','ApprovedAt','TenantSpreadsheetId','TenantDatabaseStatus'],
-  STUDENTS:['Serial','StudentID','AdmissionID','রেজি:আইডি','GuardianCode','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','MotherBN','MotherAR','MotherEN','DOB','Gender','Class','Department','Branch','Residence','Mobile','WhatsApp','Email','Address','Photo','BirthReg','NID','Documents','CreatedAt','ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'],
+  STUDENTS:['Serial','StudentID','AdmissionID','রেজি:আইডি','GuardianCode','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','MotherBN','MotherAR','MotherEN','জন্ম তারিখ','Gender','Class','Department','Branch','Residence','Mobile','WhatsApp','Email','Address','Photo','BirthReg','NID','Documents','CreatedAt','ApprovalStatus','SourceType','SourceAccount','ApprovedBy','ApprovedAt','AcademicYear'],
   TEACHERS:['Serial','TeacherID','NameBN','NameAR','NameEN','FatherBN','FatherAR','FatherEN','Mobile','WhatsApp','Email','Department','Branch','Gender','Address','Photo','BirthReg','NID','Documents','CreatedAt','FormID','ApplicationType','ApplicationStatus','ReviewedBy','ReviewedAt','RejectionReason'],
   DONORS:['Serial','DonorID','NameBN','NameAR','NameEN','Mobile','WhatsApp','Email','Address','Amount','Fund','Photo','CreatedAt'],
   ADMISSIONS:['Serial','AdmissionID','StudentID','Session','Class','Branch','Status','FormData','CreatedAt'],
@@ -3562,8 +3562,26 @@ function ensureSheet_(ss,name,headers) {
   if(!sh) sh=ss.insertSheet(name);
   if(sh.getLastRow()===0){ sh.getRange(1,1,1,headers.length).setValues([headers]); }
   else {
-    const last=Math.max(1,sh.getLastColumn());
-    const existing=sh.getRange(1,1,1,last).getValues()[0].map(x=>String(x).trim());
+    let last=Math.max(1,sh.getLastColumn());
+    let existing=sh.getRange(1,1,1,last).getValues()[0].map(x=>String(x).trim());
+    // STUDENTS: migrate the visible DOB heading without moving or clearing data.
+    if(name===SHEETS.STUDENTS&&headers.indexOf('জন্ম তারিখ')>=0){
+      const bnCol=existing.indexOf('জন্ম তারিখ'),dobCol=existing.indexOf('DOB');
+      if(bnCol<0&&dobCol>=0){
+        sh.getRange(1,dobCol+1).setValue('জন্ম তারিখ');
+        existing[dobCol]='জন্ম তারিখ';
+      }else if(bnCol>=0&&dobCol>=0){
+        const lr=sh.getLastRow();
+        if(lr>1){
+          const target=sh.getRange(2,bnCol+1,lr-1,1).getValues();
+          const legacy=sh.getRange(2,dobCol+1,lr-1,1).getValues();
+          for(let i=0;i<target.length;i++)if((target[i][0]=== ''||target[i][0]===null)&&legacy[i][0]!==''&&legacy[i][0]!==null)target[i][0]=legacy[i][0];
+          sh.getRange(2,bnCol+1,lr-1,1).setValues(target);
+        }
+        sh.deleteColumn(dobCol+1);
+        existing.splice(dobCol,1);
+      }
+    }
     headers.forEach(h=>{
       if(existing.indexOf(h)<0){
         const col=sh.getLastColumn()+1;
@@ -3720,6 +3738,8 @@ function normalizeMobileFields_(data){
 function objectFrom_(h,r){
   const o={};
   h.forEach((x,i)=>o[x]=r[i] instanceof Date?Utilities.formatDate(r[i],APP.timezone,'yyyy-MM-dd HH:mm:ss'):r[i]);
+  // Preserve the existing internal API field while accepting the Bengali sheet heading.
+  if(o.DOB==null&&o['জন্ম তারিখ']!=null)o.DOB=o['জন্ম তারিখ'];
   return normalizeMobileFields_(o);
 }
 function nextSerial_(sh){ return Math.max(0,sh.getLastRow()); }
