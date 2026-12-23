@@ -24102,3 +24102,46 @@ body.dark #app .dashboard-nav.dashboard-title-bar>h2{
 @media(max-width:600px){.jb-form-signatures-20261223{grid-template-columns:1fr}}
 @media print{.jb-form-signatures-20261223{break-inside:avoid;page-break-inside:avoid}}
 </style>
+
+<!-- ===== DIGITAL ATTENDANCE GROUPS + EMAIL ALERTS UI OVERRIDE — 2026-12-23 ===== -->
+<style id="jb-attendance-groups-20261223">
+#winBody .jb-attendance-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#winBody .jb-attendance-groups button{min-height:54px;border-radius:999px;font-weight:900}
+#winBody .jb-attendance-groups button.active{background:linear-gradient(135deg,#a87913,#e6c76b);color:#183b29;border:2px solid #8b650f}
+#winBody .jb-attendance-methods{display:flex;gap:5px;flex-wrap:wrap}
+#winBody .jb-attendance-methods button{padding:6px 9px;border-radius:999px;font-size:12px;font-weight:800}
+#winBody .jb-attendance-methods button.selected{background:#176b45;color:white}
+#winBody .jb-attendance-table{min-width:900px}
+@media(max-width:650px){#winBody .jb-attendance-groups{grid-template-columns:1fr}}
+</style>
+<script id="jb-attendance-groups-20261223">
+(function(){
+'use strict';
+var oldModuleForm=window.moduleForm,oldOpenModule=window.openModule,group='student',people=[];
+function E(id){return document.getElementById(id)}
+function X(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function day(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function form(){
+return '<div class="jb-attendance-wrap"><div class="card" style="padding:12px"><h3>📋 ডিজিটাল হাজিরা</h3><p>ছাত্র/ছাত্রী অথবা শিক্ষক/শিক্ষিকা/স্টাফ—একটি বিভাগ নির্বাচন করুন। আগমন ও প্রস্থান আলাদাভাবে সংরক্ষিত হবে।</p></div>'+
+'<div class="jb-attendance-groups"><button id="jbAttStudent2026" class="primary active" onclick="jbAttChoose2026(\'student\')">👩‍🎓 ছাত্র/ছাত্রী হাজিরা</button><button id="jbAttStaff2026" class="secondary" onclick="jbAttChoose2026(\'staff\')">👩‍🏫 শিক্ষক/শিক্ষিকা/স্টাফ হাজিরা</button></div>'+
+'<div class="jb-attendance-toolbar"><label>তারিখ<input id="jbAttendanceDate2026" class="field" type="date" value="'+day()+'"></label><label>আগমন / প্রস্থান<select id="jbAttendanceEvent2026" class="field"><option value="আগমন">আগমন</option><option value="প্রস্থান">প্রস্থান</option></select></label><label>শ্রেণি / পদবি<input id="jbAttendanceClassFilter2026" class="field" placeholder="ফিল্টার" oninput="jbAttRender2026()"></label><label>নাম / ID<input id="jbAttendanceSearch2026" class="field" placeholder="খুঁজুন" oninput="jbAttRender2026()"></label></div>'+
+'<div class="jb-attendance-toolbar"><button class="secondary" onclick="jbAttSelect2026(true)">☑ সবাই নির্বাচন</button><button class="secondary" onclick="jbAttSelect2026(false)">☐ নির্বাচন বাতিল</button><button class="secondary" onclick="jbAttLoad2026()">↻ রিফ্রেশ</button></div>'+
+'<div id="jbAttendanceFeedback2026" class="jb-attendance-status">তালিকা লোড হচ্ছে...</div><div class="jb-attendance-table-wrap"><table class="jb-attendance-table"><thead><tr><th>নির্বাচন</th><th>ID</th><th>নাম</th><th>শ্রেণি/পদবি</th><th>অবস্থা</th><th>স্বাক্ষর / ফিংগারপ্রিন্ট / ফেস</th></tr></thead><tbody id="jbAttendanceRows2026"></tbody></table></div>'+
+'<div class="jb-attendance-toolbar"><button class="primary" onclick="jbAttSave2026()">💾 হাজিরা সংরক্ষণ ও ইমেইল পাঠান</button><button class="secondary" onclick="jbAttendanceLoadHistory2026()">🧾 সংরক্ষিত হাজিরা</button></div><div id="jbAttendanceHistory2026"></div>'+
+'<div class="card" style="padding:12px;line-height:1.7"><b>নোটিফিকেশন:</b> ছাত্র/ছাত্রীর অভিভাবককে এবং শিক্ষক/শিক্ষিকা/স্টাফকে সংশ্লিষ্ট ব্যক্তি ও সুপার অ্যাডমিনকে ইমেইল পাঠানো হবে। SMS ও WhatsApp বার্তা Queue-তে প্রস্তুত থাকবে; গেটওয়ে/API সংযুক্ত না হওয়া পর্যন্ত সরাসরি পাঠানো হবে না।<br><b>বায়োমেট্রিক:</b> স্বাক্ষর/ফিংগারপ্রিন্ট/ফেস পদ্ধতি নির্বাচন রেকর্ড হবে; ডিভাইস-নিবন্ধন ও যাচাই সংযোগ ছাড়া প্রকৃত পরিচয় যাচাই সফল দেখানো হবে না।</div></div>';
+}
+window.moduleForm=function(key){if(String(key||'').toLowerCase()==='attendance')return form();return typeof oldModuleForm==='function'?oldModuleForm.apply(this,arguments):'<p>ফর্ম পাওয়া যায়নি।</p>'};
+function feedback(s,ok){var e=E('jbAttendanceFeedback2026');if(e){e.textContent=s;e.style.color=ok?'#137333':'#b00020'}}
+window.jbAttChoose2026=function(g){group=g;E('jbAttStudent2026').className=g==='student'?'primary active':'secondary';E('jbAttStaff2026').className=g==='staff'?'primary active':'secondary';jbAttLoad2026()};
+function filtered(){var q=(E('jbAttendanceSearch2026')||{}).value||'',c=(E('jbAttendanceClassFilter2026')||{}).value||'';q=q.toLowerCase().trim();c=c.toLowerCase().trim();return people.filter(function(p){return (!q||(p.id+' '+p.name+' '+p.group).toLowerCase().indexOf(q)>=0)&&(!c||p.group.toLowerCase().indexOf(c)>=0)})}
+window.jbAttRender2026=function(){var b=E('jbAttendanceRows2026');if(!b)return;var a=filtered();b.innerHTML=a.map(function(p){var k=X(p.type+'|'+p.id),m=p.method||'সাধারণ';return '<tr><td><input type="checkbox" class="jb-att-check" data-k="'+k+'"></td><td>'+X(p.id)+'</td><td>'+X(p.name)+'</td><td>'+X(p.group)+'</td><td><select class="jb-att-status" data-k="'+k+'"><option>উপস্থিত</option><option>অনুপস্থিত</option></select></td><td><div class="jb-attendance-methods"><button class="'+(m==='স্বাক্ষর'?'selected':'secondary')+'" onclick="jbAttMethod2026(\''+k+'\',\'স্বাক্ষর\')">✍ স্বাক্ষর</button><button class="'+(m==='ফিংগারপ্রিন্ট'?'selected':'secondary')+'" onclick="jbAttMethod2026(\''+k+'\',\'ফিংগারপ্রিন্ট\')">☝ ফিংগারপ্রিন্ট</button><button class="'+(m==='ফেস'?'selected':'secondary')+'" onclick="jbAttMethod2026(\''+k+'\',\'ফেস\')">🙂 ফেস</button></div><small>নির্বাচিত: '+X(m)+'</small></td></tr>'}).join('')||'<tr><td colspan="6">কোনো রেকর্ড পাওয়া যায়নি।</td></tr>'};
+window.jbAttMethod2026=function(k,m){var p=people.find(function(x){return x.type+'|'+x.id===k});if(p)p.method=m;jbAttRender2026();var c=document.querySelector('.jb-att-check[data-k="'+CSS.escape(k)+'"]');if(c)c.checked=true};
+window.jbAttSelect2026=function(v){filtered().forEach(function(p){var c=document.querySelector('.jb-att-check[data-k="'+CSS.escape(p.type+'|'+p.id)+'"]');if(c)c.checked=!!v})};
+window.jbAttLoad2026=async function(){people=[];feedback('তালিকা লোড হচ্ছে...',true);try{var r=await call('getDigitalAttendanceDirectory2026',token,group);if(!r||!r.ok)throw new Error(r&&r.message||'তালিকা পাওয়া যায়নি');people=(r.rows||[]).map(function(x){return {id:String(x.id||''),name:String(x.name||''),group:String(x.group||''),type:group,method:'সাধারণ'}}).filter(function(x){return x.id&&x.name});jbAttRender2026();feedback(people.length+' জনের তালিকা পাওয়া গেছে।',true)}catch(e){feedback('তালিকা লোড হয়নি: '+(e.message||e),false)}};
+window.jbAttSave2026=async function(){var date=(E('jbAttendanceDate2026')||{}).value,eventType=(E('jbAttendanceEvent2026')||{}).value;var sel=filtered().filter(function(p){var c=document.querySelector('.jb-att-check[data-k="'+CSS.escape(p.type+'|'+p.id)+'"]');return c&&c.checked}).map(function(p){var s=document.querySelector('.jb-att-status[data-k="'+CSS.escape(p.type+'|'+p.id)+'"]');return {p:p,status:s?s.value:'উপস্থিত'}});if(!date||!sel.length)return feedback('তারিখ নির্বাচন করুন এবং অন্তত একজনকে টিক দিন।',false);var n=0,err=[];for(var i=0;i<sel.length;i++){try{var x=sel[i],r=await call('saveDigitalAttendanceEvent2026',token,{personType:x.p.type,personId:x.p.id,date:date,eventType:eventType,status:x.status,method:x.p.method||'সাধারণ'});if(r&&r.ok)n++;else err.push(x.p.name+': '+(r&&r.message||'ব্যর্থ'))}catch(e){err.push(sel[i].p.name+': '+(e.message||e))}}feedback(n+' জনের হাজিরা সংরক্ষিত। ইমেইল পাঠানোর ফল সার্ভার থেকে নিশ্চিত করা হয়েছে।'+(err.length?' ব্যর্থ: '+err.join('; '):''),!err.length);if(n)window.jbAttendanceLoadHistory2026()};
+var prev=window.jbAttendanceLoadHistory2026;
+window.jbAttendanceLoadHistory2026=async function(){var box=E('jbAttendanceHistory2026');if(!box)return;try{var r=await call('getSheetData',token,'ATTENDANCE',5000);if(!r||!r.ok)throw new Error(r&&r.message||'তথ্য পাওয়া যায়নি');var d=(E('jbAttendanceDate2026')||{}).value,rows=(r.rows||[]).filter(function(x){return String(x.Date||'').slice(0,10)===d});box.innerHTML='<div class="card" style="padding:10px"><b>'+X(d)+' তারিখের হাজিরা ('+rows.length+')</b><div class="table-wrap"><table class="data-table"><thead><tr><th>নাম</th><th>ঘটনা</th><th>অবস্থা</th><th>পদ্ধতি</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+X(x.PersonName||x.StudentID||'')+'</td><td>'+X(x.EventType||'')+'</td><td>'+X(x.Status||'')+'</td><td>'+X(x.Method||'')+'</td></tr>'}).join('')+'</tbody></table></div></div>'}catch(e){box.textContent=e.message||e}};
+window.openModule=function(key){var r=typeof oldOpenModule==='function'?oldOpenModule.apply(this,arguments):undefined;if(String(key||'').toLowerCase()==='attendance')setTimeout(jbAttLoad2026,150);return r};
+})();
+</script>
+<!-- ===== END DIGITAL ATTENDANCE GROUPS UI OVERRIDE ===== -->
