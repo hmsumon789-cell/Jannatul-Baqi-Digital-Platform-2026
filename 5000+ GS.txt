@@ -1837,13 +1837,13 @@ function searchAll(token,signal,query) {
   query=String(query||'').trim();
   if(!query) return {ok:false,message:'সার্চ ID দিন।'};
   const rules={
-    std:{sheet:SHEETS.STUDENTS,keys:['StudentID','FormID','রেজি:আইডি'],ids:['StudentID','FormID','রেজি:আইডি']},
+    std:{sheet:SHEETS.STUDENTS,keys:['StudentID','AdmissionID','রেজি:আইডি'],ids:['StudentID','AdmissionID','রেজি:আইডি']},
     reg:{sheet:SHEETS.STUDENTS,keys:['রেজি:আইডি'],ids:['রেজি:আইডি']},
     thr:{sheet:SHEETS.TEACHERS,keys:['TeacherID','FormID','Mobile','Phone','WhatsApp','Email','NameBN','NameAR','NameEN','Name'],ids:['TeacherID']},
     olp:{sheet:SHEETS.PAYMENTS,keys:['PaymentID','StudentID','Name','Mobile','Reference','TransactionID'],ids:['PaymentID','StudentID','Reference','TransactionID']},
     mrs:{sheet:SHEETS.RESULTS,keys:['ResultID','StudentID','Name','Class','Exam'],ids:['ResultID','StudentID'],docs:['marks','result']},
     rjt:{sheet:SHEETS.RESULTS,keys:['ResultID','StudentID','Name','Class','Exam'],ids:['ResultID','StudentID'],docs:['marks','result']},
-    adm:{sheet:SHEETS.STUDENTS,keys:['FormID'],ids:['FormID']},
+    adm:{sheet:SHEETS.STUDENTS,keys:['AdmissionID'],ids:['AdmissionID']},
     npn:{sheet:SHEETS.EXAM_REG,keys:['ExamRegID','StudentID','Exam','Class','Branch'],ids:['ExamRegID','StudentID']},
     npt:{sheet:SHEETS.MADRASAS,keys:['MadrasaID','Name','NameBN','NameEN','Mobile','Email','Username'],ids:['MadrasaID','Username']},
     nmt:{sheet:SHEETS.MADRASAS,keys:['MadrasaID','Name','NameBN','NameEN','Mobile','Email','Username'],ids:['MadrasaID','Username']},
@@ -1900,7 +1900,7 @@ function searchAll(token,signal,query) {
   }
   // Exact-ID lookup: read only matching rows instead of loading every row in the sheet.
   if(['std','reg','adm'].includes(signal)){
-    const studentIds=signal==='std'?['StudentID','FormID','রেজি:আইডি']:(signal==='reg'?['রেজি:আইডি']:['FormID']);
+    const studentIds=signal==='std'?['StudentID','AdmissionID','রেজি:আইডি']:(signal==='reg'?['রেজি:আইডি']:['AdmissionID']);
     findRowsBySearchColumns2026_(ss,SHEETS.STUDENTS,studentIds,query,token,[]).forEach(function(row){add(row,'sheet');});
   }else{
     listRows_(rule.sheet,token,5000).forEach(function(row){add(row,'sheet');});
@@ -2943,7 +2943,7 @@ function checkUniqueHandwrittenFormId_(formId, excludeSheet, excludeSerial, iden
     if(!sh||sh.getLastRow()<2) continue;
     const values=sh.getDataRange().getValues();
     const headers=values[0].map(String);
-    const formCol=headers.indexOf('FormID');
+    const formCol=headers.indexOf(target.sheet===SHEETS.STUDENTS?'AdmissionID':'FormID');
     if(formCol<0) continue;
     const serialCol=headers.indexOf('Serial');
     const studentIdCol=headers.indexOf('StudentID');
@@ -3041,15 +3041,15 @@ function saveRecordUnlocked_(token,sheetName,data) {
   if(headers.includes('TenantAccount')) row[headers.indexOf('TenantAccount')]=tenantIdentity_(token).key;
   if(headers.includes('StudentID') && sheetName==='STUDENTS') {
     const s=Number(row[0])||1;
-    const sidCol=headers.indexOf('StudentID'), formCol=headers.indexOf('FormID'), regIdCol=headers.indexOf('রেজি:আইডি'), emailIdCol=headers.indexOf('EmailID');
+    const sidCol=headers.indexOf('StudentID'), formCol=headers.indexOf('AdmissionID'), regIdCol=headers.indexOf('রেজি:আইডি'), guardianCol=headers.indexOf('GuardianCode');
     if(sidCol>=0) row[sidCol]=String(row[sidCol]||'').trim()||generateAdmissionStudentId2026_(ss);
-    if(formCol>=0) row[formCol]=String(data.FormID||'').trim()||('F-'+String(s).padStart(4,'0'));
+    if(formCol>=0) row[formCol]=String(data.AdmissionID||data.FormID||'').trim()||generateAdmissionFormId2026_(ss,data.AcademicYear||data.Session||new Date().getFullYear());
     if(regIdCol>=0) row[regIdCol]=String(data.RegistrationID||'').trim()||generateStudentRegistryId2026_(ss);
-    if(emailIdCol>=0) row[emailIdCol]=data.EmailID||data.Email||'';
+    if(guardianCol>=0) row[guardianCol]=String(data.GuardianCode||data.GuardianPortalCode||'').trim();
   }
   if(['STUDENTS','TEACHERS'].includes(sheetName)) {
-    const formCol=headers.indexOf('FormID');
-    const formId=formCol>=0?row[formCol]:data.FormID;
+    const formCol=headers.indexOf(sheetName==='STUDENTS'?'AdmissionID':'FormID');
+    const formId=formCol>=0?row[formCol]:(data.AdmissionID||data.FormID);
     const uniqueFormId=checkUniqueHandwrittenFormId_(formId,'','',null,'',ss);
     if(!uniqueFormId.ok) return uniqueFormId;
   }
@@ -3151,9 +3151,10 @@ function updateRecordUnlocked_(token,sheetName,serial,data) {
       return {ok:false,message:'Student ID স্থায়ী; এটি পরিবর্তন করা যাবে না।'};
   }
   if(['STUDENTS','TEACHERS'].includes(sheetName)) {
-    const formCol=headers.indexOf('FormID');
+    const formField=sheetName==='STUDENTS'?'AdmissionID':'FormID';
+    const formCol=headers.indexOf(formField);
     const oldFormId=formCol>=0?String(values[idx][formCol]||'').trim():'';
-    const newFormId=Object.prototype.hasOwnProperty.call(data,'FormID')?String(data.FormID||'').trim():oldFormId;
+    const newFormId=Object.prototype.hasOwnProperty.call(data,formField)?String(data[formField]||'').trim():(Object.prototype.hasOwnProperty.call(data,'FormID')?String(data.FormID||'').trim():oldFormId);
     if(newFormId.toLowerCase()!==oldFormId.toLowerCase()) {
       const uniqueFormId=checkUniqueHandwrittenFormId_(newFormId,sheetName,values[idx][0],null,'',ss);
       if(!uniqueFormId.ok) return uniqueFormId;
@@ -4320,7 +4321,7 @@ function resolveAdmissionIdentifier_(identifier,spreadsheet) {
   const stSh=ss.getSheetByName(SHEETS.STUDENTS);
   if(stSh&&stSh.getLastRow()>1){
     const vals=stSh.getDataRange().getValues(),heads=vals[0].map(String);
-    const idKeys=['StudentID','FormID'];
+    const idKeys=['StudentID','AdmissionID'];
     for(let i=1;i<vals.length&&!student;i++){
       const obj=objectFrom_(heads,vals[i]);
       if(idKeys.some(k=>norm(obj[k])===candidate)){student=obj;break;}
@@ -7469,7 +7470,7 @@ function saveTenantPublicAdmissionApplication2026(madrasaId,data) {
       if(key==='Serial')return studentSerial;
       if(key==='StudentID')return src.StudentID;
       if(key==='Roll')return assignedRoll;
-      if(key==='FormID')return admissionId;
+      if(key==='AdmissionID')return admissionId;
       if(key==='রেজি:আইডি')return src.RegistrationID;
       if(key==='CreatedAt')return now_();
       if(key==='ApprovalStatus')return 'PENDING';
