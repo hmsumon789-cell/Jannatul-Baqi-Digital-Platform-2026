@@ -7803,7 +7803,7 @@ function getPublicAttendanceDirectory2026(token,personType){
 }
 function savePublicAttendanceStatus2026(token,payload){
  const ss=jbPublicAttendanceAuth2026_(token),p=payload||{},kind=String(p.personType||''),id=String(p.personId||'').trim(),date=String(p.date||''),event=String(p.eventType||''),status=String(p.status||''),academicYear=String(p.academicYear||'').trim();
- const ay=academicYear.match(/^(20\d{2})-(20\d{2})$/);if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!ay||Number(ay[1])<2005||Number(ay[1])>2029||Number(ay[2])!==Number(ay[1])+1||['আগমন','প্রস্থান'].indexOf(event)<0||['উপস্থিত','অনুপস্থিত'].indexOf(status)<0||['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'শিক্ষাবর্ষ, হাজিরার তারিখ বা অন্যান্য তথ্য সঠিক নয়।'};
+ const ay=academicYear.match(/^(20\d{2})-(20\d{2})$/);if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!ay||Number(ay[1])<2005||Number(ay[1])>2029||Number(ay[2])!==Number(ay[1])+1||['আগমন','প্রস্থান'].indexOf(event)<0||['উপস্থিত','অনুপস্থিত','ছুটি'].indexOf(status)<0||['student','teacher','staff'].indexOf(kind)<0)return {ok:false,message:'শিক্ষাবর্ষ, হাজিরার তারিখ বা অন্যান্য তথ্য সঠিক নয়।'};
  const person=getPublicAttendanceDirectory2026(token,kind).rows.find(x=>x.id===id);if(!person)return {ok:false,message:'এই প্রতিষ্ঠানের তালিকায় ID পাওয়া যায়নি।'};
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
