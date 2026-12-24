@@ -7863,11 +7863,20 @@ function updateDigitalAttendanceContact2026(token,payload){
       sh.getRange(1,newCol+1).setValue(newHeader);
       cols=[newCol];
     }
-    // সব বিদ্যমান সমজাতীয় যোগাযোগ কলাম একই মানে আপডেট করি,
-    // যাতে পুরোনো FormData/GuardianEmail বা Mobile মান আর ফিরে না আসে।
-    cols.forEach(function(col){sh.getRange(rowIndex+1,col+1).setValue(value);});
+    // যোগাযোগের কলামে ভুল/সংরক্ষিত dropdown validation থাকলে সেটি কখনো overwrite করব না।
+    // বিশেষ করে TenantAccount/অ্যাকাউন্ট পরিচয়-সংক্রান্ত validation অক্ষত থাকবে।
+    const writable=[],blocked=[];
+    cols.forEach(function(col){
+      const cell=sh.getRange(rowIndex+1,col+1),rule=cell.getDataValidation();
+      if(rule){blocked.push(heads[col]||('কলাম '+(col+1)));return;}
+      writable.push(col);
+    });
+    if(!writable.length){
+      return {ok:false,message:'যোগাযোগের উপযুক্ত কলামে Data Validation পাওয়া গেছে; নিরাপত্তার জন্য কোনো তথ্য পরিবর্তন করা হয়নি। শিটের '+blocked.join(', ')+' কলাম পরীক্ষা করুন।'};
+    }
+    writable.forEach(function(col){sh.getRange(rowIndex+1,col+1).setValue(value);});
     SpreadsheetApp.flush();
-    return {ok:true,field:field,value:value,message:(field==='email'?'ইমেইল':'মোবাইল নম্বর')+' আপডেট হয়েছে। শিটে পুরোনো মানের জায়গায় নতুন মান সংরক্ষিত হয়েছে। পরবর্তী হাজিরা নোটিফিকেশন এই তথ্য ব্যবহার করবে।'};
+    return {ok:true,field:field,value:value,message:(field==='email'?'ইমেইল':'মোবাইল নম্বর')+' আপডেট হয়েছে।'+(blocked.length?' Data Validation থাকা '+blocked.join(', ')+' কলাম নিরাপত্তার জন্য অপরিবর্তিত রাখা হয়েছে।':'')+' পরবর্তী হাজিরা নোটিফিকেশন এই তথ্য ব্যবহার করবে।'};
   }
   return {ok:false,message:'এই ID-র রেকর্ড পাওয়া যায়নি।'};
 }
