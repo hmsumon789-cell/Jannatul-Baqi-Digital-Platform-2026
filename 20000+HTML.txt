@@ -16718,7 +16718,7 @@ window.jbRsBuild=async function(){
       '<div class="jb-attendance-toolbar">'+
       '<label>হাজিরার ধরন<select id="jbAttendanceType2026" class="field" onchange="jbAttendanceLoad2026()"><option value="student">ছাত্র/ছাত্রী</option><option value="teacher">শিক্ষক/শিক্ষিকা</option></select></label>'+
       '<label>তারিখ<input id="jbAttendanceDate2026" class="field" type="date" value="'+today()+'" onchange="jbAttendanceLoad2026()"></label>'+
-      '<label>শ্রেণি/জামাত ফিল্টার<input id="jbAttendanceClassFilter2026" class="field" placeholder="যেমন: মিজান জামাত (৬ষ্ট)" oninput="jbAttendanceRender2026()"></label>'+
+      '<label>শ্রেণি/পদবী<select id="jbAttendanceClassFilter2026" class="field" onchange="jbAttendanceRender2026()"><option value="">সকল শ্রেণি/পদবী</option><option>প্লে শ্রেণি</option><option>শিশু শ্রেণি</option><option>আওয়াল জামাত (১ম)</option><option>ছানী জামাত (২য়)</option><option>ছালেছ জামাত (৩য়)</option><option>রাবে জামাত (৪র্থ)</option><option>পঞ্চম জামাত (৫ম)</option><option>মিজান জামাত (৬ষ্ট)</option><option>নাহবেমীর জামাত (৭ম)</option><option>কুদুরী জামাত (৮ম)</option><option>কাফিয়া জামাত (৯ম)</option><option>শরহে বেকায়া জামাত (১০ম)</option><option>হেদায়া জামাত (১১তম)</option><option>জালালাইন জামাত (১২তম)</option><option>মেশকাত জামাত (১৩তম)</option><option>দাওরায়ে হাদীস (তাকমিল-মাস্টার্স) জামাত (১৪তম)</option><option>দারুল ইফতা</option><option>হিফজুল কুরআন</option><option>আদর্শ নুরানী</option><option>ইসলামিক কিন্ডার গার্টেন</option></select></label>'+
       '<label>নাম / ID সার্চ<input id="jbAttendanceSearch2026" class="field" placeholder="নাম বা ID লিখুন" oninput="jbAttendanceRender2026()"></label>'+
       '</div>'+
       '<div class="jb-attendance-toolbar"><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(true)">☑ দৃশ্যমান সবাই নির্বাচন</button><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(false)">☐ নির্বাচন বাতিল</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'উপস্থিত\')">✓ সবাই উপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'অনুপস্থিত\')">✕ সবাই অনুপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceLoad2026()">↻ তালিকা রিফ্রেশ</button></div>'+
@@ -16741,7 +16741,7 @@ window.jbRsBuild=async function(){
   function filtered(){
     var q=String((el('jbAttendanceSearch2026')||{}).value||'').trim().toLowerCase();
     var cls=String((el('jbAttendanceClassFilter2026')||{}).value||'').trim().toLowerCase();
-    return people.filter(function(p){return (!q||(p.id+' '+p.name+' '+p.group).toLowerCase().indexOf(q)>=0)&&(!cls||p.group.toLowerCase().indexOf(cls)>=0)});
+    return people.filter(function(p){return (!q||(p.id+' '+p.name+' '+p.group).toLowerCase().indexOf(q)>=0)&&(!cls||p.group.trim().toLowerCase()===cls)});
   }
   window.jbAttendanceRender2026=function(){
     var body=el('jbAttendanceRows2026');if(!body)return;
@@ -16802,6 +16802,13 @@ window.jbRsBuild=async function(){
       people=(r.rows||[]).map(function(x){return identity(x,type)}).filter(function(x){return x.id&&x.name});
       // আগে যোগ করা কর্মচারী এই তালিকা রিফ্রেশে হারাবে না।
       (window.__jbAttendanceManual2026||[]).forEach(function(x){if(type==='staff')people.push(x)});
+      var classFilter=el('jbAttendanceClassFilter2026');
+      if(classFilter){
+        var selectedClass=String(classFilter.value||'');
+        var classOptions=type==='teacher'?Array.from(new Set(people.map(function(p){return String(p.group||'').trim()}).filter(Boolean))).sort():Array.from(classFilter.options).slice(1).map(function(o){return o.value||o.textContent});
+        classFilter.innerHTML='<option value="">'+(type==='teacher'?'সকল পদবী':'সকল শ্রেণি/জামাত')+'</option>'+classOptions.map(function(v){return '<option value="'+esc(v)+'">'+esc(v)+'</option>'}).join('');
+        if(classOptions.indexOf(selectedClass)>=0)classFilter.value=selectedClass;
+      }
       window.jbAttendanceRender2026();
       report('✅ '+people.length+' জনের তালিকা পাওয়া গেছে। যাদের হাজিরা নেবেন তাদের নির্বাচন করুন, তারপর সংরক্ষণ করুন।',true);
     }catch(e){
