@@ -15231,7 +15231,7 @@ window.jbCreatePreview=function(){var box=document.getElementById('jbMarksGrid20
     try{
       var r=await data(V('jbEcExam'),V('jbEcClass'));if(!r||!r.ok)throw new Error(r&&r.message||'তালিকা পাওয়া যায়নি');
       var rows=r.students||[];
-      el.innerHTML='<p>মোট সক্রিয় শিক্ষার্থী: <b>'+rows.length+'</b> | নিবন্ধিত: <b>'+rows.filter(function(x){return x.registered}).length+'</b></p><div style="overflow:auto"><table class="jb-et"><tr><th>নিবন্ধন</th><th>ID</th><th>নাম</th><th>শ্রেণি</th><th>মোবাইল</th><th>অবস্থা</th></tr>'+
+      el.innerHTML='<p>মোট সক্রিয় শিক্ষার্থী: <b>'+rows.length+'</b> | নিবন্ধিত: <b>'+rows.filter(function(x){return x.registered}).length+'</b></p><div class="jb-ec-dashboard-tablewrap"><table class="jb-et"><tr><th>নিবন্ধন</th><th>ID</th><th>নাম</th><th>শ্রেণি</th><th>মোবাইল</th><th>অবস্থা</th></tr>'+
         rows.map(function(x){var s=x.student||{};return '<tr><td>'+(x.registered?'✅':'—')+'</td><td>'+E(s.StudentID)+'</td><td>'+E(s.NameBN)+'</td><td>'+E(s.Class)+'</td><td>'+E(s.Mobile)+'</td><td>'+(x.registered?'নিবন্ধিত':'নিবন্ধিত নয়')+'</td></tr>'}).join('')+'</table></div>';
     }catch(e){el.innerHTML='<p>❌ '+E(e.message||e)+'</p>'}
   };
@@ -15298,7 +15298,7 @@ window.jbMkClassSubjects=function(){var cl=V('jbMkClass'),el=document.getElement
     'হিফজুল কুরআন':['কুরআন শরিফ ১-১০ পারা','কুরআন শরিফ ১১-২০ পারা','কুরআন শরিফ ১-৩০ পারা','কুরআন শরিফ পূর্ণ ৩০ পারা মুখস্ত','হাদিস-দোয়া মাসআলা','তাজবিদ'],
     'আদর্শ নুরানী':['নুরানী কায়দা','নুরানী নিসাব','ইসলামী ও আরবী শিক্ষা','বাংলা','অংক','ইংরেজী','হাতের লেখা','ছবি অংকন','ইসলামি তাহজিব','হাম্দ-নাত-গজল'],
     'ইসলামিক কিন্ডার গার্টেন':['নুরানী কায়দা','নুরানী নিসাব','ইসলামী ও আরবী শিক্ষা','বাংলা','অংক','ইংরেজী','হাতের লেখা','ছবি অংকন']};window.jbMkClassSubjectMap2026=map;var items=map[cl]||['কুরআন মাজীদ','হাদিস শরীফ','ফিকহ','আকাইদ','আরবি','বাংলা','ইংরেজি','গণিত','তাজবিদ','নাহু','সরফ'];var old=el.value;el.innerHTML='<option value="">বিষয় নির্বাচন</option>'+items.map(function(x){return '<option value="'+E(x)+'">'+E(x)+'</option>'}).join('');if(items.indexOf(old)>=0)el.value=old;};document.getElementById('jbMkClass')&&document.getElementById('jbMkClass').addEventListener('change',window.jbMkClassSubjects);window._jbMkRows=window._jbMkRows||[];
-window.jbMkRenderRows=function(){var rows=window._jbMkRows||[],max=Number(V('jbMkMaxMark')||100);document.getElementById('jbMkTable').innerHTML=rows.length?'<div style="overflow:auto"><table class="jb-et"><tr><th>নির্বাচন</th><th>সিস্টেম আইডি</th><th>নাম</th><th>নম্বর (০–'+max+')</th></tr>'+rows.map(function(x,i){var mv=String(x.mark==null?'':x.mark),fail=mv!==''&&Number(mv)<33;return '<tr><td><input type="checkbox" data-jbmkselect="'+i+'" '+(x.selected?'checked':'')+' onchange="jbMkToggleRow('+i+',this.checked)"></td><td>'+E(x.studentId)+'</td><td>'+E(x.name)+'</td><td><input type="number" min="0" max="'+max+'" data-jbmk="'+i+'" value="'+E(mv)+'" oninput="jbMkMarkColor(this)" style="'+(fail?'background:#ffe1e1;color:#b00020;border:2px solid #d00020;':'')+'">'+(fail?'<b style="color:#b00020;margin-left:6px">ফেল</b>':'')+'</td></tr>'}).join('')+'</table></div>':'<p>আইডি দিয়ে শিক্ষার্থী খুঁজুন অথবা পরীক্ষা ও শ্রেণি নির্বাচন করে পরীক্ষার্থী লোড করুন।';};
+window.jbMkRenderRows=function(){var rows=window._jbMkRows||[],max=Number(V('jbMkMaxMark')||100);document.getElementById('jbMkTable').innerHTML=rows.length?'<div class="jb-mk-tablewrap"><table class="jb-et"><tr><th>নির্বাচন</th><th>সিস্টেম আইডি</th><th>নাম</th><th>নম্বর (০–'+max+')</th></tr>'+rows.map(function(x,i){var mv=String(x.mark==null?'':x.mark),fail=mv!==''&&Number(mv)<33;return '<tr><td><input type="checkbox" data-jbmkselect="'+i+'" '+(x.selected?'checked':'')+' onchange="jbMkToggleRow('+i+',this.checked)"></td><td>'+E(x.studentId)+'</td><td>'+E(x.name)+'</td><td><input type="number" min="0" max="'+max+'" data-jbmk="'+i+'" value="'+E(mv)+'" oninput="jbMkMarkColor(this)" style="'+(fail?'background:#ffe1e1;color:#b00020;border:2px solid #d00020;':'')+'">'+(fail?'<b style="color:#b00020;margin-left:6px">ফেল</b>':'')+'</td></tr>'}).join('')+'</table></div>':'<p>আইডি দিয়ে শিক্ষার্থী খুঁজুন অথবা পরীক্ষা ও শ্রেণি নির্বাচন করে পরীক্ষার্থী লোড করুন।';};
 window.jbMkMarkColor=function(el){if(!el)return;var fail=String(el.value||'').trim()!==''&&Number(el.value)<33;el.style.background=fail?'#ffe1e1':'';el.style.color=fail?'#b00020':'';el.style.border=fail?'2px solid #d00020':'';var old=el.parentNode.querySelector('[data-jbmk-fail]');if(fail){if(!old){old=document.createElement('b');old.setAttribute('data-jbmk-fail','1');old.style.cssText='color:#b00020;margin-left:6px';old.textContent='ফেল';el.parentNode.appendChild(old)}}else if(old)old.remove();};window.jbMkToggleRow=function(i,checked){if(window._jbMkRows[i])window._jbMkRows[i].selected=!!checked;};
 window.jbMkFindStudent=async function(){if(!ensureToken())return;var q=V('jbMkStudentId').trim(),box=document.getElementById('jbMkStudentLookup');if(!q){msg('সিস্টেম আইডি অথবা ভর্তি আইডি লিখুন।');return}box.innerHTML='⏳ তথ্য খোঁজা হচ্ছে...';try{var r=await call('findExamDashboardStudent',token,q);if(!r||!r.ok){box.innerHTML='<p>'+E((r&&r.message)||'শিক্ষার্থী পাওয়া যায়নি।')+'</p>';return}window._jbMkFoundStudent=r.student;var s=r.student||{};function set(id,v){var el=document.getElementById(id);if(el)el.value=v||''}set('jbMkPName',s.NameBN);set('jbMkPDob',s.DOB);set('jbMkPAdmissionDate',s.AdmissionDate);set('jbMkPFather',s.FatherBN);set('jbMkPAddress',s.Address);set('jbMkPMobile',s.Mobile);set('jbMkPEmail',s.Email);set('jbMkPClass',s.Class);set('jbMkPRoll',s.Roll);box.innerHTML='<div class="jb-em-note"><b>শিক্ষার্থীর তথ্য</b><p>সিস্টেম আইডি: '+E(s.StudentID||'')+' | ভর্তি আইডি: '+E(s.FormID||s.AdmissionID||'')+' | শিক্ষাবর্ষ: '+E(s.AcademicYear||s.Session||'')+'</p><label><input type="checkbox" id="jbMkIncludeFound" onchange="jbMkToggleFoundStudent(this.checked)"> এই শিক্ষার্থীকে নম্বর প্রদানের তালিকায় রাখুন</label></div>';if(s.Class){var c=document.getElementById('jbMkClass');if(c&&Array.prototype.some.call(c.options,function(o){return o.value===s.Class}))c.value=s.Class;window.jbMkClassSubjects&&window.jbMkClassSubjects()}}catch(e){box.innerHTML='<p>তথ্য আনা যায়নি: '+E(e.message||e)+'</p>'}};
 window.jbMkToggleFoundStudent=function(checked){var s=window._jbMkFoundStudent;if(!s)return;var rows=window._jbMkRows||[],id=String(s.StudentID||'').trim();if(!id){msg('এই ভর্তি আইডির সঙ্গে সিস্টেম আইডি যুক্ত নেই।');return}var at=rows.findIndex(function(x){return String(x.studentId)===id});if(checked){if(at>=0)rows[at].selected=true;else rows.push({studentId:id,name:s.NameBN||s.NameEN||'',mark:'',selected:true,source:'lookup'});if(!V('jbMkClass')&&s.Class)document.getElementById('jbMkClass').value=String(s.Class);if(!V('jbMkYear')&&(s.AcademicYear||s.Session))document.getElementById('jbMkYear').value=String(s.AcademicYear||s.Session);}else if(at>=0){if(rows[at].source==='lookup')rows.splice(at,1);else rows[at].selected=false;}window._jbMkRows=rows;window.jbMkRenderRows();};
@@ -19484,10 +19484,25 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
 #jbEcList .jb-ec-registered{color:#176b37;background:#e1f5e7;border-radius:6px;padding:4px 7px;display:inline-block}
 #jbEcList .jb-ec-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
 #jbEcList .jb-ec-actions button{padding:6px 9px;white-space:nowrap}
-#jbEcList .jb-ec-table-wrap{width:100%;overflow:auto}
-#jbEcList .jb-ec-table{width:100%;border-collapse:collapse;min-width:760px}
+/* পরীক্ষার্থী ও নম্বর তালিকার স্ক্রল শুধু টেবিলের ভিতরে থাকবে; বাইরের ড্যাশবোর্ড স্ক্রল অপরিবর্তিত */
+#jbEcList .jb-ec-table-wrap,#jbEcList .jb-ec-dashboard-tablewrap{
+  width:100%;max-height:min(58vh,620px);overflow:auto;position:relative;
+  overscroll-behavior:contain;isolation:isolate;
+}
+#jbEcList .jb-ec-table{width:100%;border-collapse:separate;border-spacing:0;min-width:760px}
 #jbEcList .jb-ec-table th,#jbEcList .jb-ec-table td{border:1px solid #999;padding:7px;text-align:center}
-#jbEcList .jb-ec-table th{background:var(--accent);color:#fff}
+#jbEcList .jb-ec-table th{background:var(--accent);color:#fff;position:sticky;top:0;z-index:3}
+#jbEcList .jb-ec-dashboard-tablewrap{max-width:100%}
+#jbEcList .jb-et{min-width:760px}
+#jbEcList .jb-et tr:first-child th{position:sticky;top:0;z-index:3;background:var(--accent,#8b5e00);color:#fff}
+#jbExamMarksWin2026 .jb-mk-tablewrap{
+  width:100%;max-height:min(58vh,620px);overflow:auto;margin-top:10px;
+  position:relative;overscroll-behavior:contain;isolation:isolate;
+}
+#jbExamMarksWin2026 .jb-mk-tablewrap .jb-et{min-width:760px}
+#jbExamMarksWin2026 .jb-mk-tablewrap .jb-et tr:first-child th{
+  position:sticky;top:0;z-index:3;background:var(--accent,#8b5e00);color:#fff
+}
 </style>
 <script id="jb-exam-candidate-pending-workflow-20261025">
 (function(){
@@ -19649,10 +19664,15 @@ body.offwhite #institutionDocumentary2026 .institution-documentary-footnote{
 #jbResultEntryWin20261025 .jb-re-subject-box{border:1px solid #999;border-radius:8px;padding:8px;max-height:150px;overflow:auto;background:var(--panel,#fff)}
 #jbResultEntryWin20261025 .jb-re-subject-box label{display:flex;flex-direction:row;align-items:center;gap:7px;padding:3px 0}
 #jbResultEntryWin20261025 .jb-re-subject-box input{width:auto}
-#jbResultEntryWin20261025 .jb-re-tablewrap{overflow:auto;margin-top:12px}
-#jbResultEntryWin20261025 table{width:100%;border-collapse:collapse;min-width:800px}
+#jbResultEntryWin20261025 .jb-re-tablewrap{
+  width:100%;max-height:min(58vh,620px);overflow:auto;margin-top:12px;
+  position:relative;overscroll-behavior:contain;isolation:isolate;
+}
+#jbResultEntryWin20261025 table{width:100%;border-collapse:separate;border-spacing:0;min-width:800px}
 #jbResultEntryWin20261025 th,#jbResultEntryWin20261025 td{border:1px solid #999;padding:7px;text-align:center}
-#jbResultEntryWin20261025 th{background:var(--accent,#8b5e00);color:#fff}
+#jbResultEntryWin20261025 th{
+  background:var(--accent,#8b5e00);color:#fff;position:sticky;top:0;z-index:4
+}
 #jbResultEntryWin20261025 .jb-re-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
 #jbResultEntryWin20261025 .jb-re-pending{color:#8b4b00;background:#fff0c2;font-weight:900;padding:4px 7px;border-radius:6px}
 #jbResultEntryWin20261025 .jb-re-saved{color:#176b37;background:#e0f5e7;font-weight:900;padding:4px 7px;border-radius:6px}
