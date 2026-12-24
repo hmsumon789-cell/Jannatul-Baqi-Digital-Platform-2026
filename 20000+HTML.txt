@@ -16688,8 +16688,14 @@ window.jbRsBuild=async function(){
 #winBody .jb-attendance-table th{position:sticky;top:0;background:var(--panel);z-index:1}
 #winBody .jb-attendance-table select{min-width:110px;max-width:100%;padding:6px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text)}
 #winBody .jb-attendance-status{padding:10px;border:2px solid var(--border);border-radius:10px;font-weight:800}
-#winBody .jb-attendance-methods{display:flex;gap:5px;flex-wrap:wrap;min-width:270px}
-#winBody .jb-att-method{border:1px solid #b58b32;border-radius:18px;padding:6px 9px;background:transparent;color:var(--text);font-weight:800;cursor:pointer;white-space:nowrap}
+#winBody .jb-attendance-methods{display:flex;gap:5px;flex-wrap:wrap;min-width:220px}
+#winBody .jb-att-method{border:1px solid #b58b32;border-radius:10px;padding:7px 8px;background:transparent;color:var(--text);font-weight:800;cursor:pointer;white-space:nowrap}
+#winBody .jb-att-row-save{width:34px;height:34px;border:1px solid #b58b32;border-radius:50%;background:linear-gradient(135deg,#0a6846,#d6b34a);color:#fff;font-size:17px;font-weight:900;cursor:pointer}
+#jbAttendanceMethodModal2026,#jbAttendanceCameraModal2026{position:fixed;inset:0;z-index:1000001;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+#jbAttendanceMethodModal2026 .jb-att-method-card,#jbAttendanceCameraModal2026 .jb-att-method-card{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fffef8;color:#183324;border-radius:16px;padding:18px;box-shadow:0 15px 55px rgba(0,0,0,.4)}
+#jbAttendanceCameraModal2026 video{display:block;width:100%;max-height:55vh;object-fit:cover;background:#111;border-radius:12px;margin:10px 0}
+#jbAttendanceMethodModal2026 .jb-att-method-info,#jbAttendanceCameraModal2026 .jb-att-method-info{padding:10px;margin:10px 0;background:#f2ead4;border-radius:10px;color:#493a1c;font-size:13px}
+#jbAttendanceMethodModal2026 .jb-att-sign-actions,#jbAttendanceCameraModal2026 .jb-att-sign-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 #winBody .jb-att-method.active{background:linear-gradient(135deg,#a87919,#e6c66f);color:#201600;border-color:#8b6415}
 #winBody .jb-att-method-label{display:block;margin-top:4px;font-weight:700;color:var(--muted)}
 #winBody .jb-att-device-modes{display:flex;gap:9px;flex-wrap:wrap}
@@ -16723,7 +16729,7 @@ window.jbRsBuild=async function(){
       '</div>'+
       '<div class="jb-attendance-toolbar"><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(true)">☑ দৃশ্যমান সবাই নির্বাচন</button><button type="button" class="secondary" onclick="jbAttendanceSelectVisible2026(false)">☐ নির্বাচন বাতিল</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'উপস্থিত\')">✓ সবাই উপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceSetVisibleStatus2026(\'অনুপস্থিত\')">✕ সবাই অনুপস্থিত</button><button type="button" class="secondary" onclick="jbAttendanceLoad2026()">↻ তালিকা রিফ্রেশ</button></div>'+
       '<div id="jbAttendanceFeedback2026" class="jb-attendance-status" aria-live="polite">⏳ হাজিরার তালিকা লোড হচ্ছে...</div>'+
-      '<div class="jb-attendance-table-wrap"><table class="jb-attendance-table"><thead><tr><th>নির্বাচন</th><th>আইডি</th><th>নাম</th><th>শ্রেণি/পদবি</th><th>হাজিরার অবস্থা</th><th>হাজিরার পদ্ধতি</th></tr></thead><tbody id="jbAttendanceRows2026"><tr><td colspan="6" style="text-align:center;padding:20px">তালিকা লোড হচ্ছে...</td></tr></tbody></table></div>'+
+      '<div class="jb-attendance-table-wrap"><table class="jb-attendance-table"><thead><tr><th>নির্বাচন</th><th>আইডি</th><th>নাম</th><th>শ্রেণি/পদবি</th><th>হাজিরার অবস্থা</th><th>পদ্ধতি নির্বাচন</th><th>সেভ</th></tr></thead><tbody id="jbAttendanceRows2026"><tr><td colspan="6" style="text-align:center;padding:20px">তালিকা লোড হচ্ছে...</td></tr></tbody></table></div>'+
       '<div class="jb-attendance-toolbar"><button type="button" class="primary" onclick="jbAttendanceSave2026()">💾 নির্বাচিত হাজিরা সংরক্ষণ</button><button type="button" class="secondary" onclick="jbAttendanceLoadHistory2026()">🧾 এই তারিখের সংরক্ষিত হাজিরা</button></div>'+
       '<div id="jbAttendanceHistory2026"></div>'+
       '<div class="card" style="padding:12px"><b>কর্মচারীর হাজিরা</b><div class="form-grid" style="margin-top:8px"><label>কর্মচারী ID<input id="jbAttendanceStaffID2026" class="field" placeholder="কর্মচারী ID"></label><label>কর্মচারীর নাম<input id="jbAttendanceStaffName2026" class="field" placeholder="নাম"></label><label>অবস্থা<select id="jbAttendanceStaffStatus2026" class="field"><option>উপস্থিত</option><option>অনুপস্থিত</option><option>ছুটি</option></select></label></div><button type="button" class="secondary" style="margin-top:8px" onclick="jbAttendanceAddStaff2026()">＋ কর্মচারীর হাজিরা তালিকায় যোগ</button></div>'+
@@ -16746,10 +16752,10 @@ window.jbRsBuild=async function(){
   window.jbAttendanceRender2026=function(){
     var body=el('jbAttendanceRows2026');if(!body)return;
     var rows=filtered();
-    if(!rows.length){body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:20px">কোনো রেকর্ড পাওয়া যায়নি। তালিকা রিফ্রেশ করুন বা কর্মচারীর তথ্য নিচে যোগ করুন।</td></tr>';return}
+    if(!rows.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;padding:20px">কোনো রেকর্ড পাওয়া যায়নি। তালিকা রিফ্রেশ করুন বা কর্মচারীর তথ্য নিচে যোগ করুন।</td></tr>';return}
     body.innerHTML=rows.map(function(p,i){
       var key=esc(p.type+'|'+p.id);
-      return '<tr data-jb-attendance-key="'+key+'"><td><input type="checkbox" class="jb-attendance-check" data-key="'+key+'"></td><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.group||p.branch||'—')+'</td><td><select class="jb-attendance-status-select" data-key="'+key+'"><option value="উপস্থিত">উপস্থিত</option><option value="অনুপস্থিত">অনুপস্থিত</option><option value="ছুটি">ছুটি</option></select></td><td><div class="jb-attendance-methods"><button type="button" class="jb-att-method" data-key="'+key+'" data-method="স্বাক্ষর" onclick="jbAttendanceMethod2026(\''+key+'\',\'স্বাক্ষর\')">✍️ স্বাক্ষর</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফিংগারপ্রিন্ট" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফিংগারপ্রিন্ট\')">☝️ ফিংগারপ্রিন্ট</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফেস" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফেস\')">📷 ফেস</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="চোখের আইরিশ" onclick="jbAttendanceMethod2026(\''+key+'\',\'চোখের আইরিশ\')">👁️ চোখের আইরিশ</button></div><small class="jb-att-method-label" data-key="'+key+'">পদ্ধতি নির্বাচন করুন</small></td></tr>';
+      return '<tr data-jb-attendance-key="'+key+'"><td><input type="checkbox" class="jb-attendance-check" data-key="'+key+'" aria-label="নির্বাচন"></td><td>'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.group||p.branch||'—')+'</td><td><select class="jb-attendance-status-select" data-key="'+key+'"><option value="উপস্থিত">উপস্থিত</option><option value="অনুপস্থিত">অনুপস্থিত</option><option value="ছুটি">ছুটি</option></select></td><td><div class="jb-attendance-methods"><button type="button" class="jb-att-method" data-key="'+key+'" data-method="স্বাক্ষর" onclick="jbAttendanceMethod2026(\''+key+'\',\'স্বাক্ষর\')">✍️ স্বাক্ষর</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফিংগারপ্রিন্ট" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফিংগারপ্রিন্ট\')">☝️ ফিংগার</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="ফেস" onclick="jbAttendanceMethod2026(\''+key+'\',\'ফেস\')">📷 ফেস</button><button type="button" class="jb-att-method" data-key="'+key+'" data-method="চোখের আইরিশ" onclick="jbAttendanceMethod2026(\''+key+'\',\'চোখের আইরিশ\')">👁️ আইরিশ</button></div><small class="jb-att-method-label" data-key="'+key+'">পদ্ধতি নির্বাচন করুন</small></td><td><button type="button" class="jb-att-row-save" title="এই ব্যক্তির হাজিরা সেভ করুন" aria-label="হাজিরা সেভ" onclick="jbAttendanceSaveOne2026(\''+key+'\')">💾</button></td></tr>';
     }).join('');
   };
   window.jbAttendanceSetDeviceMode2026=function(mode){
@@ -16784,10 +16790,43 @@ window.jbRsBuild=async function(){
   window.jbAttendanceMethod2026=function(key,method){
     if(['স্বাক্ষর','ফিংগারপ্রিন্ট','ফেস','চোখের আইরিশ'].indexOf(method)<0)return;
     attendanceMethods[key]=method;
-    if(method==='স্বাক্ষর'){window.jbAttendanceOpenSign2026(key);}
     document.querySelectorAll('.jb-att-method[data-key="'+CSS.escape(key)+'"]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-method')===method);});
-    var label=document.querySelector('.jb-att-method-label[data-key="'+CSS.escape(key)+'"]');if(label)label.textContent='নির্বাচিত পদ্ধতি: '+method;
+    var label=document.querySelector('.jb-att-method-label[data-key="'+CSS.escape(key)+'"]');
     var check=document.querySelector('.jb-attendance-check[data-key="'+CSS.escape(key)+'"]');if(check)check.checked=true;
+    if(method==='স্বাক্ষর'){window.jbAttendanceOpenSign2026(key);return;}
+    if(method==='ফিংগারপ্রিন্ট'){window.jbAttendanceOpenFingerprint2026(key);return;}
+    window.jbAttendanceOpenCamera2026(key,method);
+    if(label)label.textContent='নির্বাচিত পদ্ধতি: '+method;
+  };
+  window.jbAttendanceOpenFingerprint2026=function(key){
+    var person=people.find(function(p){return p.type+'|'+p.id===key});if(!person)return;
+    var old=document.getElementById('jbAttendanceMethodModal2026');if(old)old.remove();
+    var modal=document.createElement('div');modal.id='jbAttendanceMethodModal2026';
+    modal.innerHTML='<div class="jb-att-method-card"><h3>☝️ ফিংগারপ্রিন্ট</h3><p><b>'+esc(person.name)+'</b> — '+esc(person.id)+'</p><div class="jb-att-method-info">এই ব্রাউজার থেকে সরাসরি ডিভাইসের ফিঙ্গারপ্রিন্ট সেন্সর পড়া যায় না। প্রকৃত ফিঙ্গারপ্রিন্ট যাচাই চালু করতে সমর্থিত বায়োমেট্রিক ডিভাইস ও নিরাপদ WebAuthn সার্ভার যাচাই প্রয়োজন।</div><div class="jb-att-sign-actions"><button type="button" class="secondary" onclick="document.getElementById(\'jbAttendanceMethodModal2026\').remove()">বন্ধ করুন</button><button type="button" class="primary" onclick="jbAttendanceConfirmMethod2026(\''+key+'\',\'ফিংগারপ্রিন্ট\')">পদ্ধতি নিশ্চিত করুন</button></div></div>';
+    document.body.appendChild(modal);
+  };
+  window.jbAttendanceConfirmMethod2026=function(key,method){
+    var label=document.querySelector('.jb-att-method-label[data-key="'+CSS.escape(key)+'"]');if(label)label.textContent='✓ নির্বাচিত পদ্ধতি: '+method;
+    var modal=document.getElementById('jbAttendanceMethodModal2026');if(modal)modal.remove();
+  };
+  window.jbAttendanceOpenCamera2026=async function(key,method){
+    var person=people.find(function(p){return p.type+'|'+p.id===key});if(!person)return;
+    var old=document.getElementById('jbAttendanceCameraModal2026');if(old){if(old._stream)old._stream.getTracks().forEach(function(t){t.stop()});old.remove();}
+    var modal=document.createElement('div');modal.id='jbAttendanceCameraModal2026';
+    modal.innerHTML='<div class="jb-att-method-card"><h3>'+(method==='ফেস'?'📷 ফেস ক্যামেরা':'👁️ আইরিশ ক্যামেরা')+'</h3><p><b>'+esc(person.name)+'</b> — '+esc(person.id)+'</p><video id="jbAttendanceCameraVideo2026" autoplay playsinline muted></video><div class="jb-att-method-info">সামনের ক্যামেরা চালু হবে। এটি ক্যামেরা প্রিভিউ/ম্যানুয়াল নিশ্চিতকরণ; স্বয়ংক্রিয় মুখ বা আইরিশ পরিচয় শনাক্তকরণ নয়।</div><div class="jb-att-sign-actions"><button type="button" class="secondary" id="jbAttendanceCameraClose2026">বন্ধ</button><button type="button" class="primary" id="jbAttendanceCameraConfirm2026" disabled>ক্যামেরা নিশ্চিত করুন</button></div><div id="jbAttendanceCameraStatus2026" class="jb-att-method-info">ক্যামেরার অনুমতি চাওয়া হচ্ছে...</div></div>';
+    document.body.appendChild(modal);
+    function stop(){if(modal._stream){modal._stream.getTracks().forEach(function(t){t.stop()});modal._stream=null;}modal.remove();}
+    document.getElementById('jbAttendanceCameraClose2026').onclick=stop;
+    try{
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('এই ব্রাউজারে ক্যামেরা সুবিধা নেই। HTTPS সংযোগে খুলুন।');
+      var stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});
+      modal._stream=stream;
+      var video=document.getElementById('jbAttendanceCameraVideo2026');if(!video){stop();return;}
+      video.srcObject=stream;await video.play();
+      var confirm=document.getElementById('jbAttendanceCameraConfirm2026');if(confirm)confirm.disabled=false;
+      var status=document.getElementById('jbAttendanceCameraStatus2026');if(status)status.textContent='✅ সামনের ক্যামেরা চালু হয়েছে। যাচাই শেষে নিশ্চিত করুন।';
+      confirm.onclick=function(){window.jbAttendanceConfirmMethod2026(key,method);stop();};
+    }catch(e){var status=document.getElementById('jbAttendanceCameraStatus2026');if(status)status.textContent='❌ ক্যামেরা চালু হয়নি: '+(e&&e.message?e.message:e)+'। ব্রাউজারের ক্যামেরা অনুমতি দিন এবং HTTPS ব্যবহার করুন।';}
   };
   window.jbAttendanceSelectVisible2026=function(on){filtered().forEach(function(p){var k=p.type+'|'+p.id;var c=document.querySelector('.jb-attendance-check[data-key="'+CSS.escape(k)+'"]');if(c)c.checked=!!on})};
   window.jbAttendanceSetVisibleStatus2026=function(status){filtered().forEach(function(p){var k=p.type+'|'+p.id;var s=document.querySelector('.jb-attendance-status-select[data-key="'+CSS.escape(k)+'"]');if(s)s.value=status})};
@@ -16827,6 +16866,27 @@ window.jbRsBuild=async function(){
     var c=document.querySelector('.jb-attendance-check[data-key="'+CSS.escape('staff|'+id)+'"]');if(c)c.checked=true;
     var s=document.querySelector('.jb-attendance-status-select[data-key="'+CSS.escape('staff|'+id)+'"]');if(s)s.value=status;
     report('✅ কর্মচারী তালিকায় যোগ হয়েছে। এখন নির্বাচিত হাজিরা সংরক্ষণ করুন।',true);
+  };
+  window.jbAttendanceSaveOne2026=async function(key){
+    var p=people.find(function(x){return x.type+'|'+x.id===key});if(!p){report('❌ তালিকার ব্যক্তি পাওয়া যায়নি।',false);return;}
+    var date=String((el('jbAttendanceDate2026')||{}).value||'').trim();
+    var statusEl=document.querySelector('.jb-attendance-status-select[data-key="'+CSS.escape(key)+'"]');
+    var status=statusEl?statusEl.value:'উপস্থিত',method=attendanceMethods[key]||'';
+    if(!date){report('❌ আগে তারিখ নির্বাচন করুন।',false);return;}
+    if(!method){report('❌ '+p.name+'-এর জন্য স্বাক্ষর/ফিংগার/ফেস/আইরিশ পদ্ধতি নির্বাচন করুন।',false);return;}
+    if(method==='স্বাক্ষর'&&!attendanceSignatures[key]){report('❌ আগে স্বাক্ষর সম্পন্ন করুন।',false);return;}
+    var btn=document.querySelector('.jb-att-row-save[onclick="jbAttendanceSaveOne2026(\\''+key+'\\')"]');if(btn){btn.disabled=true;btn.textContent='…';}
+    try{
+      var existing=[];try{var hr=await call('getSheetData',token,'ATTENDANCE',5000);if(hr&&hr.ok)existing=hr.rows||[]}catch(ignore){}
+      var kind=p.type==='student'?'ছাত্র/ছাত্রী':p.type==='teacher'?'শিক্ষক/শিক্ষিকা':'স্টাফ/কর্মচারী';
+      var attendanceId='ATT-'+date.replace(/-/g,'')+'-'+p.id.replace(/[^A-Za-z0-9-]/g,'').slice(0,24);
+      var note='ধরন: '+kind+(p.branch?' | শাখা: '+p.branch:'')+' | ডিভাইস: '+(attendanceDeviceMode==='office'?'অফিস ডিভাইস':'নিজস্ব ডিভাইস')+' | পদ্ধতি: '+method+(method==='স্বাক্ষর'?' | স্বাক্ষর-ছবি: '+attendanceSignatures[key]:'');
+      var data={AttendanceID:attendanceId,StudentID:p.id,Date:date,Status:status,Class:p.group||'',Branch:p.branch||'',Note:note};
+      var old=existing.find(function(x){return String(x.Date||'').slice(0,10)===date&&String(x.StudentID||'')===p.id&&String(x.Note||'').indexOf('ধরন: '+kind)===0});
+      var saved=old&&old.Serial?await call('updateRecord',token,'ATTENDANCE',old.Serial,data):await call('saveRecord',token,'ATTENDANCE',data);
+      if(saved&&saved.ok){report('✅ '+p.name+'-এর হাজিরা সেভ হয়েছে।',true);if(btn){btn.textContent='✓';btn.disabled=false;}}
+      else throw new Error(saved&&saved.message||'সেভ করা যায়নি।');
+    }catch(e){report('❌ '+p.name+'-এর হাজিরা সেভ হয়নি: '+(e&&e.message?e.message:e),false);if(btn){btn.textContent='💾';btn.disabled=false;}}
   };
   window.jbAttendanceSave2026=async function(){
     var date=String((el('jbAttendanceDate2026')||{}).value||'').trim();
