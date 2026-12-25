@@ -31,7 +31,7 @@ let deferredInstall=null;let pinVerified=false;let swReady=false;
 function showHint(message){hint.textContent=message;hint.style.display='block'}
 if('serviceWorker' in navigator&&!window.matchMedia('(display-mode: standalone)').matches){navigator.serviceWorker.getRegistrations().then(function(regs){regs.filter(function(r){return new URL(r.scope).pathname.startsWith('/diary/');}).forEach(function(r){r.unregister();});}).catch(function(){});}
 window.addEventListener('message',async function(event){
-  if(event.source!==frame.contentWindow||!event.data||event.data.type!=='JB_DAILY_LEDGER_PIN_OK_2026'||pinVerified)return;
+  if(event.source===window||!event.data||event.data.type!=='JB_DAILY_LEDGER_PIN_OK_2026'||pinVerified)return;
   pinVerified=true;
   try{
     const manifestLink=document.createElement('link');manifestLink.rel='manifest';manifestLink.href='/diary-manifest.json';document.head.appendChild(manifestLink);
