@@ -1889,8 +1889,8 @@ function syncSearchSignal(where){const sig=$(where==='login'?'loginSignal':'appS
 function fillClasses(c){/* class list is available through module forms */}
 function togglePassword(){const x=$('password');x.type=x.type==='password'?'text':'password'}
 async function login(){  const u=$('username')?.value.trim()||'', p=$('password')?.value||'';  const btn=$('mainLoginBtn');
-  var dailyLinkPopup=reserveDailyLedgerPopup2026();
   if(!u||!p){window.toast('ইউজার নেম ও পাসওয়ার্ড দিন।');return;}
+  var dailyLinkPopup=reserveDailyLedgerPopup2026();
   if(btn){btn.disabled=true;btn.dataset.oldText=btn.textContent;btn.textContent='⏳ লগইন হচ্ছে...';}
   try{
     if(typeof google==='undefined'||!google.script||!google.script.run)throw new Error('Apps Script সংযোগ পাওয়া যায়নি। এই HTML ফাইলটি Apps Script Web App হিসেবে Deploy করুন।');
@@ -1910,6 +1910,7 @@ async function login(){  const u=$('username')?.value.trim()||'', p=$('password'
     $('otpMsg').textContent=(r.message||'OTP পাঠানো হয়েছে।')+' '+(r.emailMask||'');
     const first=$('otpBoxes')?.firstElementChild;if(first)first.focus();
   }catch(e){
+    closeReservedDailyLedgerPopup2026(dailyLinkPopup);
     window.toast('লগইন সার্ভার ত্রুটি: '+(e&&e.message?e.message:e));
   }finally{
     if(btn){btn.disabled=false;btn.textContent=btn.dataset.oldText||'লগইন';}
