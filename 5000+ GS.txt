@@ -27,7 +27,7 @@ const SHEETS = {
   CONFIG:'CONFIG', AUDIT:'AUDIT', OTP_LOG:'OTP_LOG', EXECUTIVES:'EXECUTIVES',
   ADVISERS:'ADVISERS', FOUNDERS:'FOUNDERS', LOCATION_MASTER:'LOCATION_MASTER',
   MADRASAS:'MADRASAS', SALARY:'SALARY', CERTIFICATES:'CERTIFICATES',
-  ID_CARDS:'ID_CARDS', ADMIT_CARDS:'ADMIT_CARDS', RECEIPTS:'RECEIPTS', ONLINE_SERVICES:'ONLINE_SERVICES', CUSTOM_DOMAINS:'CUSTOM_DOMAINS'
+  ID_CARDS:'ID_CARDS', ADMIT_CARDS:'ADMIT_CARDS', RECEIPTS:'RECEIPTS', ONLINE_SERVICES:'ONLINE_SERVICES', CUSTOM_DOMAINS:'CUSTOM_DOMAINS', DAILY_INFO:'সুপার অ্যাডমিনের ডেইলি তথ্য'
 };
 
 const HEADERS = {
@@ -61,7 +61,8 @@ const HEADERS = {
   ADMIT_CARDS:['Serial','AdmitID','StudentID','Exam','IssueDate','Data'],
   RECEIPTS:['Serial','ReceiptID','RefID','Type','Amount','Date','Data'],
   ONLINE_SERVICES:['Serial','ServiceID','ServiceCode','DocKey','PersonID','Name','Title','IssueDate','PdfFileId','PdfUrl','Data','HTML','Status','CreatedAt'],
-  CUSTOM_DOMAINS:['Serial','DomainID','Domain','AccountType','Username','AccountID','VerificationToken','Status','RequestedAt','VerifiedAt','ReviewedBy','ReviewedAt','Note']
+  CUSTOM_DOMAINS:['Serial','DomainID','Domain','AccountType','Username','AccountID','VerificationToken','Status','RequestedAt','VerifiedAt','ReviewedBy','ReviewedAt','Note'],
+  'সুপার অ্যাডমিনের ডেইলি তথ্য':['Serial','EntryID','Date','Type','Amount','Description','CashAfter','SuperAdminSignature','OtherSignature','CreatedBy','CreatedAt']
 };
 
 function getApprovedLoginWebAppUrl2026() {
@@ -7917,3 +7918,87 @@ function saveDigitalAttendanceEvent2026(token,payload){
   return {ok:true,emailSent:emailSent,smsQueued:smsQueued,whatsappQueued:waQueued,verificationStatus:data.VerificationStatus,message:'রেকর্ড সংরক্ষিত। ইমেইল পাঠানো: '+emailSent+'; SMS Queue: '+smsQueued+'; WhatsApp Queue: '+waQueued+'.'};
 }
 /* ===== END DIGITAL ATTENDANCE NOTIFICATIONS ===== */
+
+
+/* ===== SUPER ADMIN PRIVATE DAILY LEDGER — 2026-12-25 ===== */
+function superAdminDailyLedgerSheet2026_(){
+  const ss=masterSpreadsheet_();
+  const headers=['Serial','EntryID','Date','Type','Amount','Description','CashAfter','SuperAdminSignature','OtherSignature','CreatedBy','CreatedAt'];
+  return ensureSheet_(ss,'সুপার অ্যাডমিনের ডেইলি তথ্য',headers);
+}
+function requireSuperAdminDailyLedgerAccess2026_(token,accessToken){
+  const session=auth_(token);
+  if(!isSuperAdmin_(token))throw new Error('শুধু Super Admin এই ব্যক্তিগত হিসাব দেখতে বা সংরক্ষণ করতে পারবেন।');
+  const key=String(accessToken||'').trim();
+  if(!key)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+  const raw=CacheService.getScriptCache().get('JB_DAILY_LEDGER_ACCESS_2026:'+key);
+  if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+  let grant={};try{grant=JSON.parse(raw);}catch(e){}
+  if(String(grant.username||'').toLowerCase()!==String(session.username||'').toLowerCase())throw new Error('এই হিসাবের প্রবেশ অনুমতি আপনার অ্যাকাউন্টের জন্য নয়।');
+  return session;
+}
+function verifySuperAdminDailyLedger2026(token,pin){
+  try{
+    const session=auth_(token);
+    if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin প্রবেশ করতে পারবেন।'};
+    const cache=CacheService.getScriptCache(),user=String(session.username||'').toLowerCase();
+    const rateKey='JB_DAILY_LEDGER_PIN_TRIES_2026:'+hash_(user).slice(0,20);
+    const tries=Number(cache.get(rateKey)||0);
+    if(tries>=5)return {ok:false,message:'নিরাপত্তার জন্য প্রবেশ সাময়িক বন্ধ আছে। ১০ মিনিট পর চেষ্টা করুন।'};
+    if(hash_(String(pin||''))!=='0d685d0e6c2a2d4513de2125b3acec7650aef3fa246f77d9ed2ca120e3db297d'){
+      cache.put(rateKey,String(tries+1),600);
+      return {ok:false,message:'নিরাপত্তা কোড সঠিক নয়।'};
+    }
+    cache.remove(rateKey);
+    superAdminDailyLedgerSheet2026_();
+    const accessToken=Utilities.getUuid();
+    cache.put('JB_DAILY_LEDGER_ACCESS_2026:'+accessToken,JSON.stringify({username:session.username,createdAt:Date.now()}),1800);
+    return {ok:true,accessToken:accessToken,message:'প্রবেশ অনুমোদিত।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+function getSuperAdminDailyLedger2026(token,accessToken){
+  try{
+    requireSuperAdminDailyLedgerAccess2026_(token,accessToken);
+    const sh=superAdminDailyLedgerSheet2026_(),values=sh.getDataRange().getValues();
+    const headers=values.length?values[0].map(String):[],rows=[];
+    let totalIncome=0,totalExpense=0,cashBalance=0;
+    for(let i=1;i<values.length;i++){
+      const row={};headers.forEach(function(k,j){row[k]=values[i][j] instanceof Date?Utilities.formatDate(values[i][j],APP.timezone,'yyyy-MM-dd'):values[i][j];});
+      const amount=Number(row.Amount)||0;
+      if(String(row.Type)==='আয়')totalIncome+=amount;
+      else if(String(row.Type)==='ব্যয়')totalExpense+=amount;
+      cashBalance=Number(row.CashAfter)||cashBalance;
+      rows.push(row);
+    }
+    return {ok:true,rows:rows.slice(-300).reverse(),totalIncome:totalIncome,totalExpense:totalExpense,cashBalance:cashBalance,today:Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd')};
+  }catch(e){return {ok:false,sessionExpired:/প্রবেশ অনুমতি শেষ/.test(String(e&&e.message||'')),message:String(e&&e.message||e)};}
+}
+function saveSuperAdminDailyLedger2026(token,accessToken,data){
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {ok:false,message:'অন্য একটি হিসাব সংরক্ষণ হচ্ছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
+  try{
+    const session=requireSuperAdminDailyLedgerAccess2026_(token,accessToken);
+    data=data||{};
+    const date=String(data.date||'').trim(),type=String(data.type||'').trim(),description=String(data.description||'').trim();
+    const amount=Number(data.amount);
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return {ok:false,message:'সঠিক তারিখ নির্বাচন করুন।'};
+    const parsed=new Date(date+'T00:00:00Z');
+    if(isNaN(parsed.getTime())||Utilities.formatDate(parsed,APP.timezone,'yyyy-MM-dd')!==date)return {ok:false,message:'তারিখ সঠিক নয়।'};
+    if(type!=='আয়'&&type!=='ব্যয়')return {ok:false,message:'আয় অথবা ব্যয় নির্বাচন করুন।'};
+    if(!Number.isFinite(amount)||amount<=0||amount>999999999999)return {ok:false,message:'সঠিক টাকার পরিমাণ লিখুন।'};
+    if(!description||description.length>1500)return {ok:false,message:'আয়/ব্যয়ের বিস্তারিত বিবরণ লিখুন (সর্বোচ্চ ১৫০০ অক্ষর)।'};
+    const sig1=String(data.superAdminSignature||''),sig2=String(data.otherSignature||'');
+    const validSignature=function(s){return s.length>100&&s.length<=45000&&/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(s);};
+    if(!validSignature(sig1)||!validSignature(sig2))return {ok:false,message:'উভয় পক্ষের স্বাক্ষর স্পষ্টভাবে দিন।'};
+    const sh=superAdminDailyLedgerSheet2026_(),last=sh.getLastRow();
+    let cash=0;
+    if(last>1)cash=Number(sh.getRange(last,7).getValue())||0;
+    const nextCash=cash+(type==='আয়'?amount:-amount);
+    sh.appendRow([last, 'SA-DAY-'+Utilities.getUuid(),date,type,amount,description,nextCash,sig1,sig2,session.username,now_()]);
+    SpreadsheetApp.flush();
+    return getSuperAdminDailyLedger2026(token,accessToken);
+  }catch(e){return {ok:false,sessionExpired:/প্রবেশ অনুমতি শেষ/.test(String(e&&e.message||'')),message:String(e&&e.message||e)};}
+  finally{lock.releaseLock();}
+}
+/* ===== END SUPER ADMIN PRIVATE DAILY LEDGER ===== */
+
