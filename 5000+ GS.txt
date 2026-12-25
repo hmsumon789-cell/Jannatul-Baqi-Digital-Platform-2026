@@ -7967,7 +7967,7 @@ function getSuperAdminDailyLedger2026(token,accessToken){
       const amount=Number(row.Amount)||0;
       if(String(row.Type)==='আয়')totalIncome+=amount;
       else if(String(row.Type)==='ব্যয়')totalExpense+=amount;
-      cashBalance=Number(row.CashAfter)||cashBalance;
+      const storedCash=Number(row.CashAfter);if(Number.isFinite(storedCash))cashBalance=storedCash;
       rows.push(row);
     }
     return {ok:true,rows:rows.slice(-300).reverse(),totalIncome:totalIncome,totalExpense:totalExpense,cashBalance:cashBalance,today:Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd')};
