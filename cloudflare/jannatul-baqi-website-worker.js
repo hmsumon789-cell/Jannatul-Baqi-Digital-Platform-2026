@@ -61,6 +61,13 @@ const MANIFEST = {
   icons: [{src:"/diary-icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any maskable"}]
 };
 
+const MRS_MANIFEST = {
+  id: "/", name: "MRS ওয়েবসাইট", short_name: "MRS",
+  start_url: "/", scope: "/", display: "standalone",
+  background_color: "#073b25", theme_color: "#073b25",
+  icons: [{src:"/mrs-icon.png",sizes:"96x96",type:"image/png",purpose:"any"}]
+};
+
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#123b2a"/><path d="M90 390V220Q90 90 256 55Q422 90 422 220V390" fill="none" stroke="#e8c36b" stroke-width="22"/><path d="M150 170h212v220H150z" rx="18" fill="#fff4d5" stroke="#d6a943" stroke-width="12"/><path d="M256 170v220M184 225h48m48 0h48M184 275h48m48 0h48M184 325h48m48 0h48" stroke="#174a35" stroke-width="12" stroke-linecap="round"/><path d="M120 410h272" stroke="#e8c36b" stroke-width="18" stroke-linecap="round"/></svg>`;
 
 const SW = `self.addEventListener('install',event=>{self.skipWaiting()});
@@ -75,13 +82,18 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/health") return Response.json({status:"SUCCESS",service:"Jannatul Baqi Website",message:"Website Worker is running."});
+    if (url.pathname === "/mrs-manifest.json") return new Response(JSON.stringify(MRS_MANIFEST),{headers:{"Content-Type":"application/manifest+json;charset=UTF-8","Cache-Control":"no-cache"}});
+    if (url.pathname === "/mrs-icon.png") {
+      const iconBytes=Uint8Array.from(atob(MRS_ICON_BASE64),c=>c.charCodeAt(0));
+      return new Response(iconBytes,{headers:{"Content-Type":"image/png","Cache-Control":"public,max-age=31536000,immutable"}});
+    }
     if (url.pathname === "/diary-manifest.json") return new Response(JSON.stringify(MANIFEST),{headers:{"Content-Type":"application/manifest+json;charset=UTF-8","Cache-Control":"no-cache"}});
     if (url.pathname === "/diary-icon.svg") return new Response(ICON,{headers:{"Content-Type":"image/svg+xml;charset=UTF-8","Cache-Control":"public,max-age=86400"}});
     if (url.pathname === "/diary-sw.js") return new Response(SW,{headers:{"Content-Type":"application/javascript;charset=UTF-8","Service-Worker-Allowed":"/diary/","Cache-Control":"no-cache"}});
     if (url.pathname === "/diary" || url.pathname === "/diary/") return new Response(DIARY_HTML,{headers:{"Content-Type":"text/html;charset=UTF-8","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","Cache-Control":"no-store"}});
     const appUrl = new URL(APPS_SCRIPT_URL);
     url.searchParams.forEach((value,key)=>appUrl.searchParams.set(key,value));
-    const html = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>জান্নাতুল বাক্বী ডিজিটাল প্লাটফর্ম</title><style>*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#fff}iframe{display:block;width:100%;height:100%;height:100dvh;border:0}</style></head><body><iframe src="${appUrl.toString()}" title="Jannatul Baqi Digital Platform" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe></body></html>`;
+    const html = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#073b25"><link rel="manifest" href="/mrs-manifest.json"><link rel="icon" type="image/png" href="/mrs-icon.png"><link rel="apple-touch-icon" href="/mrs-icon.png"><title>MRS ওয়েবসাইট</title><style>*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#fff}iframe{display:block;width:100%;height:100%;height:100dvh;border:0}</style></head><body><iframe src="${appUrl.toString()}" title="Jannatul Baqi Digital Platform" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe></body></html>`;
     return new Response(html,{status:200,headers:{"Content-Type":"text/html; charset=UTF-8","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin"}});
   }
 };
