@@ -3026,25 +3026,26 @@ function goHome(){window.scrollTo({top:0,behavior:'smooth'})}
 function escDailyLedger2026(v){
   return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});
 }
+function dailyLedgerDoc2026(){return window.__jbDailyLedgerWindow2026&&!window.__jbDailyLedgerWindow2026.closed?window.__jbDailyLedgerWindow2026.document:document;}
 function openSuperAdminDailyInfo2026(){
   if(!isSheetSuperAdmin2026()){toast('এই ব্যক্তিগত হিসাব শুধু Super Admin-এর জন্য।');return;}
-  var box=document.getElementById('jbDailyLedgerOverlay2026');
-  if(!box){toast('প্রতিদিনের তথ্য উইন্ডো পাওয়া যায়নি।');return;}
-  box.style.display='flex';
-  renderSuperAdminDailyPin2026();
+  var w=window.open('','JBDailyLedger2026','width=1080,height=820,resizable=yes,scrollbars=yes');
+  if(!w){toast('নতুন উইন্ডো খুলতে ব্রাউজারের Pop-up অনুমতি দিন।');return;}
+  window.__jbDailyLedgerWindow2026=w;
+  var css=(dailyLedgerDoc2026().getElementById('jb-super-admin-daily-ledger-css-20261225')||{}).textContent||'';
+  w.document.open();
+  w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>প্রতিদিনের তথ্য — Super Admin</title><style> *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,"Noto Sans Bengali",sans-serif;background:linear-gradient(145deg,#102b22,#172a36);color:#1d2a22}body{padding:12px}#jbDailyLedgerPanel2026{width:min(1040px,100%);margin:0 auto;max-height:none;overflow:visible;background:#fffdf5;color:#1d2a22;border:3px solid #c79b2e;border-radius:16px;box-shadow:0 14px 42px #0008;padding:14px}#jbDailyLedgerContent2026{min-width:0}'+css+'</style></head><body><div id="jbDailyLedgerPanel2026"><div id="jbDailyLedgerContent2026"></div></div><script>window.closeSuperAdminDailyInfo2026=function(){opener.closeSuperAdminDailyInfo2026()};window.verifySuperAdminDailyPin2026=function(){opener.verifySuperAdminDailyPin2026()};window.saveSuperAdminDailyLedger2026=function(e){opener.saveSuperAdminDailyLedger2026(e)};window.clearDailyLedgerSignature2026=function(id){opener.clearDailyLedgerSignature2026(id)};<\/script></body></html>');
+  w.document.close();w.focus();renderSuperAdminDailyPin2026();
 }
-function closeSuperAdminDailyInfo2026(){
-  var box=document.getElementById('jbDailyLedgerOverlay2026');
-  if(box)box.style.display='none';
-  window.__jbDailyLedgerAccess2026='';
-}
+function closeSuperAdminDailyInfo2026(){window.__jbDailyLedgerAccess2026='';var w=window.__jbDailyLedgerWindow2026;if(w&&!w.closed)w.close();window.__jbDailyLedgerWindow2026=null;}
+
 function renderSuperAdminDailyPin2026(message){
-  var root=document.getElementById('jbDailyLedgerContent2026');if(!root)return;
+  var root=dailyLedgerDoc2026().getElementById('jbDailyLedgerContent2026');if(!root)return;
   root.innerHTML='<div class="jb-daily-pin-card-2026"><div class="jb-daily-ledger-emblem-2026">🔐</div><h2>সুপার অ্যাডমিনের ব্যক্তিগত হিসাব</h2><p>প্রবেশের জন্য ৪ সংখ্যার নিরাপত্তা কোড লিখুন।</p><input id="jbDailyLedgerPin2026" class="field" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="নিরাপত্তা কোড" onkeydown="if(event.key===\'Enter\')verifySuperAdminDailyPin2026()"><button class="primary" type="button" onclick="verifySuperAdminDailyPin2026()">🔓 প্রবেশ করুন</button><div class="jb-daily-ledger-error-2026" id="jbDailyLedgerPinError2026">'+escDailyLedger2026(message||'')+'</div></div>';
-  setTimeout(function(){var x=document.getElementById('jbDailyLedgerPin2026');if(x)x.focus();},60);
+  setTimeout(function(){var x=dailyLedgerDoc2026().getElementById('jbDailyLedgerPin2026');if(x)x.focus();},60);
 }
 async function verifySuperAdminDailyPin2026(){
-  var input=document.getElementById('jbDailyLedgerPin2026'),pin=input?input.value:'';
+  var input=dailyLedgerDoc2026().getElementById('jbDailyLedgerPin2026'),pin=input?input.value:'';
   if(!/^\d{4}$/.test(pin)){renderSuperAdminDailyPin2026('৪ সংখ্যার কোড লিখুন।');return;}
   try{
     var result=await call('verifySuperAdminDailyLedger2026',token,pin);
@@ -3054,7 +3055,7 @@ async function verifySuperAdminDailyPin2026(){
   }catch(e){renderSuperAdminDailyPin2026(e&&e.message||'সার্ভারের সঙ্গে সংযোগ হয়নি।');}
 }
 async function loadSuperAdminDailyLedger2026(){
-  var root=document.getElementById('jbDailyLedgerContent2026');
+  var root=dailyLedgerDoc2026().getElementById('jbDailyLedgerContent2026');
   try{
     var r=await call('getSuperAdminDailyLedger2026',token,window.__jbDailyLedgerAccess2026||'');
     if(!r||!r.ok){window.__jbDailyLedgerAccess2026='';renderSuperAdminDailyPin2026(r&&r.message||'আবার নিরাপত্তা কোড দিয়ে প্রবেশ করুন।');return;}
@@ -3062,7 +3063,7 @@ async function loadSuperAdminDailyLedger2026(){
   }catch(e){window.__jbDailyLedgerAccess2026='';renderSuperAdminDailyPin2026(e&&e.message||'হিসাব লোড করা যায়নি।');}
 }
 function dailyLedgerSignatureCanvas2026(id){
-  var c=document.getElementById(id);if(!c||c.dataset.ready==='1')return;
+  var c=dailyLedgerDoc2026().getElementById(id);if(!c||c.dataset.ready==='1')return;
   c.dataset.ready='1';var ctx=c.getContext('2d'),drawing=false,last=null;
   function point(e){var r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};}
   c.addEventListener('pointerdown',function(e){e.preventDefault();drawing=true;last=point(e);try{c.setPointerCapture(e.pointerId);}catch(ignore){}});
@@ -3071,19 +3072,19 @@ function dailyLedgerSignatureCanvas2026(id){
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
 }
 function clearDailyLedgerSignature2026(id){
-  var c=document.getElementById(id);if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);}
+  var c=dailyLedgerDoc2026().getElementById(id);if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);}
 }
 function dailyLedgerSignatureData2026(id){
-  var c=document.getElementById(id);if(!c)return '';
+  var c=dailyLedgerDoc2026().getElementById(id);if(!c)return '';
   var ctx=c.getContext('2d'),pixels=ctx.getImageData(0,0,c.width,c.height).data,ink=false;
   for(var i=3;i<pixels.length;i+=4){if(pixels[i]>0){ink=true;break;}}
   if(!ink)return '';
-  var out=document.createElement('canvas');out.width=480;out.height=130;
+  var out=dailyLedgerDoc2026().createElement('canvas');out.width=480;out.height=130;
   var ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(c,0,0,out.width,out.height);
   return out.toDataURL('image/png');
 }
 function renderSuperAdminDailyLedger2026(data){
-  var root=document.getElementById('jbDailyLedgerContent2026');if(!root)return;
+  var root=dailyLedgerDoc2026().getElementById('jbDailyLedgerContent2026');if(!root)return;
   var rows=Array.isArray(data.rows)?data.rows:[];
   var fmt=function(n){return Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});};
   var html='<div class="jb-daily-ledger-head-2026"><div><div class="jb-daily-ledger-kicker-2026">PRIVATE • SUPER ADMIN ONLY</div><h2>📒 প্রতিদিনের ব্যক্তিগত হিসাব</h2><p>মূল ওয়েবসাইটের আয়-ব্যয় থেকে সম্পূর্ণ আলাদা</p></div><button type="button" class="secondary" onclick="closeSuperAdminDailyInfo2026()">✕ বন্ধ</button></div>';
@@ -3103,12 +3104,12 @@ function renderSuperAdminDailyLedger2026(data){
 }
 async function saveSuperAdminDailyLedger2026(event){
   if(event)event.preventDefault();
-  var btn=document.querySelector('#jbDailyLedgerForm2026 button[type="submit"]');
+  var btn=dailyLedgerDoc2026().querySelector('#jbDailyLedgerForm2026 button[type="submit"]');
   var payload={
-    date:(document.getElementById('jbDailyDate2026')||{}).value||'',
-    type:(document.getElementById('jbDailyType2026')||{}).value||'',
-    amount:(document.getElementById('jbDailyAmount2026')||{}).value||'',
-    description:(document.getElementById('jbDailyDescription2026')||{}).value||'',
+    date:(dailyLedgerDoc2026().getElementById('jbDailyDate2026')||{}).value||'',
+    type:(dailyLedgerDoc2026().getElementById('jbDailyType2026')||{}).value||'',
+    amount:(dailyLedgerDoc2026().getElementById('jbDailyAmount2026')||{}).value||'',
+    description:(dailyLedgerDoc2026().getElementById('jbDailyDescription2026')||{}).value||'',
     superAdminSignature:dailyLedgerSignatureData2026('jbDailySignatureOne2026'),
     otherSignature:dailyLedgerSignatureData2026('jbDailySignatureTwo2026')
   };
@@ -24626,7 +24627,6 @@ window.openModule=function(key){
 }
 @media(max-width:420px){.jb-daily-ledger-summary-2026{grid-template-columns:1fr}.jb-daily-ledger-fields-2026{grid-template-columns:1fr}}
 </style>
-<div id="jbDailyLedgerOverlay2026" role="dialog" aria-modal="true" aria-label="সুপার অ্যাডমিনের প্রতিদিনের ব্যক্তিগত হিসাব" onclick="if(event.target===this)closeSuperAdminDailyInfo2026()">
-  <div id="jbDailyLedgerPanel2026"><div id="jbDailyLedgerContent2026"></div></div>
+
 </div>
 
