@@ -8,7 +8,7 @@ const DIARY_HTML = `<!doctype html>
 <meta name="theme-color" content="#123b2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="/diary-manifest.json">
+
 <link rel="icon" href="/diary-icon.svg" type="image/svg+xml">
 <title>প্রতিদিনের ডায়েরি</title>
 <style>
@@ -29,10 +29,12 @@ appUrl.searchParams.set('dailyInfo','1');
 frame.src=appUrl.toString();
 let deferredInstall=null;let pinVerified=false;let swReady=false;
 function showHint(message){hint.textContent=message;hint.style.display='block'}
+if('serviceWorker' in navigator&&!window.matchMedia('(display-mode: standalone)').matches){navigator.serviceWorker.getRegistrations().then(function(regs){regs.filter(function(r){return new URL(r.scope).pathname.startsWith('/diary/');}).forEach(function(r){r.unregister();});}).catch(function(){});}
 window.addEventListener('message',async function(event){
   if(event.source!==frame.contentWindow||!event.data||event.data.type!=='JB_DAILY_LEDGER_PIN_OK_2026'||pinVerified)return;
   pinVerified=true;
   try{
+    const manifestLink=document.createElement('link');manifestLink.rel='manifest';manifestLink.href='/diary-manifest.json';document.head.appendChild(manifestLink);
     if('serviceWorker' in navigator){
       await navigator.serviceWorker.register('/diary-sw.js',{scope:'/diary/'});
       await navigator.serviceWorker.ready;swReady=true;
