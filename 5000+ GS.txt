@@ -72,6 +72,12 @@ function getApprovedLoginWebAppUrl2026() {
 function doGet(e) {
   try{loadMainWebsiteConfigIntoApp2026_();}catch(ignore){}
   var p = (e && e.parameter) || {};
+  if (String(p.dailyInfo || '') === '1') {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('প্রতিদিনের তথ্য | Super Admin')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   if (String(p.parent || '') === '1') {
     return HtmlService.createHtmlOutputFromFile('ParentPortal')
       .setTitle('অভিভাবক প্যানেল | Jannatul Baqi')
@@ -7927,15 +7933,60 @@ function superAdminDailyLedgerSheet2026_(){
   return ensureSheet_(ss,'সুপার অ্যাডমিনের ডেইলি তথ্য',headers);
 }
 function requireSuperAdminDailyLedgerAccess2026_(token,accessToken){
+  const key=String(accessToken||'').trim(),cache=CacheService.getScriptCache();
+  if(String(token||'').indexOf('PUBLIC_DAILY_LEDGER_')===0){
+    const sessionRaw=cache.get('JB_DAILY_LEDGER_PUBLIC_SESSION_2026:'+String(token));
+    if(!sessionRaw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+    const raw=cache.get('JB_DAILY_LEDGER_PUBLIC_ACCESS_2026:'+key);
+    if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+    let grant={};try{grant=JSON.parse(raw);}catch(e){}
+    const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();
+    const allowed=digitalAttendanceSuperAdminEmails2026_().map(function(x){return String(x).trim().toLowerCase();});
+    if(!email||email!==String(grant.email||'').toLowerCase()||allowed.indexOf(email)<0)throw new Error('Google অ্যাকাউন্টের পরিচয় যাচাই হয়নি। আবার প্রবেশ করুন।');
+    return {username:email,accountType:'google-super-admin'};
+  }
   const session=auth_(token);
   if(!isSuperAdmin_(token))throw new Error('শুধু Super Admin এই ব্যক্তিগত হিসাব দেখতে বা সংরক্ষণ করতে পারবেন।');
-  const key=String(accessToken||'').trim();
   if(!key)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
-  const raw=CacheService.getScriptCache().get('JB_DAILY_LEDGER_ACCESS_2026:'+key);
+  const raw=cache.get('JB_DAILY_LEDGER_ACCESS_2026:'+key);
   if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
   let grant={};try{grant=JSON.parse(raw);}catch(e){}
-  if(String(grant.username||'').toLowerCase()!==String(session.username||'').toLowerCase())throw new Error('এই হিসাবের প্রবেশ অনুমতি আপনার অ্যাকাউন্টের জন্য নয়।');
+  if(String(grant.username||'').toLowerCase()!==String(session.username||'').toLowerCase())throw new Error('এই হিসাবের প্রবেশ অনুমতি আপনার অ্যাকাউন্টের জন্য নয়。');
   return session;
+}
+function notifyDailyLedgerUnauthorizedAttempt2026_(email,reason){
+  try{
+    const cache=CacheService.getScriptCache(),key='JB_DAILY_LEDGER_ALERT_2026:'+hash_(String(email||'unknown').toLowerCase()).slice(0,24);
+    if(cache.get(key))return;
+    cache.put(key,'1',600);
+    const targets=digitalAttendanceSuperAdminEmails2026_();
+    if(!targets.length)return;
+    const when=Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd HH:mm:ss');
+    const body='প্রতিদিনের তথ্য পেজে অননুমোদিত প্রবেশের চেষ্টা শনাক্ত হয়েছে।\nসময়: '+when+' (বাংলাদেশ সময়)\nGoogle অ্যাকাউন্ট: '+(email||'পরিচয় পাওয়া যায়নি')+'\nকারণ: '+reason+'\n\nনিরাপত্তার জন্য প্রবেশ বন্ধ রাখা হয়েছে।';
+    MailApp.sendEmail({to:targets.join(','),subject:'🔐 প্রতিদিনের তথ্য: অননুমোদিত প্রবেশের চেষ্টা',body:body,name:APP.nameBn});
+  }catch(e){console.error('Daily ledger security alert failed: '+e);}
+}
+function verifyPublicSuperAdminDailyLedger2026(pin){
+  try{
+    const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();
+    const allowed=digitalAttendanceSuperAdminEmails2026_().map(function(x){return String(x).trim().toLowerCase();});
+    if(!email||allowed.indexOf(email)<0){
+      notifyDailyLedgerUnauthorizedAttempt2026_(email,'সুপার অ্যাডমিনের অনুমোদিত Google অ্যাকাউন্ট নয়');
+      return {ok:false,message:'এই Google অ্যাকাউন্ট সুপার অ্যাডমিন হিসেবে অনুমোদিত নয়। প্রবেশের চেষ্টা সম্পর্কে সুপার অ্যাডমিনকে সতর্কবার্তা পাঠানো হয়েছে।'};
+    }
+    const cache=CacheService.getScriptCache(),rateKey='JB_DAILY_LEDGER_PUBLIC_PIN_TRIES_2026:'+hash_(email).slice(0,24),tries=Number(cache.get(rateKey)||0);
+    if(tries>=5)return {ok:false,message:'নিরাপত্তার জন্য প্রবেশ সাময়িক বন্ধ আছে। ১০ মিনিট পর চেষ্টা করুন।'};
+    if(hash_(String(pin||''))!=='0d685d0e6c2a2d4513de2125b3acec7650aef3fa246f77d9ed2ca120e3db297d'){
+      cache.put(rateKey,String(tries+1),600);
+      return {ok:false,message:'নিরাপত্তা কোড সঠিক নয়।'};
+    }
+    cache.remove(rateKey);
+    superAdminDailyLedgerSheet2026_();
+    const sessionToken='PUBLIC_DAILY_LEDGER_'+Utilities.getUuid(),accessToken=Utilities.getUuid();
+    cache.put('JB_DAILY_LEDGER_PUBLIC_ACCESS_2026:'+accessToken,JSON.stringify({email:email,createdAt:Date.now()}),1800);
+    cache.put('JB_DAILY_LEDGER_PUBLIC_SESSION_2026:'+sessionToken,JSON.stringify({email:email,createdAt:Date.now()}),1800);
+    return {ok:true,sessionToken:sessionToken,accessToken:accessToken,message:'প্রবেশ অনুমোদিত।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
 function verifySuperAdminDailyLedger2026(token,pin){
   try{
