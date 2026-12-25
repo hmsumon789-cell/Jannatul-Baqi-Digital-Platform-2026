@@ -7939,18 +7939,18 @@ function requireSuperAdminDailyLedgerAccess2026_(token,accessToken){
   const key=String(accessToken||'').trim(),cache=CacheService.getScriptCache();
   if(String(token||'').indexOf('PUBLIC_DAILY_LEDGER_')===0){
     const sessionRaw=cache.get('JB_DAILY_LEDGER_PUBLIC_SESSION_2026:'+String(token));
-    if(!sessionRaw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+    if(!sessionRaw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার নিরাপত্তা কোড দিন।');
     const raw=cache.get('JB_DAILY_LEDGER_PUBLIC_ACCESS_2026:'+key);
-    if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+    if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার নিরাপত্তা কোড দিন।');
     let grant={};try{grant=JSON.parse(raw);}catch(e){}
-    if(String(grant.mode||'')!=='PIN_ONLY')throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি সঠিক নয়। আবার ৪ সংখ্যার কোড দিন।');
+    if(String(grant.mode||'')!=='PIN_ONLY')throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি সঠিক নয়। আবার নিরাপত্তা কোড দিন।');
     return {username:'PIN-ONLY-SUPER-ADMIN',accountType:'pin-only'};
   }
   const session=auth_(token);
   if(!isSuperAdmin_(token))throw new Error('শুধু Super Admin এই ব্যক্তিগত হিসাব দেখতে বা সংরক্ষণ করতে পারবেন।');
-  if(!key)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+  if(!key)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার নিরাপত্তা কোড দিন।');
   const raw=cache.get('JB_DAILY_LEDGER_ACCESS_2026:'+key);
-  if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
+  if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার নিরাপত্তা কোড দিন।');
   let grant={};try{grant=JSON.parse(raw);}catch(e){}
   if(String(grant.username||'').toLowerCase()!==String(session.username||'').toLowerCase())throw new Error('এই হিসাবের প্রবেশ অনুমতি আপনার অ্যাকাউন্টের জন্য নয়。');
   return session;
