@@ -16642,6 +16642,8 @@ window.jbRsBuild=async function(){
       '<div id="jbSalaryFeedback2026" class="card" style="padding:9px;margin:10px 0" aria-live="polite">বেতনের তথ্য পূরণ করে নিচের বাটনে চাপুন।</div><div id="jbSalaryVoucher2026"></div>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" onclick="jbSaveSalaryPayment2026()">💾 বেতন প্রদান সংরক্ষণ করুন</button><button class="secondary" type="button" onclick="jbClearSalaryPayment2026()">🧹 ফর্ম পরিষ্কার</button></div></div>';
   }
+  /* Keep the salary form builder directly accessible so later moduleForm wrappers cannot hide it. */
+  window.jbSalaryPaymentFormHtml2026=salaryForm;
   window.moduleForm=function(key){
     if(String(key||'').toLowerCase()==='salary')return salaryForm();
     return typeof previousModuleForm==='function'?previousModuleForm.apply(this,arguments):'<p>ফর্ম পাওয়া যায়নি।</p>';
@@ -24389,7 +24391,8 @@ window.openModule=function(key){
         if(typeof window.toast==='function')window.toast('বেতন ফর্মের উইন্ডো পাওয়া যায়নি।');
         return;
       }
-      var html=typeof window.moduleForm==='function'?window.moduleForm('salary'):'';
+      /* Use the dedicated builder directly; moduleForm is wrapped by several later modules. */
+      var html=typeof window.jbSalaryPaymentFormHtml2026==='function'?window.jbSalaryPaymentFormHtml2026():(typeof window.moduleForm==='function'?window.moduleForm('salary'):'');
       if(!html||html.indexOf('jbSalaryEmployeeID2026')<0){
         body.innerHTML='<div class="card" style="padding:16px;color:#a11d1d;font-weight:800">বেতন ফর্মের কোড লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।</div>';
       }else{
