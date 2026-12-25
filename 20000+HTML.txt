@@ -1709,7 +1709,7 @@ body.gold #loginContactStrip20261013{background:#fff9e7!important;color:#4a3300!
   <main>
     <div class="dashboard-nav dashboard-title-bar">
       <div class="dashboard-title-left">
-        <button class="primary" onclick="goHome()">🏠 হোম</button>
+        <button id="superAdminDailyInfoBtn2026" class="primary jb-daily-ledger-entry-btn-2026" type="button" onclick="openSuperAdminDailyInfo2026()">📒 প্রতিদিনের তথ্য</button>
         <select id="featureSelect" class="field features-select" onchange="openDashboardFeature2026(this.value)">
           <option value="">সকল ফিচার তালিকা</option>
         </select>
@@ -3021,6 +3021,109 @@ function downloadCurrentForm(){
   toast('ফর্ম ডাউনলোড করা হয়েছে');
 }
 function goHome(){window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ===== SUPER ADMIN PERSONAL DAILY LEDGER — 2026-12-25 ===== */
+function escDailyLedger2026(v){
+  return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});
+}
+function openSuperAdminDailyInfo2026(){
+  if(!isSheetSuperAdmin2026()){toast('এই ব্যক্তিগত হিসাব শুধু Super Admin-এর জন্য।');return;}
+  var box=document.getElementById('jbDailyLedgerOverlay2026');
+  if(!box){toast('প্রতিদিনের তথ্য উইন্ডো পাওয়া যায়নি।');return;}
+  box.style.display='flex';
+  renderSuperAdminDailyPin2026();
+}
+function closeSuperAdminDailyInfo2026(){
+  var box=document.getElementById('jbDailyLedgerOverlay2026');
+  if(box)box.style.display='none';
+  window.__jbDailyLedgerAccess2026='';
+}
+function renderSuperAdminDailyPin2026(message){
+  var root=document.getElementById('jbDailyLedgerContent2026');if(!root)return;
+  root.innerHTML='<div class="jb-daily-pin-card-2026"><div class="jb-daily-ledger-emblem-2026">🔐</div><h2>সুপার অ্যাডমিনের ব্যক্তিগত হিসাব</h2><p>প্রবেশের জন্য ৪ সংখ্যার নিরাপত্তা কোড লিখুন।</p><input id="jbDailyLedgerPin2026" class="field" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="নিরাপত্তা কোড" onkeydown="if(event.key===\\'Enter\\')verifySuperAdminDailyPin2026()"><button class="primary" type="button" onclick="verifySuperAdminDailyPin2026()">🔓 প্রবেশ করুন</button><div class="jb-daily-ledger-error-2026" id="jbDailyLedgerPinError2026">'+escDailyLedger2026(message||'')+'</div></div>';
+  setTimeout(function(){var x=document.getElementById('jbDailyLedgerPin2026');if(x)x.focus();},60);
+}
+async function verifySuperAdminDailyPin2026(){
+  var input=document.getElementById('jbDailyLedgerPin2026'),pin=input?input.value:'';
+  if(!/^\\d{4}$/.test(pin)){renderSuperAdminDailyPin2026('৪ সংখ্যার কোড লিখুন।');return;}
+  try{
+    var result=await call('verifySuperAdminDailyLedger2026',token,pin);
+    if(!result||!result.ok){renderSuperAdminDailyPin2026(result&&result.message||'প্রবেশ অনুমোদিত হয়নি।');return;}
+    window.__jbDailyLedgerAccess2026=String(result.accessToken||'');
+    await loadSuperAdminDailyLedger2026();
+  }catch(e){renderSuperAdminDailyPin2026(e&&e.message||'সার্ভারের সঙ্গে সংযোগ হয়নি।');}
+}
+async function loadSuperAdminDailyLedger2026(){
+  var root=document.getElementById('jbDailyLedgerContent2026');
+  try{
+    var r=await call('getSuperAdminDailyLedger2026',token,window.__jbDailyLedgerAccess2026||'');
+    if(!r||!r.ok){window.__jbDailyLedgerAccess2026='';renderSuperAdminDailyPin2026(r&&r.message||'আবার নিরাপত্তা কোড দিয়ে প্রবেশ করুন।');return;}
+    renderSuperAdminDailyLedger2026(r);
+  }catch(e){window.__jbDailyLedgerAccess2026='';renderSuperAdminDailyPin2026(e&&e.message||'হিসাব লোড করা যায়নি।');}
+}
+function dailyLedgerSignatureCanvas2026(id){
+  var c=document.getElementById(id);if(!c||c.dataset.ready==='1')return;
+  c.dataset.ready='1';var ctx=c.getContext('2d'),drawing=false,last=null;
+  function point(e){var r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};}
+  c.addEventListener('pointerdown',function(e){e.preventDefault();drawing=true;last=point(e);try{c.setPointerCapture(e.pointerId);}catch(ignore){}});
+  c.addEventListener('pointermove',function(e){if(!drawing)return;e.preventDefault();var p=point(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.strokeStyle='#142b47';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();last=p;});
+  function end(){drawing=false;last=null;}
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
+}
+function clearDailyLedgerSignature2026(id){
+  var c=document.getElementById(id);if(c){c.getContext('2d').clearRect(0,0,c.width,c.height);}
+}
+function dailyLedgerSignatureData2026(id){
+  var c=document.getElementById(id);if(!c)return '';
+  var ctx=c.getContext('2d'),pixels=ctx.getImageData(0,0,c.width,c.height).data,ink=false;
+  for(var i=3;i<pixels.length;i+=4){if(pixels[i]>0){ink=true;break;}}
+  if(!ink)return '';
+  var out=document.createElement('canvas');out.width=480;out.height=130;
+  var ox=out.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,out.width,out.height);ox.drawImage(c,0,0,out.width,out.height);
+  return out.toDataURL('image/png');
+}
+function renderSuperAdminDailyLedger2026(data){
+  var root=document.getElementById('jbDailyLedgerContent2026');if(!root)return;
+  var rows=Array.isArray(data.rows)?data.rows:[];
+  var fmt=function(n){return Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});};
+  var html='<div class="jb-daily-ledger-head-2026"><div><div class="jb-daily-ledger-kicker-2026">PRIVATE • SUPER ADMIN ONLY</div><h2>📒 প্রতিদিনের ব্যক্তিগত হিসাব</h2><p>মূল ওয়েবসাইটের আয়-ব্যয় থেকে সম্পূর্ণ আলাদা</p></div><button type="button" class="secondary" onclick="closeSuperAdminDailyInfo2026()">✕ বন্ধ</button></div>';
+  html+='<div class="jb-daily-ledger-summary-2026"><div><small>মোট আয়</small><b>৳ '+fmt(data.totalIncome)+'</b></div><div><small>মোট ব্যয়</small><b>৳ '+fmt(data.totalExpense)+'</b></div><div><small>বর্তমান ক্যাশ</small><b>৳ '+fmt(data.cashBalance)+'</b></div></div>';
+  html+='<form id="jbDailyLedgerForm2026" class="jb-daily-ledger-form-2026" onsubmit="saveSuperAdminDailyLedger2026(event)"><h3>নতুন হিসাব যোগ করুন</h3><div class="jb-daily-ledger-fields-2026"><label>তারিখ<input class="field" type="date" id="jbDailyDate2026" required value="'+escDailyLedger2026(data.today||'')+'"></label><label>ধরন<select class="field" id="jbDailyType2026"><option value="আয়">আয় (+)</option><option value="ব্যয়">ব্যয় (−)</option></select></label><label>টাকার পরিমাণ<input class="field" type="number" id="jbDailyAmount2026" min="0.01" step="0.01" required placeholder="টাকার পরিমাণ"></label><label class="jb-daily-ledger-description-2026">আয়/ব্যয়ের বিস্তারিত বিবরণ<textarea class="field" id="jbDailyDescription2026" rows="2" maxlength="1500" required placeholder="কোথা থেকে আয় / কী খাতে ব্যয়—বিস্তারিত লিখুন"></textarea></label></div>';
+  html+='<div class="jb-daily-signatures-2026"><div class="jb-daily-signature-box-2026"><b>সুপার অ্যাডমিনের স্বাক্ষর</b><canvas id="jbDailySignatureOne2026" width="960" height="260"></canvas><button type="button" class="secondary" onclick="clearDailyLedgerSignature2026(\\'jbDailySignatureOne2026\\')">মুছুন</button></div><div class="jb-daily-signature-box-2026"><b>অপর পক্ষের স্বাক্ষর</b><canvas id="jbDailySignatureTwo2026" width="960" height="260"></canvas><button type="button" class="secondary" onclick="clearDailyLedgerSignature2026(\\'jbDailySignatureTwo2026\\')">মুছুন</button></div></div><p class="jb-daily-signature-hint-2026">দুই পক্ষের স্বাক্ষর বক্সে আঙুল বা মাউস দিয়ে স্বাক্ষর করুন।</p><button class="primary jb-daily-save-btn-2026" type="submit">💾 হিসাব সংরক্ষণ করুন</button></form>';
+  html+='<div class="jb-daily-ledger-history-2026"><h3>হিসাবের খাতা</h3><div class="jb-daily-table-scroll-2026"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>আয়</th><th>ব্যয়</th><th>ক্যাশ</th><th>উভয়ের স্বাক্ষর</th></tr></thead><tbody>';
+  if(!rows.length)html+='<tr><td colspan="7">এখনো কোনো হিসাব সংরক্ষণ করা হয়নি।</td></tr>';
+  rows.forEach(function(x){
+    var income=x.Type==='আয়'?Number(x.Amount||0):0,expense=x.Type==='ব্যয়'?Number(x.Amount||0):0;
+    html+='<tr><td>'+escDailyLedger2026(x.Date)+'</td><td><span class="'+(x.Type==='আয়'?'income':'expense')+'">'+escDailyLedger2026(x.Type)+'</span></td><td>'+escDailyLedger2026(x.Description)+'</td><td>'+fmt(income)+'</td><td>'+fmt(expense)+'</td><td><b>'+fmt(x.CashAfter)+'</b></td><td><div class="jb-daily-signature-thumbs-2026">'+(x.SuperAdminSignature?'<img alt="সুপার অ্যাডমিন স্বাক্ষর" src="'+x.SuperAdminSignature+'">':'')+(x.OtherSignature?'<img alt="অপর পক্ষের স্বাক্ষর" src="'+x.OtherSignature+'">':'')+'</div></td></tr>';
+  });
+  html+='</tbody></table></div></div>';
+  root.innerHTML=html;
+  dailyLedgerSignatureCanvas2026('jbDailySignatureOne2026');
+  dailyLedgerSignatureCanvas2026('jbDailySignatureTwo2026');
+}
+async function saveSuperAdminDailyLedger2026(event){
+  if(event)event.preventDefault();
+  var btn=document.querySelector('#jbDailyLedgerForm2026 button[type="submit"]');
+  var payload={
+    date:(document.getElementById('jbDailyDate2026')||{}).value||'',
+    type:(document.getElementById('jbDailyType2026')||{}).value||'',
+    amount:(document.getElementById('jbDailyAmount2026')||{}).value||'',
+    description:(document.getElementById('jbDailyDescription2026')||{}).value||'',
+    superAdminSignature:dailyLedgerSignatureData2026('jbDailySignatureOne2026'),
+    otherSignature:dailyLedgerSignatureData2026('jbDailySignatureTwo2026')
+  };
+  if(!payload.superAdminSignature||!payload.otherSignature){toast('উভয় পক্ষের স্বাক্ষর সম্পন্ন করুন।');return;}
+  if(btn){btn.disabled=true;btn.textContent='সংরক্ষণ হচ্ছে…';}
+  try{
+    var r=await call('saveSuperAdminDailyLedger2026',token,window.__jbDailyLedgerAccess2026||'',payload);
+    if(!r||!r.ok){toast(r&&r.message||'হিসাব সংরক্ষণ হয়নি।');if(r&&r.sessionExpired){window.__jbDailyLedgerAccess2026='';renderSuperAdminDailyPin2026(r.message);}return;}
+    toast('ব্যক্তিগত হিসাব সংরক্ষণ হয়েছে।');
+    renderSuperAdminDailyLedger2026(r);
+  }catch(e){toast(e&&e.message||'হিসাব সংরক্ষণে সমস্যা হয়েছে।');}
+  finally{if(btn){btn.disabled=false;btn.textContent='💾 হিসাব সংরক্ষণ করুন';}}
+}
+/* ===== END SUPER ADMIN PERSONAL DAILY LEDGER ===== */
+
 function setMode(m){document.body.classList.remove('dark','gold','offwhite');if(m==='dark')document.body.classList.add('dark');if(m==='gold')document.body.classList.add('gold');if(m==='offwhite')document.body.classList.add('offwhite');localStorage.mode=m;document.querySelectorAll('.jb-mode-select-20261017').forEach(function(el){el.value=m});var d=document.getElementById('dashboardMode20261017');if(d)d.value=m}
 function setLang(l){localStorage.lang=l;document.documentElement.dir=(l==='ar'||l==='ur')?'rtl':'ltr'}
 function toast(t){const x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(window._toast);window._toast=setTimeout(()=>x.style.display='none',3500)}
@@ -24467,3 +24570,63 @@ window.openModule=function(key){
 @media(max-width:600px){#app{padding-top:58px!important;}}
 </style>
 <!-- ===== END TOP HEADER ACTION ROW FIXED ===== -->
+
+<style id="jb-super-admin-daily-ledger-css-20261225">
+#jbDailyLedgerOverlay2026{position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;padding:12px;background:#07111ddd;box-sizing:border-box}
+#jbDailyLedgerPanel2026{width:min(1120px,98vw);max-height:94vh;overflow:auto;background:#fffdf5;color:#1d2a22;border:4px solid #c79b2e;border-radius:20px;box-shadow:0 18px 60px #0009;padding:18px;box-sizing:border-box}
+#jbDailyLedgerContent2026{min-width:0}
+.jb-daily-pin-card-2026{width:min(420px,100%);margin:38px auto;padding:26px 20px;text-align:center;border:2px solid #c79b2e;border-radius:18px;background:linear-gradient(145deg,#fffdf4,#f5e8bd);box-shadow:0 8px 25px #76530b22}
+.jb-daily-ledger-emblem-2026{font-size:38px}
+.jb-daily-pin-card-2026 h2{font-size:22px;color:#72500b;margin:10px 0}
+.jb-daily-pin-card-2026 p{font-weight:700}
+.jb-daily-pin-card-2026 input{display:block;width:100%;box-sizing:border-box;text-align:center;font-size:24px;letter-spacing:12px;margin:16px 0}
+.jb-daily-pin-card-2026 button{width:100%;min-height:46px}
+.jb-daily-ledger-error-2026{min-height:22px;color:#b21e2b;font-weight:800;margin-top:10px}
+.jb-daily-ledger-head-2026{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 14px;border-bottom:2px solid #dfc77d}
+.jb-daily-ledger-head-2026 h2{margin:2px 0;color:#6c4b08;font-size:24px}
+.jb-daily-ledger-head-2026 p{margin:4px 0 0;font-weight:700;color:#58635b}
+.jb-daily-ledger-kicker-2026{font-size:10px;letter-spacing:2px;color:#99721a;font-weight:1000}
+.jb-daily-ledger-summary-2026{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.jb-daily-ledger-summary-2026>div{padding:13px;border:2px solid #d9c27e;border-radius:13px;background:#fff8df;display:flex;flex-direction:column;gap:6px}
+.jb-daily-ledger-summary-2026 small{font-weight:800;color:#685323}
+.jb-daily-ledger-summary-2026 b{font-size:22px;color:#145b39}
+.jb-daily-ledger-form-2026,.jb-daily-ledger-history-2026{padding:15px;margin:12px 0;border:2px solid #d8c17b;border-radius:15px;background:#fff}
+.jb-daily-ledger-form-2026 h3,.jb-daily-ledger-history-2026 h3{margin:0 0 12px;color:#72500b}
+.jb-daily-ledger-fields-2026{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.jb-daily-ledger-fields-2026 label{display:flex;flex-direction:column;gap:5px;font-weight:800;min-width:0}
+.jb-daily-ledger-fields-2026 .field{width:100%;box-sizing:border-box}
+.jb-daily-ledger-description-2026{grid-column:1/-1}
+.jb-daily-signatures-2026{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.jb-daily-signature-box-2026{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #c8b16e;border-radius:12px;background:#fffdf6}
+.jb-daily-signature-box-2026 b{text-align:center}
+.jb-daily-signature-box-2026 canvas{width:100%;height:112px;display:block;background:#fff;border:1px dashed #8a8a8a;border-radius:8px;touch-action:none;cursor:crosshair}
+.jb-daily-signature-box-2026 button{align-self:flex-end;min-width:70px}
+.jb-daily-signature-hint-2026{text-align:center;color:#6b5a32;font-weight:700}
+.jb-daily-save-btn-2026{display:block;width:100%;min-height:48px;font-size:17px}
+.jb-daily-table-scroll-2026{max-height:360px;overflow:auto;border:1px solid #ddd;border-radius:10px}
+.jb-daily-table-scroll-2026 table{width:100%;border-collapse:collapse;min-width:760px}
+.jb-daily-table-scroll-2026 th,.jb-daily-table-scroll-2026 td{padding:8px;border:1px solid #e4dfd0;text-align:left;vertical-align:middle}
+.jb-daily-table-scroll-2026 th{position:sticky;top:0;background:#f5e7b9;color:#533c0a;z-index:1}
+.jb-daily-table-scroll-2026 td{font-size:13px}
+.jb-daily-table-scroll-2026 .income{color:#087b42;font-weight:900}
+.jb-daily-table-scroll-2026 .expense{color:#b51f2a;font-weight:900}
+.jb-daily-signature-thumbs-2026{display:flex;gap:5px;align-items:center}
+.jb-daily-signature-thumbs-2026 img{width:74px;height:30px;object-fit:contain;border:1px solid #ddd;background:#fff}
+.jb-daily-ledger-entry-btn-2026{background:linear-gradient(135deg,#0b6b45,#c49a31)!important;border:2px solid #f0d47c!important;color:#fff!important;font-weight:1000!important}
+@media(max-width:700px){
+ #jbDailyLedgerPanel2026{padding:10px;border-radius:13px}
+ .jb-daily-ledger-head-2026{align-items:flex-start}
+ .jb-daily-ledger-head-2026 h2{font-size:18px}
+ .jb-daily-ledger-summary-2026{gap:5px}
+ .jb-daily-ledger-summary-2026>div{padding:8px 5px}
+ .jb-daily-ledger-summary-2026 b{font-size:15px}
+ .jb-daily-ledger-fields-2026{grid-template-columns:1fr 1fr}
+ .jb-daily-ledger-description-2026{grid-column:1/-1}
+ .jb-daily-signatures-2026{grid-template-columns:1fr}
+}
+@media(max-width:420px){.jb-daily-ledger-summary-2026{grid-template-columns:1fr}.jb-daily-ledger-fields-2026{grid-template-columns:1fr}}
+</style>
+<div id="jbDailyLedgerOverlay2026" role="dialog" aria-modal="true" aria-label="সুপার অ্যাডমিনের প্রতিদিনের ব্যক্তিগত হিসাব" onclick="if(event.target===this)closeSuperAdminDailyInfo2026()">
+  <div id="jbDailyLedgerPanel2026"><div id="jbDailyLedgerContent2026"></div></div>
+</div>
+
