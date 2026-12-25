@@ -24375,3 +24375,35 @@ window.openModule=function(key){
 @media(max-width:600px){#app{padding-top:58px!important;}}
 </style>
 <!-- ===== END TOP HEADER ACTION ROW FIXED ===== -->
+<!-- ===== DIRECT SALARY FORM OPEN ROUTE — BASE fdeb896 — 2026-12-25 ===== -->
+<script id="jb-direct-salary-form-open-from-fdeb896-20261225">
+(function(){
+  'use strict';
+  var previousOpenModule=window.openModule;
+  window.openModule=function(key){
+    if(String(key==null?'':key).trim().toLowerCase()==='salary'){
+      var title=document.getElementById('winTitle');
+      var body=document.getElementById('winBody');
+      var win=document.getElementById('formWin');
+      if(!body||!win){
+        if(typeof window.toast==='function')window.toast('বেতন ফর্মের উইন্ডো পাওয়া যায়নি।');
+        return;
+      }
+      var html=typeof window.moduleForm==='function'?window.moduleForm('salary'):'';
+      if(!html||html.indexOf('jbSalaryEmployeeID2026')<0){
+        body.innerHTML='<div class="card" style="padding:16px;color:#a11d1d;font-weight:800">বেতন ফর্মের কোড লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।</div>';
+      }else{
+        body.innerHTML=html;
+      }
+      if(title)title.textContent='💵 বেতন প্রদান';
+      win.classList.remove('minimized');
+      win.style.height='';
+      if(typeof window.openWindow==='function')window.openWindow('formWin');
+      else win.style.display='block';
+      return;
+    }
+    return typeof previousOpenModule==='function'?previousOpenModule.apply(this,arguments):undefined;
+  };
+})();
+</script>
+<!-- ===== END DIRECT SALARY FORM OPEN ROUTE ===== -->
