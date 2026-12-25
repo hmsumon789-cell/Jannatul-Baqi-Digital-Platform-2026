@@ -3130,7 +3130,7 @@ function dailyLedgerPeriodRows2026(rows){
   else if(period==='monthly'){start=new Date(d.getFullYear(),d.getMonth(),1);end=new Date(d.getFullYear(),d.getMonth()+1,1);}
   else if(period==='yearly'){start=new Date(d.getFullYear(),0,1);end=new Date(d.getFullYear()+1,0,1);}
   else{start=new Date(d.getFullYear(),d.getMonth(),d.getDate());end=new Date(start);end.setDate(start.getDate()+1);}
-  return rows.filter(function(x){var v=String(x.Date||'');if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;var q=new Date(v+'T00:00:00');return q>=start&&q<end;});
+  return rows.filter(function(x){var v=String(x.Date||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;var q=new Date(v+'T00:00:00');return q>=start&&q<end;});
 }
 function dailyLedgerDrawTable2026(rows){
   var doc=dailyLedgerDoc2026(),body=doc.getElementById('jbDailyLedgerRows2026');if(!body)return;
@@ -3139,7 +3139,7 @@ function dailyLedgerDrawTable2026(rows){
   body.innerHTML=rows.map(function(x){var income=x.Type==='আয়'?Number(x.Amount||0):0,expense=x.Type==='ব্যয়'?Number(x.Amount||0):0;return '<tr><td>'+escDailyLedger2026(x.Date)+'</td><td><span class="'+(x.Type==='আয়'?'income':'expense')+'">'+escDailyLedger2026(x.Type)+'</span></td><td>'+escDailyLedger2026(x.Description)+'</td><td>'+fmt(income)+'</td><td>'+fmt(expense)+'</td><td><b>'+fmt(x.CashAfter)+'</b></td><td><div class="jb-daily-signature-thumbs-2026">'+(x.SuperAdminSignature?'<img alt="সুপার অ্যাডমিন স্বাক্ষর" src="'+x.SuperAdminSignature+'">':'')+(x.OtherSignature?'<img alt="অপর পক্ষের স্বাক্ষর" src="'+x.OtherSignature+'">':'')+'</div></td></tr>';}).join('');
 }
 function dailyLedgerApplyPeriod2026(){dailyLedgerDrawTable2026(dailyLedgerPeriodRows2026(window.__jbDailyLedgerRows2026||[]));}
-function dailyLedgerToggleDetails2026(){var box=dailyLedgerDoc2026().getElementById('jbDailyLedgerDetails2026');if(!box)return;var show=box.style.display==='none';box.style.display=show?'block':'none';var b=dailyLedgerDoc2026().getElementById('jbDailyLedgerDetailsBtn2026');if(b)b.textContent=show?'📕 বিস্তারিত বন্ধ করুন':'📖 বিস্তারিত দেখুন';}
+function dailyLedgerToggleDetails2026(){var box=dailyLedgerDoc2026().getElementById('jbDailyLedgerDetails2026');if(!box)return;var show=box.style.display==='none';box.style.display=show?'block':'none';var b=dailyLedgerDoc2026().getElementById('jbDailyLedgerDetailsBtn2026');if(b)b.textContent=show?'📕 বিস্তারিত বন্ধ করুন':'📖 বিস্তারিত দেখুন';if(show)dailyLedgerApplyPeriod2026();}
 function dailyLedgerExport2026(){
   var doc=dailyLedgerDoc2026(),kind=(doc.getElementById('jbDailyExportType2026')||{}).value||'xlsx',rows=dailyLedgerPeriodRows2026(window.__jbDailyLedgerRows2026||[]);
   if(!rows.length){toast('নির্বাচিত সময়ে ডাউনলোড করার মতো হিসাব নেই।');return;}
@@ -24681,6 +24681,7 @@ window.openModule=function(key){
 .jb-daily-signature-thumbs-2026{display:flex;gap:5px;align-items:center}
 .jb-daily-signature-thumbs-2026 img{width:74px;height:30px;object-fit:contain;border:1px solid #ddd;background:#fff}
 .jb-daily-ledger-entry-btn-2026{background:linear-gradient(135deg,#0b6b45,#c49a31)!important;border:2px solid #f0d47c!important;color:#fff!important;font-weight:1000!important}
+.jb-daily-ledger-tools-2026{display:flex;align-items:end;justify-content:center;flex-wrap:wrap;gap:10px;margin:14px 0;padding:14px;border:2px solid #d8c17b;border-radius:15px;background:linear-gradient(135deg,#fffdf5,#f7f0d9)}.jb-daily-ledger-tools-2026 label{display:flex;flex-direction:column;gap:5px;min-width:130px;font-weight:800;color:#654b12}.jb-daily-ledger-tools-2026 .field{min-width:130px}.jb-daily-ledger-tools-2026 button{min-height:42px}@media(max-width:600px){.jb-daily-ledger-tools-2026{align-items:stretch;flex-direction:column}.jb-daily-ledger-tools-2026 label,.jb-daily-ledger-tools-2026 .field,.jb-daily-ledger-tools-2026 button{width:100%;box-sizing:border-box}}
 @media(max-width:700px){
  #jbDailyLedgerPanel2026{padding:10px;border-radius:13px}
  .jb-daily-ledger-head-2026{align-items:flex-start}
