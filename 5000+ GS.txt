@@ -7981,14 +7981,14 @@ function saveSuperAdminDailyLedger2026(token,accessToken,data){
     data=data||{};
     const date=String(data.date||'').trim(),type=String(data.type||'').trim(),description=String(data.description||'').trim();
     const amount=Number(data.amount);
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return {ok:false,message:'সঠিক তারিখ নির্বাচন করুন।'};
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return {ok:false,message:'সঠিক তারিখ নির্বাচন করুন।'};
     const parsed=new Date(date+'T00:00:00Z');
     if(isNaN(parsed.getTime())||Utilities.formatDate(parsed,APP.timezone,'yyyy-MM-dd')!==date)return {ok:false,message:'তারিখ সঠিক নয়।'};
     if(type!=='আয়'&&type!=='ব্যয়')return {ok:false,message:'আয় অথবা ব্যয় নির্বাচন করুন।'};
     if(!Number.isFinite(amount)||amount<=0||amount>999999999999)return {ok:false,message:'সঠিক টাকার পরিমাণ লিখুন।'};
     if(!description||description.length>1500)return {ok:false,message:'আয়/ব্যয়ের বিস্তারিত বিবরণ লিখুন (সর্বোচ্চ ১৫০০ অক্ষর)।'};
     const sig1=String(data.superAdminSignature||''),sig2=String(data.otherSignature||'');
-    const validSignature=function(s){return s.length>100&&s.length<=45000&&/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(s);};
+    const validSignature=function(s){return s.length>100&&s.length<=45000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);};
     if(!validSignature(sig1)||!validSignature(sig2))return {ok:false,message:'উভয় পক্ষের স্বাক্ষর স্পষ্টভাবে দিন।'};
     const sh=superAdminDailyLedgerSheet2026_(),last=sh.getLastRow();
     let cash=0;
