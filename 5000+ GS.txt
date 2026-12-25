@@ -7940,10 +7940,8 @@ function requireSuperAdminDailyLedgerAccess2026_(token,accessToken){
     const raw=cache.get('JB_DAILY_LEDGER_PUBLIC_ACCESS_2026:'+key);
     if(!raw)throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি শেষ হয়েছে। আবার ৪ সংখ্যার কোড দিন।');
     let grant={};try{grant=JSON.parse(raw);}catch(e){}
-    const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();
-    const allowed=digitalAttendanceSuperAdminEmails2026_().map(function(x){return String(x).trim().toLowerCase();});
-    if(!email||email!==String(grant.email||'').toLowerCase()||allowed.indexOf(email)<0)throw new Error('Google অ্যাকাউন্টের পরিচয় যাচাই হয়নি। আবার প্রবেশ করুন।');
-    return {username:email,accountType:'google-super-admin'};
+    if(String(grant.mode||'')!=='PIN_ONLY')throw new Error('ব্যক্তিগত হিসাবের প্রবেশ অনুমতি সঠিক নয়। আবার ৪ সংখ্যার কোড দিন।');
+    return {username:'PIN-ONLY-SUPER-ADMIN',accountType:'pin-only'};
   }
   const session=auth_(token);
   if(!isSuperAdmin_(token))throw new Error('শুধু Super Admin এই ব্যক্তিগত হিসাব দেখতে বা সংরক্ষণ করতে পারবেন।');
@@ -7968,23 +7966,22 @@ function notifyDailyLedgerUnauthorizedAttempt2026_(email,reason){
 }
 function verifyPublicSuperAdminDailyLedger2026(pin){
   try{
-    const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();
-    const allowed=digitalAttendanceSuperAdminEmails2026_().map(function(x){return String(x).trim().toLowerCase();});
-    if(!email||allowed.indexOf(email)<0){
-      notifyDailyLedgerUnauthorizedAttempt2026_(email,'সুপার অ্যাডমিনের অনুমোদিত Google অ্যাকাউন্ট নয়');
-      return {ok:false,message:'এই Google অ্যাকাউন্ট সুপার অ্যাডমিন হিসেবে অনুমোদিত নয়। প্রবেশের চেষ্টা সম্পর্কে সুপার অ্যাডমিনকে সতর্কবার্তা পাঠানো হয়েছে।'};
+    const cache=CacheService.getScriptCache(),rateKey='JB_DAILY_LEDGER_PUBLIC_PIN_TRIES_2026:GLOBAL',tries=Number(cache.get(rateKey)||0);
+    if(tries>=5){
+      notifyDailyLedgerUnauthorizedAttempt2026_('','৫ বারের বেশি ভুল PIN দিয়ে প্রবেশের চেষ্টা');
+      return {ok:false,message:'নিরাপত্তার জন্য প্রবেশ সাময়িক বন্ধ আছে। ১০ মিনিট পর চেষ্টা করুন। সুপার অ্যাডমিনকে সতর্কবার্তা পাঠানো হয়েছে।'};
     }
-    const cache=CacheService.getScriptCache(),rateKey='JB_DAILY_LEDGER_PUBLIC_PIN_TRIES_2026:'+hash_(email).slice(0,24),tries=Number(cache.get(rateKey)||0);
-    if(tries>=5)return {ok:false,message:'নিরাপত্তার জন্য প্রবেশ সাময়িক বন্ধ আছে। ১০ মিনিট পর চেষ্টা করুন।'};
     if(hash_(String(pin||''))!=='0d685d0e6c2a2d4513de2125b3acec7650aef3fa246f77d9ed2ca120e3db297d'){
       cache.put(rateKey,String(tries+1),600);
-      return {ok:false,message:'নিরাপত্তা কোড সঠিক নয়।'};
+      notifyDailyLedgerUnauthorizedAttempt2026_('','প্রতিদিনের তথ্য পেজে ভুল PIN দিয়ে প্রবেশের চেষ্টা');
+      return {ok:false,message:'নিরাপত্তা কোড সঠিক নয়। ভুল প্রবেশের চেষ্টার বিষয়ে সুপার অ্যাডমিনকে সতর্কবার্তা পাঠানো হয়েছে।'};
     }
     cache.remove(rateKey);
     superAdminDailyLedgerSheet2026_();
     const sessionToken='PUBLIC_DAILY_LEDGER_'+Utilities.getUuid(),accessToken=Utilities.getUuid();
-    cache.put('JB_DAILY_LEDGER_PUBLIC_ACCESS_2026:'+accessToken,JSON.stringify({email:email,createdAt:Date.now()}),1800);
-    cache.put('JB_DAILY_LEDGER_PUBLIC_SESSION_2026:'+sessionToken,JSON.stringify({email:email,createdAt:Date.now()}),1800);
+    const grant={mode:'PIN_ONLY',createdAt:Date.now()};
+    cache.put('JB_DAILY_LEDGER_PUBLIC_ACCESS_2026:'+accessToken,JSON.stringify(grant),1800);
+    cache.put('JB_DAILY_LEDGER_PUBLIC_SESSION_2026:'+sessionToken,JSON.stringify(grant),1800);
     return {ok:true,sessionToken:sessionToken,accessToken:accessToken,message:'প্রবেশ অনুমোদিত।'};
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
