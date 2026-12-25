@@ -3065,22 +3065,37 @@ function closeSuperAdminDailyInfo2026(){window.__jbDailyLedgerAccess2026='';var 
 
 function renderSuperAdminDailyPin2026(message){
   var root=dailyLedgerDoc2026().getElementById('jbDailyLedgerContent2026');if(!root)return;
-  root.innerHTML='<div class="jb-daily-pin-card-2026"><div class="jb-daily-ledger-emblem-2026">🔐</div><h2>সুপার অ্যাডমিনের ব্যক্তিগত ডায়েরি</h2><p>প্রবেশের জন্য নিরাপত্তা কোড লিখুন।</p><div class="jb-daily-pin-digits-2026"><input id="jbDailyLedgerPinDigit0_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="কোডের প্রথম সংখ্যা" oninput="dailyLedgerPinDigitInput2026(0,event)" onkeydown="dailyLedgerPinDigitInput2026(0,event)"><input id="jbDailyLedgerPinDigit1_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="কোডের দ্বিতীয় সংখ্যা" oninput="dailyLedgerPinDigitInput2026(1,event)" onkeydown="dailyLedgerPinDigitInput2026(1,event)"><input id="jbDailyLedgerPinDigit2_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="কোডের তৃতীয় সংখ্যা" oninput="dailyLedgerPinDigitInput2026(2,event)" onkeydown="dailyLedgerPinDigitInput2026(2,event)"><input id="jbDailyLedgerPinDigit3_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="কোডের চতুর্থ সংখ্যা" oninput="dailyLedgerPinDigitInput2026(3,event)" onkeydown="dailyLedgerPinDigitInput2026(3,event)"></div><button class="primary" type="button" onclick="verifySuperAdminDailyPin2026()">🔓 প্রবেশ করুন</button><div class="jb-daily-ledger-error-2026" id="jbDailyLedgerPinError2026">'+escDailyLedger2026(message||'')+'</div></div>';
-  setTimeout(function(){var x=dailyLedgerDoc2026().getElementById('jbDailyLedgerPinDigit0_2026');if(x)x.focus();},60);
+  root.innerHTML='<div class="jb-daily-pin-card-2026"><div class="jb-daily-ledger-emblem-2026">🔐</div><h2>সুপার অ্যাডমিনের ব্যক্তিগত ডায়েরি</h2><p>প্রবেশের জন্য নিরাপত্তা কোড লিখুন।</p><div class="jb-daily-view-modes-2026"><span>প্রবেশের মোড নির্বাচন করুন</span><button type="button" data-mode="pc" onclick="setDailyLedgerViewMode2026('pc')">🖥️ পিসি মোড</button><button type="button" data-mode="tablet" onclick="setDailyLedgerViewMode2026('tablet')">📱 ট্যাব মোড</button><button type="button" data-mode="mobile" onclick="setDailyLedgerViewMode2026('mobile')">📲 মোবাইল মোড</button></div><div class="jb-daily-pin-digits-2026"><input id="jbDailyLedgerPinDigit0_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="কোডের প্রথম সংখ্যা" oninput="dailyLedgerPinDigitInput2026(0,this)" onkeydown="dailyLedgerPinKeydown2026(0,event)"><input id="jbDailyLedgerPinDigit1_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="কোডের দ্বিতীয় সংখ্যা" oninput="dailyLedgerPinDigitInput2026(1,this)" onkeydown="dailyLedgerPinKeydown2026(1,event)"><input id="jbDailyLedgerPinDigit2_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="কোডের তৃতীয় সংখ্যা" oninput="dailyLedgerPinDigitInput2026(2,this)" onkeydown="dailyLedgerPinKeydown2026(2,event)"><input id="jbDailyLedgerPinDigit3_2026" class="jb-daily-pin-digit-2026" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="কোডের চতুর্থ সংখ্যা" oninput="dailyLedgerPinDigitInput2026(3,this)" onkeydown="dailyLedgerPinKeydown2026(3,event)"></div><button class="primary" type="button" onclick="verifySuperAdminDailyPin2026()">🔓 প্রবেশ করুন</button><div class="jb-daily-ledger-error-2026" id="jbDailyLedgerPinError2026">'+escDailyLedger2026(message||'')+'</div></div>';
+  setDailyLedgerViewMode2026(window.__jbDailyLedgerViewMode2026||'pc');
+  setTimeout(function(){var x=dailyLedgerDoc2026().getElementById('jbDailyLedgerPinDigit0_2026');if(x){x.focus();x.select();}},120);
 }
-function dailyLedgerPinDigitInput2026(index,event){
-  var doc=dailyLedgerDoc2026(),key=event&&event.key;
-  if(event&&event.type==='keydown'){
-    if(key==='Enter'){event.preventDefault();verifySuperAdminDailyPin2026();return;}
-    if(key==='Backspace'&&!event.target.value&&index>0){var prev=doc.getElementById('jbDailyLedgerPinDigit'+(index-1)+'_2026');if(prev){prev.focus();prev.select();}return;}
-    if(key==='ArrowLeft'&&index>0){var left=doc.getElementById('jbDailyLedgerPinDigit'+(index-1)+'_2026');if(left)left.focus();return;}
-    if(key==='ArrowRight'&&index<3){var right=doc.getElementById('jbDailyLedgerPinDigit'+(index+1)+'_2026');if(right)right.focus();return;}
+function setDailyLedgerViewMode2026(mode){
+  mode=['pc','tablet','mobile'].indexOf(mode)>=0?mode:'pc';
+  window.__jbDailyLedgerViewMode2026=mode;
+  var doc=dailyLedgerDoc2026(),body=doc.body;
+  if(body){body.classList.remove('jb-ledger-mode-pc','jb-ledger-mode-tablet','jb-ledger-mode-mobile');body.classList.add('jb-ledger-mode-'+mode);}
+  var buttons=doc.querySelectorAll('.jb-daily-view-modes-2026 button');
+  buttons.forEach(function(b){b.classList.toggle('active',b.getAttribute('data-mode')===mode);});
+}
+function dailyLedgerPinDigitInput2026(index,field){
+  if(!field||!field.ownerDocument)return;
+  var doc=field.ownerDocument,value=String(field.value||'').replace(/\D/g,'');
+  if(value.length>1){
+    var digits=value.slice(0,4);
+    for(var j=0;j<digits.length;j++){var cell=doc.getElementById('jbDailyLedgerPinDigit'+j+'_2026');if(cell)cell.value=digits.charAt(j);}
+    var target=doc.getElementById('jbDailyLedgerPinDigit'+Math.min(digits.length,3)+'_2026');if(target)target.focus();
     return;
   }
-  var value=String(event&&event.target&&event.target.value||'').replace(/\D/g,'');
-  event.target.value=value.slice(-1);
-  if(value.length>1){for(var j=0;j<4&&j<value.length;j++){var cell=doc.getElementById('jbDailyLedgerPinDigit'+j+'_2026');if(cell)cell.value=value.charAt(j);}var next=doc.getElementById('jbDailyLedgerPinDigit'+Math.min(value.length,3)+'_2026');if(next)next.focus();return;}
-  if(event.target.value&&index<3){var nextCell=doc.getElementById('jbDailyLedgerPinDigit'+(index+1)+'_2026');if(nextCell)nextCell.focus();}
+  field.value=value.slice(-1);
+  if(field.value&&index<3){var next=doc.getElementById('jbDailyLedgerPinDigit'+(index+1)+'_2026');if(next)next.focus();}
+}
+function dailyLedgerPinKeydown2026(index,event){
+  var doc=event&&event.target&&event.target.ownerDocument,key=event&&event.key;
+  if(!doc)return;
+  if(key==='Enter'){event.preventDefault();verifySuperAdminDailyPin2026();return;}
+  if(key==='Backspace'&&!event.target.value&&index>0){var prev=doc.getElementById('jbDailyLedgerPinDigit'+(index-1)+'_2026');if(prev){prev.focus();prev.select();}return;}
+  if(key==='ArrowLeft'&&index>0){var left=doc.getElementById('jbDailyLedgerPinDigit'+(index-1)+'_2026');if(left)left.focus();return;}
+  if(key==='ArrowRight'&&index<3){var right=doc.getElementById('jbDailyLedgerPinDigit'+(index+1)+'_2026');if(right)right.focus();}
 }
 async function verifySuperAdminDailyPin2026(){
   var doc=dailyLedgerDoc2026(),pin='';
@@ -3155,6 +3170,7 @@ function dailyLedgerExport2026(){
 }
 function renderSuperAdminDailyLedger2026(data){
   var root=dailyLedgerDoc2026().getElementById('jbDailyLedgerContent2026');if(!root)return;
+  setDailyLedgerViewMode2026(window.__jbDailyLedgerViewMode2026||'pc');
   var rows=Array.isArray(data.rows)?data.rows:[];window.__jbDailyLedgerRows2026=rows.slice();
   var fmt=function(n){return Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});};
   var copyAction2026=window.__jbDailyLedgerPublicMode2026?'copyDailyLedgerDirectLink2026()':'copyDailyLedgerShareLink2026()';
@@ -24644,6 +24660,11 @@ window.openModule=function(key){
 #jbDailyLedgerPanel2026{width:min(1120px,98vw);max-height:94vh;overflow:auto;background:transparent;color:#1d2a22;border:0;border-radius:0;box-shadow:none;padding:0;box-sizing:border-box}
 #jbDailyLedgerContent2026{min-width:0}
 .jb-daily-pin-card-2026{width:min(440px,100%);margin:38px auto;padding:24px 20px;text-align:center;border:3px solid transparent;border-radius:18px;background:linear-gradient(#fffdf5,#fffdf5) padding-box,linear-gradient(120deg,#c62828 0%,#087a45 48%,#d4a72c 100%) border-box;box-shadow:none}
+.jb-daily-view-modes-2026{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:14px 0 6px}.jb-daily-view-modes-2026 span{width:100%;font-size:13px;font-weight:900;color:#72500b}.jb-daily-view-modes-2026 button{width:auto!important;min-height:36px!important;padding:7px 10px!important;border:1px solid #c7a64e!important;border-radius:20px!important;background:#fff8df!important;color:#654b12!important;font-size:13px!important;font-weight:900}.jb-daily-view-modes-2026 button.active{background:linear-gradient(135deg,#0b6b45,#c49a31)!important;color:#fff!important;border-color:#087a45!important}
+body.jb-ledger-mode-pc #jbDailyLedgerPanel2026{width:min(1400px,99vw)!important}body.jb-ledger-mode-pc .jb-daily-ledger-fields-2026{grid-template-columns:repeat(3,minmax(0,1fr))}body.jb-ledger-mode-pc .jb-daily-signatures-2026{grid-template-columns:repeat(2,minmax(0,1fr))}body.jb-ledger-mode-pc .jb-daily-ledger-tools-2026{flex-direction:row;align-items:end}
+body.jb-ledger-mode-tablet #jbDailyLedgerPanel2026{width:min(1000px,98vw)!important}body.jb-ledger-mode-tablet .jb-daily-ledger-fields-2026{grid-template-columns:repeat(2,minmax(0,1fr))}body.jb-ledger-mode-tablet .jb-daily-signatures-2026{grid-template-columns:repeat(2,minmax(0,1fr))}body.jb-ledger-mode-tablet .jb-daily-ledger-summary-2026{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.jb-ledger-mode-mobile{padding:6px!important}body.jb-ledger-mode-mobile #jbDailyLedgerPanel2026{width:100%!important;max-height:none!important;padding:0!important}body.jb-ledger-mode-mobile .jb-daily-ledger-fields-2026,body.jb-ledger-mode-mobile .jb-daily-signatures-2026,body.jb-ledger-mode-mobile .jb-daily-ledger-summary-2026{grid-template-columns:1fr!important}body.jb-ledger-mode-mobile .jb-daily-ledger-tools-2026{flex-direction:column;align-items:stretch}body.jb-ledger-mode-mobile .jb-daily-ledger-tools-2026 label,body.jb-ledger-mode-mobile .jb-daily-ledger-tools-2026 button,body.jb-ledger-mode-mobile .jb-daily-ledger-tools-2026 .field{width:100%;min-width:0}body.jb-ledger-mode-mobile .jb-daily-ledger-head-2026 h2{font-size:19px}body.jb-ledger-mode-mobile .jb-daily-ledger-form-2026,body.jb-ledger-mode-mobile .jb-daily-ledger-history-2026{padding:10px}
+
 .jb-daily-ledger-emblem-2026{font-size:38px}
 .jb-daily-pin-card-2026 h2{font-size:22px;color:#72500b;margin:10px 0}
 .jb-daily-pin-card-2026 p{font-weight:700}.jb-daily-pin-card-2026 h2{font-size:21px;line-height:1.45;color:#72500b;margin:10px 0 8px}.jb-daily-pin-digits-2026{display:flex;justify-content:center;gap:12px;margin:20px 0 18px}.jb-daily-pin-digit-2026{display:block;width:58px!important;height:62px!important;min-height:62px!important;margin:0!important;padding:0!important;border:2px solid #c79b2e!important;border-radius:14px!important;background:linear-gradient(145deg,#fff8d8,#e8c45b)!important;color:#4b3500!important;text-align:center;font-size:28px!important;font-weight:900;box-shadow:inset 0 2px 5px #fff9,0 3px 8px #9a741c33;outline:none}.jb-daily-pin-digit-2026:focus{border-color:#087a45!important;box-shadow:0 0 0 3px #087a4530, inset 0 2px 5px #fff9}@media(max-width:420px){.jb-daily-pin-digits-2026{gap:8px}.jb-daily-pin-digit-2026{width:54px;height:58px!important}}
