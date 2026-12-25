@@ -3106,8 +3106,9 @@ async function verifySuperAdminDailyPin2026(){
     if(!result||!result.ok){renderSuperAdminDailyPin2026(result&&result.message||'প্রবেশ অনুমোদিত হয়নি।');return;}
     if(window.__jbDailyLedgerPublicMode2026){
       token=String(result.sessionToken||'');
-      try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'JB_DAILY_LEDGER_PIN_OK_2026'},'*');}catch(ignore){}
     }
+    // Notify the Cloudflare diary shell after every successful PIN verification.
+    try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'JB_DAILY_LEDGER_PIN_OK_2026'},'*');}catch(ignore){}
     window.__jbDailyLedgerAccess2026=String(result.accessToken||'');
     await loadSuperAdminDailyLedger2026();
   }catch(e){renderSuperAdminDailyPin2026(e&&e.message||'সার্ভারের সঙ্গে সংযোগ হয়নি।');}
