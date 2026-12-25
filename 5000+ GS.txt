@@ -74,7 +74,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (String(p.dailyInfo || '') === '1') {
     return HtmlService.createHtmlOutputFromFile('Index')
-      .setTitle('প্রতিদিনের তথ্য | Super Admin')
+      .setTitle('প্রতিদিনের ডায়েরি | Super Admin')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
@@ -7929,8 +7929,11 @@ function saveDigitalAttendanceEvent2026(token,payload){
 /* ===== SUPER ADMIN PRIVATE DAILY LEDGER — 2026-12-25 ===== */
 function superAdminDailyLedgerSheet2026_(){
   const ss=masterSpreadsheet_();
+  const oldName='সুপার অ্যাডমিনের ডেইলি তথ্য',newName='প্রতিদিনের ডায়েরি';
+  const oldSheet=ss.getSheetByName(oldName),newSheet=ss.getSheetByName(newName);
+  if(oldSheet&&!newSheet)oldSheet.setName(newName);
   const headers=['Serial','EntryID','Date','Type','Amount','Description','CashAfter','SuperAdminSignature','OtherSignature','CreatedBy','CreatedAt'];
-  return ensureSheet_(ss,'সুপার অ্যাডমিনের ডেইলি তথ্য',headers);
+  return ensureSheet_(ss,newName,headers);
 }
 function requireSuperAdminDailyLedgerAccess2026_(token,accessToken){
   const key=String(accessToken||'').trim(),cache=CacheService.getScriptCache();
@@ -7960,8 +7963,8 @@ function notifyDailyLedgerUnauthorizedAttempt2026_(email,reason){
     const targets=digitalAttendanceSuperAdminEmails2026_();
     if(!targets.length)return;
     const when=Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd HH:mm:ss');
-    const body='প্রতিদিনের তথ্য পেজে অননুমোদিত প্রবেশের চেষ্টা শনাক্ত হয়েছে।\nসময়: '+when+' (বাংলাদেশ সময়)\nGoogle অ্যাকাউন্ট: '+(email||'পরিচয় পাওয়া যায়নি')+'\nকারণ: '+reason+'\n\nনিরাপত্তার জন্য প্রবেশ বন্ধ রাখা হয়েছে।';
-    MailApp.sendEmail({to:targets.join(','),subject:'🔐 প্রতিদিনের তথ্য: অননুমোদিত প্রবেশের চেষ্টা',body:body,name:APP.nameBn});
+    const body='প্রতিদিনের ডায়েরি পেজে অননুমোদিত প্রবেশের চেষ্টা শনাক্ত হয়েছে।\nসময়: '+when+' (বাংলাদেশ সময়)\nGoogle অ্যাকাউন্ট: '+(email||'পরিচয় পাওয়া যায়নি')+'\nকারণ: '+reason+'\n\nনিরাপত্তার জন্য প্রবেশ বন্ধ রাখা হয়েছে।';
+    MailApp.sendEmail({to:targets.join(','),subject:'🔐 প্রতিদিনের ডায়েরি: অননুমোদিত প্রবেশের চেষ্টা',body:body,name:APP.nameBn});
   }catch(e){console.error('Daily ledger security alert failed: '+e);}
 }
 function verifyPublicSuperAdminDailyLedger2026(pin){
@@ -7973,7 +7976,7 @@ function verifyPublicSuperAdminDailyLedger2026(pin){
     }
     if(hash_(String(pin||''))!=='0d685d0e6c2a2d4513de2125b3acec7650aef3fa246f77d9ed2ca120e3db297d'){
       cache.put(rateKey,String(tries+1),600);
-      notifyDailyLedgerUnauthorizedAttempt2026_('','প্রতিদিনের তথ্য পেজে ভুল PIN দিয়ে প্রবেশের চেষ্টা');
+      notifyDailyLedgerUnauthorizedAttempt2026_('','প্রতিদিনের ডায়েরি পেজে ভুল PIN দিয়ে প্রবেশের চেষ্টা');
       return {ok:false,message:'নিরাপত্তা কোড সঠিক নয়। ভুল প্রবেশের চেষ্টার বিষয়ে সুপার অ্যাডমিনকে সতর্কবার্তা পাঠানো হয়েছে।'};
     }
     cache.remove(rateKey);
