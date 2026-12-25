@@ -8021,7 +8021,7 @@ function getSuperAdminDailyLedger2026(token,accessToken){
       const storedCash=Number(row.CashAfter);if(Number.isFinite(storedCash))cashBalance=storedCash;
       rows.push(row);
     }
-    return {ok:true,rows:rows.slice(-300).reverse(),totalIncome:totalIncome,totalExpense:totalExpense,cashBalance:cashBalance,today:Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd')};
+    return {ok:true,rows:rows.reverse(),totalIncome:totalIncome,totalExpense:totalExpense,cashBalance:cashBalance,today:Utilities.formatDate(new Date(),APP.timezone,'yyyy-MM-dd')};
   }catch(e){return {ok:false,sessionExpired:/প্রবেশ অনুমতি শেষ/.test(String(e&&e.message||'')),message:String(e&&e.message||e)};}
 }
 function saveSuperAdminDailyLedger2026(token,accessToken,data){
