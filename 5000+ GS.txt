@@ -8057,12 +8057,14 @@ function saveSuperAdminDailyLedger2026(token,accessToken,data){
 /* ===== PUBLIC OUR SPECIALTIES MEDIA GALLERY — 2026-12-26 ===== */
 function getOurSpecialtiesMedia2026(){
   try{
-    const raw=PropertiesService.getScriptProperties().getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]';
+    const props=PropertiesService.getScriptProperties();
+    const raw=props.getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]';
     const items=JSON.parse(raw);
-    return {ok:true,items:Array.isArray(items)?items:[]};
+    const content=JSON.parse(props.getProperty('JB_OUR_SPECIALTIES_TEXT_2026')||'{}');
+    return {ok:true,items:Array.isArray(items)?items:[],content:content};
   }catch(e){return {ok:false,items:[],message:String(e&&e.message||e)};}
 }
-function uploadOurSpecialtiesMedia2026(token,dataUrl,fileName,mimeType,kind){
+function uploadOurSpecialtiesMedia2026(token,dataUrl,fileName,mimeType,kind,group){
   try{
     const actor=verifyCentralWebsiteEditorSuperAdmin2026_(token);
     kind=String(kind||'').toLowerCase();mimeType=String(mimeType||'').toLowerCase();
@@ -8078,7 +8080,8 @@ function uploadOurSpecialtiesMedia2026(token,dataUrl,fileName,mimeType,kind){
     const folder=accountAssetsFolder_(actor);
     const file=folder.createFile(Utilities.newBlob(bytes,mimeType,safe));
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);
-    const item={id:file.getId(),name:safe,kind:kind,mimeType:mimeType,url:'https://drive.google.com/uc?export=download&id='+file.getId(),createdAt:new Date().toISOString()};
+    group=String(group||'education')==='future'?'future':'education';
+    const item={id:file.getId(),name:safe,kind:kind,group:group,mimeType:mimeType,url:'https://drive.google.com/uc?export=download&id='+file.getId(),createdAt:new Date().toISOString()};
     const props=PropertiesService.getScriptProperties(),items=JSON.parse(props.getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]');
     items.push(item);props.setProperty('JB_OUR_SPECIALTIES_MEDIA_2026',JSON.stringify(items));
     log_(actor,'our-specialties-media-upload',kind,file.getId());
@@ -8097,4 +8100,15 @@ function deleteOurSpecialtiesMedia2026(token,fileId){
     return {ok:true,items:items,message:'মিডিয়া মুছে ফেলা হয়েছে।'};
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
+
+function saveOurSpecialtiesText2026(token,data){
+  try{
+    const actor=verifyCentralWebsiteEditorSuperAdmin2026_(token),d=data||{};
+    const clean={title:String(d.title||'🌿 আমাদের বিশেষত্ব 🌿').slice(0,180),intro:String(d.intro||'').slice(0,2000),futureTitle:String(d.futureTitle||'🚀 আমরাই গড়ব বিশ্ব ইতিহাস').slice(0,180),futureIntro:String(d.futureIntro||'').slice(0,2000),updatedAt:new Date().toISOString(),updatedBy:actor};
+    PropertiesService.getScriptProperties().setProperty('JB_OUR_SPECIALTIES_TEXT_2026',JSON.stringify(clean));
+    log_(actor,'our-specialties-text-save','MAIN','global');
+    return {ok:true,content:clean,message:'লেখা সার্ভারে সংরক্ষিত হয়েছে।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+
 /* ===== END OUR SPECIALTIES MEDIA GALLERY ===== */
