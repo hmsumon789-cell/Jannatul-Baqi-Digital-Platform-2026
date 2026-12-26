@@ -24870,6 +24870,13 @@ function ensureShareButton(root,shareUrl){
  b.addEventListener('click',function(){var value=shareUrl||JB_OS_SHARE_URL_2026;function fallback(){var t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');b.textContent='✓'}catch(e){window.prompt('লিংকটি কপি করুন',value)}t.remove();setTimeout(function(){b.textContent='🔗'},1600)}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(value).then(function(){b.textContent='✓';setTimeout(function(){b.textContent='🔗'},1600)}).catch(fallback);else fallback()});
  heading.appendChild(b);
 }
+/* Expose the same brand header/share helpers to the copied direct URL route. */
+window.__jbApplyOurSpecialtiesBrand2026=function(root){
+ var logoSource=document.getElementById('contactLoginLogo2026')||document.getElementById('loginLogo')||document.getElementById('headerLogo');
+ var logoSrc=logoSource?(logoSource.getAttribute('src')||logoSource.src||''):'';
+ applyBrandHeader2026(root,logoSrc,JB_OS_SHARE_URL_2026,JB_OS_MAIN_URL_2026);
+};
+window.__jbEnsureOurSpecialtiesShare2026=function(root){ensureShareButton(root,JB_OS_SHARE_URL_2026);};
 window.openOurSpecialtiesTab2026=function(editMode){
 var src=document.getElementById('jbOurSpecialties20261226');
 if(!src){alert('আমাদের স্লোগান বিভাগ পাওয়া যায়নি।');return}
@@ -24968,16 +24975,16 @@ function startDirectGallery(){
  var loading=document.createElement('div');loading.textContent='ছবি ও কার্যক্রম লোড হচ্ছে…';
  loading.style.cssText='position:absolute;z-index:4;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;background:linear-gradient(135deg,#075638,#98701c)';
  frame.appendChild(loading);
- call('getOurSpecialtiesMedia2026','').then(function(r){
-   if(loading.parentNode)loading.remove();
-   setText(r&&r.content);
-   var uploaded=(r&&r.ok&&Array.isArray(r.items)?r.items:[]).filter(function(x){return !x.group||x.group==='education';});
-   var list=uploaded.concat(fallback);
-   render(list.length?list:fallback);
- }).catch(function(){
-   if(loading.parentNode)loading.remove();
-   render(fallback);
- });
+ /* Show built-in photos immediately; never leave a green loading screen while the server responds. */
+ render(fallback);
+ if(loading.parentNode)loading.remove();
+ try{
+   Promise.resolve(call('getOurSpecialtiesMedia2026','')).then(function(r){
+     setText(r&&r.content);
+     var uploaded=(r&&r.ok&&Array.isArray(r.items)?r.items:[]).filter(function(x){return !x.group||x.group==='education';});
+     if(uploaded.length)render(uploaded.concat(fallback));
+   }).catch(function(err){console.warn('স্লোগান মিডিয়া সার্ভার থেকে লোড হয়নি; প্রদর্শনী ছবিগুলো চালু রাখা হয়েছে।',err);});
+ }catch(err){console.warn('স্লোগান মিডিয়া লোড:',err);}
 }
 function attempt(){startDirectGallery();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(attempt,0);});
