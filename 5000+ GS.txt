@@ -8063,9 +8063,18 @@ function getOurSpecialtiesMedia2026(token){
   try{
     const props=PropertiesService.getScriptProperties();
     const raw=props.getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]';
-    const items=JSON.parse(raw);
+    const stored=JSON.parse(raw);
+    const items=(Array.isArray(stored)?stored:[]).map(function(item){
+      item=item&&typeof item==='object'?item:{};
+      const id=String(item.id||'').trim();
+      if(id){
+        const fileUrl='https://drive.google.com/uc?export='+((item.kind==='image')?'view':'download')+'&id='+encodeURIComponent(id);
+        item.url=fileUrl;
+      }
+      return item;
+    });
     const content=JSON.parse(props.getProperty('JB_OUR_SPECIALTIES_TEXT_2026')||'{}');
-    return {ok:true,items:Array.isArray(items)?items:[],content:content,canManage:canManage};
+    return {ok:true,items:items,content:content,canManage:canManage};
   }catch(e){return {ok:false,items:[],canManage:false,message:String(e&&e.message||e)};}
 }
 function uploadOurSpecialtiesMedia2026(token,dataUrl,fileName,mimeType,kind,group){
@@ -8085,7 +8094,9 @@ function uploadOurSpecialtiesMedia2026(token,dataUrl,fileName,mimeType,kind,grou
     const file=folder.createFile(Utilities.newBlob(bytes,mimeType,safe));
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);
     group=String(group||'education')==='future'?'future':'education';
-    const item={id:file.getId(),name:safe,kind:kind,group:group,mimeType:mimeType,url:'https://drive.google.com/uc?export=download&id='+file.getId(),createdAt:new Date().toISOString()};
+    const fileId=file.getId();
+    const mediaUrl='https://drive.google.com/uc?export='+(kind==='image'?'view':'download')+'&id='+encodeURIComponent(fileId);
+    const item={id:fileId,name:safe,kind:kind,group:group,mimeType:mimeType,url:mediaUrl,createdAt:new Date().toISOString()};
     const props=PropertiesService.getScriptProperties(),items=JSON.parse(props.getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]');
     items.push(item);props.setProperty('JB_OUR_SPECIALTIES_MEDIA_2026',JSON.stringify(items));
     log_(actor,'our-specialties-media-upload',kind,file.getId());
