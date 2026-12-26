@@ -24792,6 +24792,8 @@ w.innerHTML='<button type="button" class="jb-os-open" onclick="openOurSpecialtie
 side.appendChild(w);
 }
 function init(){addEntry();var side=document.getElementById('leftModules');if(side&&!side.__jbOsObs){side.__jbOsObs=new MutationObserver(addEntry);side.__jbOsObs.observe(side,{childList:true,subtree:true})}}
+/* Login-page specialties button: capture the click before any legacy delegated handler. */
+document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest('.jb-os-login-button-2026');if(!b)return;ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();if(typeof window.openOurSpecialtiesTab2026==='function')window.openOurSpecialtiesTab2026(false);else alert('আমাদের বিশেষত্ব পেজ প্রস্তুত হয়নি। পেজটি Refresh করে আবার চেষ্টা করুন।');return false;},true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 setTimeout(init,700);setTimeout(init,1800);
 })();
