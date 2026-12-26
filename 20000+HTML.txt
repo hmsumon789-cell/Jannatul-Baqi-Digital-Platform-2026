@@ -24897,96 +24897,113 @@ tab.focus();
 
 window.__jbOsMediaApi2026=function(action,...args){if(action==="list")return call("getOurSpecialtiesMedia2026",token||"");if(!token)return Promise.reject(new Error("Super Admin সেশন পাওয়া যায়নি।"));if(action==="upload")return call("uploadOurSpecialtiesMedia2026",token,args[0],args[1],args[2],args[3],args[4]);if(action==="saveText")return call("saveOurSpecialtiesText2026",token,args[0]);if(action==="delete")return call("deleteOurSpecialtiesMedia2026",token,args[0]);if(action==="rename")return call("renameOurSpecialtiesMedia2026",token,args[0],args[1]);return Promise.reject(new Error("অজানা মিডিয়া নির্দেশনা।"));};
 
-/* ===== DIRECT SHARE URL MEDIA SLIDESHOW FIX — 2026-12-26 ===== */
+/* ===== DIRECT SHARE URL: BOTH PUBLIC GALLERIES — IMAGE DISPLAY FIX ===== */
 (function(){
 'use strict';
-function startDirectGallery(){
- var root=document.getElementById('jbOurSpecialties20261226');
- if(!root||!root.classList.contains('jb-os-direct-view-2026')||root.__jbDirectGalleryStarted)return;
- root.__jbDirectGalleryStarted=true;
- var frame=root.querySelector('#jbOsMediaFrame2026');
- if(!frame)return;
- var shell=frame.closest('.os-media-shell');
- var fallback=Array.prototype.slice.call(frame.querySelectorAll('.os-slide')).map(function(slide){
-   var img=slide.querySelector('img');
-   return img?{kind:'image',url:img.getAttribute('src')||img.src,name:(slide.querySelector('span')||{}).textContent||img.alt||'শিক্ষা ও কার্যক্রম'}:null;
+var rootId='jbOurSpecialties20261226';
+var futureFallback=[
+ {kind:'image',url:'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1500&q=85',name:'পৃথিবী ও মহাকাশ'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1500&q=85',name:'স্যাটেলাইট নেটওয়ার্ক'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1500&q=85',name:'মহাবিশ্বের বিস্ময়'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1543722530-d2c3201371e7?auto=format&fit=crop&w=1500&q=85',name:'গ্রহ ও নক্ষত্র'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1614728263952-84ea256f9679?auto=format&fit=crop&w=1500&q=85',name:'গ্রহ-উপগ্রহ গবেষণা'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&w=1500&q=85',name:'মহাকাশযান প্রযুক্তি'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?auto=format&fit=crop&w=1500&q=85',name:'রকেট ও মহাকাশ অভিযান'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1500&q=85',name:'আধুনিক প্রযুক্তি কেন্দ্র'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=1500&q=85',name:'নক্ষত্র পর্যবেক্ষণ'},
+ {kind:'image',url:'https://images.unsplash.com/photo-1516849677043-ef67c9557e16?auto=format&fit=crop&w=1500&q=85',name:'মহাকাশ গবেষণা'}
+];
+function itemsFromExisting(frame){
+ return Array.prototype.slice.call(frame.querySelectorAll('.os-slide')).map(function(slide){
+  var img=slide.querySelector('img'),label=slide.querySelector('span');
+  return img?{kind:'image',url:img.getAttribute('src')||img.src,name:(label&&label.textContent)||img.alt||'শিক্ষা ও কার্যক্রম'}:null;
  }).filter(Boolean);
- var fallbackUrls=fallback.map(function(x){return x.url}).filter(Boolean);
- var slides=[],index=0,timer=null;
- function setText(data){
-   if(!data)return;
-   var intro=root.querySelector('.os-intro'),futureTitle=root.querySelector('.os-future-title'),futureIntro=root.querySelector('.os-future-intro');
-   if(intro&&data.intro)intro.textContent=data.intro;
-   if(futureTitle&&data.futureTitle)futureTitle.textContent=data.futureTitle;
-   if(futureIntro&&data.futureIntro)futureIntro.textContent=data.futureIntro;
- }
- function render(items){
-   frame.innerHTML='';slides=[];
-   (items||[]).forEach(function(m){
-     if(!m||!m.url)return;
-     var card=document.createElement('div');card.className='os-slide';
-     var kind=String(m.kind||'image').toLowerCase(),el;
-     if(kind==='video'){
-       el=document.createElement('iframe');el.src=m.url;el.title=m.name||'শিক্ষা ও কার্যক্রম ভিডিও';
-       el.allow='autoplay; encrypted-media; picture-in-picture';el.allowFullscreen=true;
-     }else if(kind==='audio'){
-       el=document.createElement('iframe');el.src=m.url;el.title=m.name||'শিক্ষা ও কার্যক্রম অডিও';
-       el.allow='autoplay; encrypted-media';el.allowFullscreen=true;
-     }else{
-       el=document.createElement('img');el.src=m.url;el.alt=m.name||'মাদ্রাসার শিক্ষা কার্যক্রম';
-       el.loading=slides.length===0?'eager':'lazy';el.decoding='async';
-       el.onerror=function(){
-         var next='';
-         while(fallbackUrls.length&&!next){var candidate=fallbackUrls.shift();if(candidate&&candidate!==el.src)next=candidate;}
-         if(next){el.onerror=null;el.src=next;return;}
-         card.classList.add('jb-os-image-unavailable');
-         el.style.display='none';
-         var msg=card.querySelector('.jb-os-image-error');
-         if(!msg){msg=document.createElement('b');msg.className='jb-os-image-error';msg.textContent='ছবিটি পাওয়া যাচ্ছে না';msg.style.cssText='position:absolute;inset:0;display:grid;place-items:center;padding:18px;text-align:center;color:#fff;background:linear-gradient(135deg,#075638,#9a741f)';card.insertBefore(msg,card.firstChild);}
-       };
-     }
-     card.appendChild(el);
-     if(kind!=='audio'){var cap=document.createElement('span');cap.textContent=m.name||'জান্নাতুল বাক্বী';card.appendChild(cap);}
-     frame.appendChild(card);slides.push(card);
-   });
-   index=0;show();restart();
- }
+}
+function renderCarousel(root,frameId,countId,dotsId,items,fallbackItems){
+ var frame=root.querySelector('#'+frameId);if(!frame)return;
+ var shell=frame.closest('.os-media-shell'),slides=[],index=0,timer=null;
+ var fallbackPool=(fallbackItems||[]).filter(function(x){return x&&x.kind!=='video'&&x.kind!=='audio'&&x.url;});
  function show(){
-   if(!slides.length)return;
-   slides.forEach(function(card,i){card.classList.toggle('is-active',i===index);});
-   var count=root.querySelector('#jbOsMediaCount2026');if(count)count.textContent=(index+1)+' / '+slides.length;
-   var dots=root.querySelector('#jbOsMediaDots2026');
-   if(dots){dots.innerHTML='';slides.forEach(function(_,i){var b=document.createElement('button');b.type='button';b.className='os-dot'+(i===index?' active':'');b.setAttribute('aria-label','স্লাইড '+(i+1));b.onclick=function(){index=i;restart();};dots.appendChild(b);});}
+  if(!slides.length)return;
+  slides.forEach(function(card,i){card.classList.toggle('is-active',i===index);});
+  var count=root.querySelector('#'+countId);if(count)count.textContent=(index+1)+' / '+slides.length;
+  var dots=root.querySelector('#'+dotsId);
+  if(dots){dots.innerHTML='';slides.forEach(function(_,i){var b=document.createElement('button');b.type='button';b.className='os-dot'+(i===index?' active':'');b.setAttribute('aria-label','স্লাইড '+(i+1));b.onclick=function(){index=i;show();restart();};dots.appendChild(b);});}
  }
  function next(){if(!slides.length)return;index=(index+1)%slides.length;show();}
  function restart(){if(timer)clearInterval(timer);if(slides.length>1)timer=setInterval(next,5500);}
- if(shell){
-   var prev=shell.querySelector('.os-prev'),nextBtn=shell.querySelector('.os-next');
-   if(prev)prev.onclick=function(){index=(index+slides.length-1)%slides.length;show();restart();};
-   if(nextBtn)nextBtn.onclick=function(){next();restart();};
+ function render(list){
+  frame.innerHTML='';slides=[];
+  (list&&list.length?list:fallbackItems||[]).forEach(function(m){
+   if(!m)return;
+   var url=String(m.url||m[0]||'');if(!url)return;
+   var kind=String(m.kind||'image').toLowerCase(),card=document.createElement('div'),el;
+   card.className='os-slide';
+   if(kind==='video'||kind==='audio'){
+    el=document.createElement('iframe');el.src=url;el.title=m.name||m[1]||'জান্নাতুল বাক্বী মিডিয়া';el.allow='autoplay; encrypted-media; picture-in-picture';el.allowFullscreen=true;
+   }else{
+    el=document.createElement('img');el.alt=m.name||m[1]||'জান্নাতুল বাক্বী শিক্ষা ও কার্যক্রম';el.loading=slides.length===0?'eager':'lazy';el.decoding='async';el.referrerPolicy='no-referrer';
+    var candidates=fallbackPool.map(function(x){return x.url;}).filter(function(x){return x&&x!==url;}),attempt=0;
+    el.onerror=function(){
+     if(attempt<candidates.length){el.src=candidates[attempt++];return;}
+     el.onerror=null;el.style.display='none';
+     var msg=document.createElement('div');msg.textContent='এই ছবিটি লোড করা যায়নি';msg.style.cssText='position:absolute;inset:0;display:grid;place-items:center;padding:18px;text-align:center;color:#fff;font-weight:900;background:linear-gradient(135deg,#075638,#9a741f)';card.insertBefore(msg,card.firstChild);
+    };
+    el.src=url;
+   }
+   card.appendChild(el);
+   if(kind!=='audio'){var cap=document.createElement('span');cap.textContent=m.name||m[1]||'জান্নাতুল বাক্বী';card.appendChild(cap);}
+   frame.appendChild(card);slides.push(card);
+  });
+  index=0;show();restart();
  }
- var loading=document.createElement('div');loading.textContent='ছবি ও কার্যক্রম লোড হচ্ছে…';
- loading.style.cssText='position:absolute;z-index:4;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;background:linear-gradient(135deg,#075638,#98701c)';
- frame.appendChild(loading);
- call('getOurSpecialtiesMedia2026','').then(function(r){
-   if(loading.parentNode)loading.remove();
-   setText(r&&r.content);
-   var uploaded=(r&&r.ok&&Array.isArray(r.items)?r.items:[]).filter(function(x){return !x.group||x.group==='education';});
-   var list=uploaded.concat(fallback);
-   render(list.length?list:fallback);
- }).catch(function(){
-   if(loading.parentNode)loading.remove();
-   render(fallback);
- });
+ if(shell){
+  var prev=shell.querySelector('.os-prev'),nextBtn=shell.querySelector('.os-next');
+  if(prev)prev.onclick=function(){if(!slides.length)return;index=(index+slides.length-1)%slides.length;show();restart();};
+  if(nextBtn)nextBtn.onclick=function(){next();restart();};
+ }
+ render(items&&items.length?items:fallbackItems);
+ return render;
 }
-function attempt(){startDirectGallery();}
+function start(){
+ var root=document.getElementById(rootId);
+ if(!root||!root.classList.contains('jb-os-direct-view-2026')||root.__jbDirectGalleryStarted)return;
+ var educationFrame=root.querySelector('#jbOsMediaFrame2026'),futureFrame=root.querySelector('#jbOsFutureFrame2026');
+ if(!educationFrame||!futureFrame)return;
+ root.__jbDirectGalleryStarted=true;
+ var educationFallback=itemsFromExisting(educationFrame);
+ var futureOriginal=itemsFromExisting(futureFrame);
+ var futureItems=futureFallback.slice();
+ if(futureOriginal.length)futureItems.unshift(futureOriginal[0]);
+ var renderEducation=renderCarousel(root,'jbOsMediaFrame2026','jbOsMediaCount2026','jbOsMediaDots2026',educationFallback,educationFallback);
+ var renderFuture=renderCarousel(root,'jbOsFutureFrame2026','jbOsFutureCount2026','jbOsFutureDots2026',futureItems,futureItems);
+ function applyText(data){
+  if(!data)return;
+  var intro=root.querySelector('.os-intro'),futureTitle=root.querySelector('.os-future-title'),futureIntro=root.querySelector('.os-future-intro');
+  if(intro&&data.intro)intro.textContent=data.intro;
+  if(futureTitle&&data.futureTitle)futureTitle.textContent=data.futureTitle;
+  if(futureIntro&&data.futureIntro)futureIntro.textContent=data.futureIntro;
+ }
+ try{
+  if(typeof google==='undefined'||!google.script||!google.script.run)return;
+  call('getOurSpecialtiesMedia2026','').then(function(r){
+   if(!r||!r.ok)return;
+   applyText(r.content);
+   var uploaded=Array.isArray(r.items)?r.items:[];
+   var education=uploaded.filter(function(x){return x&&(!x.group||x.group==='education');});
+   var future=uploaded.filter(function(x){return x&&x.group==='future';});
+   if(education.length)renderEducation(education.concat(educationFallback));
+   if(future.length)renderFuture(future.concat(futureFallback));
+  }).catch(function(e){console.warn('Public gallery media load:',e);});
+ }catch(e){console.warn('Public gallery media:',e);}
+}
+function attempt(){start();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(attempt,0);});
 else setTimeout(attempt,0);
-var observer=new MutationObserver(function(){attempt();});
+var observer=new MutationObserver(attempt);
 observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class']});
-setTimeout(function(){observer.disconnect();},12000);
+setTimeout(function(){observer.disconnect();},15000);
 })();
-
 
 function addEntry(){
 var side=document.getElementById('leftModules');
