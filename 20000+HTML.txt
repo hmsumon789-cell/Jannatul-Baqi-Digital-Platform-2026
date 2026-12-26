@@ -3798,9 +3798,14 @@ function openSpecialtiesDirectRoute2026(){
    section.style.setProperty('opacity','1','important');
    section.scrollTop=0;
    document.body.classList.add('jb-os-direct-view-2026');
-   /* These helpers live in a separate script scope; call them only if explicitly exposed. */
-   if(typeof window.__jbApplyOurSpecialtiesBrand2026==='function')window.__jbApplyOurSpecialtiesBrand2026(section);
-   if(typeof window.__jbEnsureOurSpecialtiesShare2026==='function')window.__jbEnsureOurSpecialtiesShare2026(section);
+   /* Repair the standalone header after every dependent script has loaded. */
+   function repairBrandAndGallery(){
+    if(typeof window.__jbApplyOurSpecialtiesBrand2026==='function')window.__jbApplyOurSpecialtiesBrand2026(section);
+    if(typeof window.__jbEnsureOurSpecialtiesShare2026==='function')window.__jbEnsureOurSpecialtiesShare2026(section);
+    if(typeof window.__jbStartDirectGallery2026==='function')window.__jbStartDirectGallery2026();
+   }
+   repairBrandAndGallery();
+   [100,350,900,1800].forEach(function(ms){setTimeout(repairBrandAndGallery,ms);});
   }catch(e){console.warn('Specialties direct route:',e);opened=false;}
  }
  function isRequested(params){return !!params&&String(params.openOurSpecialties||'')==='1';}
@@ -25005,10 +25010,14 @@ function startDirectGallery(){
  }catch(err){console.warn('স্লোগান মিডিয়া লোড:',err);}
 }
 function attempt(){startDirectGallery();}
+window.__jbStartDirectGallery2026=attempt;
+/* Run immediately as well as after route-class changes; the route may already be active. */
+attempt();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(attempt,0);});
 else setTimeout(attempt,0);
 var observer=new MutationObserver(function(){attempt();});
 observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class']});
+[100,350,900,1800,3500].forEach(function(ms){setTimeout(attempt,ms);});
 setTimeout(function(){observer.disconnect();},12000);
 })();
 
