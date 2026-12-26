@@ -8055,14 +8055,18 @@ function saveSuperAdminDailyLedger2026(token,accessToken,data){
 
 
 /* ===== PUBLIC OUR SPECIALTIES MEDIA GALLERY — 2026-12-26 ===== */
-function getOurSpecialtiesMedia2026(){
+function getOurSpecialtiesMedia2026(token){
+  let canManage=false;
+  if(String(token||'').trim()){
+    try{verifyCentralWebsiteEditorSuperAdmin2026_(token);canManage=true;}catch(e){canManage=false;}
+  }
   try{
     const props=PropertiesService.getScriptProperties();
     const raw=props.getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]';
     const items=JSON.parse(raw);
     const content=JSON.parse(props.getProperty('JB_OUR_SPECIALTIES_TEXT_2026')||'{}');
-    return {ok:true,items:Array.isArray(items)?items:[],content:content};
-  }catch(e){return {ok:false,items:[],message:String(e&&e.message||e)};}
+    return {ok:true,items:Array.isArray(items)?items:[],content:content,canManage:canManage};
+  }catch(e){return {ok:false,items:[],canManage:false,message:String(e&&e.message||e)};}
 }
 function uploadOurSpecialtiesMedia2026(token,dataUrl,fileName,mimeType,kind,group){
   try{
