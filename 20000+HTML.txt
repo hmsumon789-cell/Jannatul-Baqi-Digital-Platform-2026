@@ -1572,7 +1572,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <select id="loginSignal" class="field" onchange="syncSearchSignal('login')"><option value="">সংকেত নির্বাচন করুন</option></select><input id="loginSearch" class="field" placeholder="সংকেত নির্বাচন করে ইউনিক ID লিখুন" onkeydown="if(event.key===\'Enter\')doSearch('login')"><button class="primary" onclick="doSearch('login')">🔎</button>
     </div>
     <div class="quick">
-      <button type="button" class="primary" onclick="window.open(window.location.href.split('#')[0].split('?')[0]+'?jbOpenAdmissionStudent=1','_blank','noopener')">📝 অনলাইন ভর্তি ফর্ম</button><button type="button" onclick="openModule('exam')">পরীক্ষার্থী নিবন্ধন</button><button type="button" onclick="openModule('madrasa')">নতুন মাদ্রাসা নিবন্ধন</button><button type="button" onclick="openModule('admin')">নতুন অ্যাডমিন নিবন্ধন</button></div>
+      <button type="button" class="primary" onclick="window.open(window.location.href.split('#')[0].split('?')[0]+'?jbOpenAdmissionStudent=1','_blank','noopener')">📝 অনলাইন ভর্তি ফর্ম</button><button type="button" onclick="openModule('exam')">পরীক্ষার্থী নিবন্ধন</button><button type="button" onclick="openModule('madrasa')">নতুন মাদ্রাসা নিবন্ধন</button><button type="button" class="jb-os-login-button-2026" onclick="openOurSpecialtiesTab2026(false)">🌿 আমাদের বিশেষত্ব</button></div>
     <button id="jbLoginBoardPortal2026" type="button" class="primary" onclick="openKeraniganjBoardPortal2026()" style="display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:54px;padding:8px 7px;border:3px double #b68b22;border-radius:999px;background:linear-gradient(135deg,#0a6846,#d6b34a);color:#fff;font-weight:900;font-size:clamp(11px,1.15vw,14px);line-height:1.2;cursor:pointer;box-sizing:border-box">🏛️ কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড</button>
     <section id="loginContactStrip20261013" aria-label="মাদ্রাসার যোগাযোগ">
   
@@ -1607,7 +1607,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #jbOurSpecialties20261226 .os-note{padding:11px;border:1px dashed #b38b2f;border-radius:12px;background:#fff9e9;text-align:center;font-size:13px;line-height:1.7;color:#68511c}
 @media(max-width:760px){#jbOurSpecialties20261226 .os-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}#jbOurSpecialties20261226 .os-photo:last-child{grid-column:1/-1}#jbOurSpecialties20261226 .os-groups{grid-template-columns:1fr}}
 </style>
-<section id="jbOurSpecialties20261226" aria-labelledby="jbOsTitle">
+<section id="jbOurSpecialties20261226" aria-labelledby="jbOsTitle" style="display:none!important">
 <div class="os-ar" lang="ar" dir="rtl">العِلْمُ • العَمَلُ • الأَخْلَاقُ</div>
 <h2 class="os-title" id="jbOsTitle">🌿 আমাদের বিশেষত্ব 🌿</h2><div class="os-tag">জ্ঞান • আমল • আখলাক</div>
 <p class="os-intro">কুরআন ও সুন্নাহর আলোকে দ্বীনি শিক্ষা, সুন্দর চরিত্র, মানবিকতা এবং যুগোপযোগী জ্ঞানচর্চার মাধ্যমে আদর্শ মানুষ গড়ে তোলাই আমাদের প্রত্যাশা।</p>
@@ -24749,4 +24749,51 @@ body.jb-ledger-mode-mobile{padding:6px!important}body.jb-ledger-mode-mobile #jbD
 }
 @media(max-width:420px){.jb-daily-ledger-summary-2026{grid-template-columns:1fr}.jb-daily-ledger-fields-2026{grid-template-columns:1fr}}
 </style>
+
+<!-- OUR SPECIALTIES TAB AND EDITOR -->
+<style id="jb-os-navigation-css-20261226">
+.jb-os-login-button-2026{background:linear-gradient(135deg,#075c3d,#d4ad43)!important;color:#fff!important;border:2px solid #d9b95e!important;border-radius:999px!important;font-weight:1000!important;padding:10px 16px!important}
+#jbOurSpecialtiesDashboardEntry2026{display:flex;gap:5px;width:100%;margin:8px 0}
+#jbOurSpecialtiesDashboardEntry2026 button{min-height:40px;border-radius:12px;border:2px solid #c69a35;font-weight:900;cursor:pointer}
+#jbOurSpecialtiesDashboardEntry2026 .jb-os-open{flex:1;background:linear-gradient(120deg,#075c3d,#16805a);color:#fff}
+#jbOurSpecialtiesDashboardEntry2026 .jb-os-edit{width:43px;background:#f4dfa0;color:#49350a}
+</style>
+<script id="jb-os-navigation-js-20261226">
+(function(){
+'use strict';
+var STORE='JB_OUR_SPECIALTIES_CONTENT_20261226';
+function saved(){try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch(e){return {}}}
+window.openOurSpecialtiesTab2026=function(editMode){
+var src=document.getElementById('jbOurSpecialties20261226');
+if(!src){alert('আমাদের বিশেষত্ব বিভাগ পাওয়া যায়নি।');return}
+var tab=window.open('about:blank','_blank');
+if(!tab){alert('নতুন ট্যাব খুলতে Pop-up অনুমতি দিন।');return}
+var clone=src.cloneNode(true);clone.removeAttribute('style');clone.style.display='block';clone.id='jbOurSpecialtiesStandalone2026';
+var data=saved(),p=clone.querySelector('.os-intro'),lis=clone.querySelectorAll('.os-groups li');
+if(p&&data.intro)p.textContent=data.intro;
+lis.forEach(function(li,i){if(data.items&&data.items[i]!=null)li.textContent=data.items[i]});
+var css=document.getElementById('jb-os-css-20261226');
+var controls=editMode?'<div id="jbOsEditTools" style="position:sticky;top:5px;z-index:99;text-align:center;padding:12px;background:#fff8e7;border:2px solid #c69a35;border-radius:12px;margin:8px auto;max-width:900px"><b>✏️ সম্পাদনা মোড — লেখার ওপর ক্লিক করে পরিবর্তন করুন</b> <button id="jbOsSave" style="padding:9px 16px;background:#075c3d;color:white;border:0;border-radius:9px;font-weight:900">💾 সংরক্ষণ</button></div>':'';
+var doc='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>আমাদের বিশেষত্ব</title><style>body{margin:0;padding:12px;background:#edf4e9;font-family:Arial,sans-serif}#jbOurSpecialtiesStandalone2026{display:block!important;max-width:1250px;margin:12px auto}@media(max-width:600px){body{padding:4px}}</style><style>'+(css?css.textContent:'')+'</style></head><body>'+controls+clone.outerHTML+'</body></html>';
+tab.document.open();tab.document.write(doc);tab.document.close();
+if(editMode){
+var el=tab.document.getElementById('jbOurSpecialtiesStandalone2026');el.setAttribute('contenteditable','true');
+tab.document.getElementById('jbOsSave').onclick=function(){
+var pp=el.querySelector('.os-intro'),items=Array.from(el.querySelectorAll('.os-groups li')).map(function(x){return x.textContent.trim()});
+try{var old={};try{old=JSON.parse(tab.localStorage.getItem(STORE)||'{}')}catch(e){}old.intro=pp?pp.textContent.trim():'';old.items=items;tab.localStorage.setItem(STORE,JSON.stringify(old));alert('পরিবর্তন এই ব্রাউজারে সংরক্ষিত হয়েছে।');}catch(e){alert('সংরক্ষণ করা যায়নি: '+e.message)}
+};
+}
+};
+function addEntry(){
+var side=document.getElementById('leftModules');
+if(!side||document.getElementById('jbOurSpecialtiesDashboardEntry2026'))return;
+var w=document.createElement('div');w.id='jbOurSpecialtiesDashboardEntry2026';
+w.innerHTML='<button type="button" class="jb-os-open" onclick="openOurSpecialtiesTab2026(false)">🌿 আমাদের বিশেষত্ব</button><button type="button" class="jb-os-edit" title="পেন্সিল: সম্পাদনা" onclick="openOurSpecialtiesTab2026(true)">✏️</button>';
+side.appendChild(w);
+}
+function init(){addEntry();var side=document.getElementById('leftModules');if(side&&!side.__jbOsObs){side.__jbOsObs=new MutationObserver(addEntry);side.__jbOsObs.observe(side,{childList:true,subtree:true})}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+setTimeout(init,700);setTimeout(init,1800);
+})();
+</script>
 
