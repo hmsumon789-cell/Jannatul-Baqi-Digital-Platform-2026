@@ -8068,7 +8068,7 @@ function getOurSpecialtiesMedia2026(token){
       item=item&&typeof item==='object'?item:{};
       const id=String(item.id||'').trim();
       if(id){
-        const fileUrl='https://drive.google.com/uc?export='+((item.kind==='image')?'view':'download')+'&id='+encodeURIComponent(id);
+        const fileUrl=item.kind==='image'?'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w1600':'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/preview';
         item.url=fileUrl;
       }
       return item;
@@ -8095,7 +8095,7 @@ function uploadOurSpecialtiesMedia2026(token,dataUrl,fileName,mimeType,kind,grou
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);
     group=String(group||'education')==='future'?'future':'education';
     const fileId=file.getId();
-    const mediaUrl='https://drive.google.com/uc?export='+(kind==='image'?'view':'download')+'&id='+encodeURIComponent(fileId);
+    const mediaUrl=kind==='image'?'https://drive.google.com/thumbnail?id='+encodeURIComponent(fileId)+'&sz=w1600':'https://drive.google.com/file/d/'+encodeURIComponent(fileId)+'/preview';
     const item={id:fileId,name:safe,kind:kind,group:group,mimeType:mimeType,url:mediaUrl,createdAt:new Date().toISOString()};
     const props=PropertiesService.getScriptProperties(),items=JSON.parse(props.getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]');
     items.push(item);props.setProperty('JB_OUR_SPECIALTIES_MEDIA_2026',JSON.stringify(items));
