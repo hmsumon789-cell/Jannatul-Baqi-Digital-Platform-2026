@@ -3775,19 +3775,32 @@ window.deleteCurrentHeaderSlide=function(){
 window.__refreshHeaderBackgroundSlides=function(){if(isAccountSlider()){idx=0;render();}};
 function init(){render();}
 function openSpecialtiesDirectRoute2026(){
+ var opened=false;
  function showSpecialties(){
+  if(opened)return;opened=true;
+  var section=document.getElementById('jbOurSpecialties20261226');if(!section)return;
   try{
-   var section=document.getElementById('jbOurSpecialties20261226');if(!section)return;
-   var logo=document.getElementById('contactLoginLogo2026')||document.getElementById('loginLogo')||document.getElementById('headerLogo');
-   var logoSrc=logo?(logo.getAttribute('src')||logo.src||''):'';
-   applyBrandHeader2026(section,logoSrc,JB_OS_SHARE_URL_2026,JB_OS_MAIN_URL_2026);
-   ensureShareButton(section,JB_OS_SHARE_URL_2026);
-   var st=document.createElement('style');st.textContent=JB_OS_BRAND_CSS_2026+'body.jb-os-direct-view-2026{overflow:hidden!important}#jbOurSpecialties20261226.jb-os-direct-view-2026{display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;max-width:none!important;width:100%!important;height:100dvh!important;overflow:auto!important;margin:0!important;padding:12px!important;border-radius:0!important;box-sizing:border-box!important;background:radial-gradient(ellipse at top,#fff9df,#eaf4eb)!important}#jbOurSpecialties20261226.jb-os-direct-view-2026 .os-heading{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}';document.head.appendChild(st);
-   section.classList.add('jb-os-direct-view-2026');section.style.setProperty('display','block','important');
-  }catch(e){console.warn('Specialties direct route:',e)}
+   var st=document.getElementById('jb-os-direct-route-style-20261226');
+   if(!st){st=document.createElement('style');st.id='jb-os-direct-route-style-20261226';document.head.appendChild(st);}
+   st.textContent='html,body{overflow:hidden!important}#jbOurSpecialties20261226.jb-os-direct-view-2026{display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;inset:0!important;z-index:2147483647!important;max-width:none!important;width:100vw!important;height:100vh!important;height:100dvh!important;overflow:auto!important;margin:0!important;padding:clamp(5px,1.5vw,16px)!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;background:radial-gradient(ellipse at top,#fff9df,#eaf4eb)!important}#jbOurSpecialties20261226.jb-os-direct-view-2026 .os-heading{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;flex-wrap:wrap!important}';
+   section.classList.add('jb-os-direct-view-2026');
+   section.style.setProperty('display','block','important');
+   section.style.setProperty('visibility','visible','important');
+   section.style.setProperty('opacity','1','important');
+   section.scrollTop=0;
+   document.body.classList.add('jb-os-direct-view-2026');
+   /* These helpers live in a separate script scope; call them only if explicitly exposed. */
+   if(typeof window.__jbApplyOurSpecialtiesBrand2026==='function')window.__jbApplyOurSpecialtiesBrand2026(section);
+   if(typeof window.__jbEnsureOurSpecialtiesShare2026==='function')window.__jbEnsureOurSpecialtiesShare2026(section);
+  }catch(e){console.warn('Specialties direct route:',e);opened=false;}
  }
- try{if(new URLSearchParams(location.search).get('openOurSpecialties')==='1'){showSpecialties();return;}}catch(e){}
- try{if(typeof google!=='undefined'&&google.script&&google.script.url&&google.script.url.getLocation){google.script.url.getLocation(function(loc){var p=loc&&loc.parameter?loc.parameter:{};if(String(p.openOurSpecialties||'')==='1')showSpecialties();});}}catch(e){}
+ function isRequested(params){return !!params&&String(params.openOurSpecialties||'')==='1';}
+ try{if(isRequested(new URLSearchParams(location.search))){showSpecialties();return;}}catch(e){}
+ try{
+  if(typeof google!=='undefined'&&google.script&&google.script.url&&google.script.url.getLocation){
+   google.script.url.getLocation(function(loc){if(isRequested(loc&&loc.parameter))showSpecialties();});
+  }
+ }catch(e){}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openSpecialtiesDirectRoute2026);else setTimeout(openSpecialtiesDirectRoute2026,0);
 })();
