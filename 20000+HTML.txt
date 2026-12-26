@@ -24870,6 +24870,16 @@ function ensureShareButton(root,shareUrl){
  b.addEventListener('click',function(){var value=shareUrl||JB_OS_SHARE_URL_2026;function fallback(){var t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');b.textContent='✓'}catch(e){window.prompt('লিংকটি কপি করুন',value)}t.remove();setTimeout(function(){b.textContent='🔗'},1600)}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(value).then(function(){b.textContent='✓';setTimeout(function(){b.textContent='🔗'},1600)}).catch(fallback);else fallback()});
  heading.appendChild(b);
 }
+/* Expose the same header and copy-link helpers to the canonical public route.
+   The route handler runs earlier in the file and calls these after DOM readiness. */
+window.__jbApplyOurSpecialtiesBrand2026=function(root){
+ var logoSource=document.getElementById('contactLoginLogo2026')||document.getElementById('loginLogo')||document.getElementById('headerLogo');
+ var logoSrc=logoSource?(logoSource.getAttribute('src')||logoSource.src||''):'';
+ applyBrandHeader2026(root,logoSrc,JB_OS_SHARE_URL_2026,JB_OS_MAIN_URL_2026);
+};
+window.__jbEnsureOurSpecialtiesShare2026=function(root){
+ ensureShareButton(root,JB_OS_SHARE_URL_2026);
+};
 window.openOurSpecialtiesTab2026=function(editMode){
 /* Public slogan page must use the same canonical URL as the copy-link button. */
 if(!editMode){var publicUrl=JB_OS_SHARE_URL_2026;var publicTab=window.open(publicUrl,'_blank');if(!publicTab){alert('নতুন ট্যাব খুলতে Pop-up অনুমতি দিন।');return}return;}
