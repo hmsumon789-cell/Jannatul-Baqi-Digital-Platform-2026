@@ -8116,6 +8116,21 @@ function deleteOurSpecialtiesMedia2026(token,fileId){
   }catch(e){return {ok:false,message:String(e&&e.message||e)};}
 }
 
+function renameOurSpecialtiesMedia2026(token,fileId,newName){
+  try{
+    const actor=verifyCentralWebsiteEditorSuperAdmin2026_(token),id=String(fileId||'').trim();
+    const name=String(newName||'').trim().slice(0,180);
+    if(!name)throw new Error('শিরোনাম খালি রাখা যাবে না।');
+    const props=PropertiesService.getScriptProperties(),items=JSON.parse(props.getProperty('JB_OUR_SPECIALTIES_MEDIA_2026')||'[]');
+    const i=items.findIndex(function(x){return String(x.id)===id;});
+    if(i<0)throw new Error('নির্বাচিত মিডিয়া পাওয়া যায়নি।');
+    items[i].name=name;items[i].updatedAt=new Date().toISOString();
+    props.setProperty('JB_OUR_SPECIALTIES_MEDIA_2026',JSON.stringify(items));
+    log_(actor,'our-specialties-media-rename','MEDIA',id);
+    return {ok:true,item:items[i],message:'মিডিয়ার শিরোনাম সংরক্ষিত হয়েছে।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)};}
+}
+
 function saveOurSpecialtiesText2026(token,data){
   try{
     const actor=verifyCentralWebsiteEditorSuperAdmin2026_(token),d=data||{};
