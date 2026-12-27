@@ -7050,6 +7050,71 @@ function registerBoardMadrasa(data){
   }catch(e){return {ok:false,message:String(e&&e.message||e)}}
 }
 
+/* Keep BOARD_MADRASAS as a synchronized board-side index of the MAIN MADRASAS registry.
+ * MadrasaID is the unique key; repeated sync updates the existing row instead of duplicating it.
+ */
+function syncMadrasaToBoardRegistry2026_(account){
+  account=account||{};
+  var id=String(account.MadrasaID||'').trim();
+  if(!id||id==='MR-MAIN-0001')return {ok:false,message:'সাব-মাদ্রাসার MadrasaID পাওয়া যায়নি।'};
+  var ss=ensureBoardPortalSheets_20261109(),sh=ss.getSheetByName('BOARD_MADRASAS');
+  var headers=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
+  var extra=['Serial','TenantID','TenantSpreadsheetId','TenantDatabaseStatus','Username','NameAR','NameEN','FoundedYear','Founder','StaffCount','StudentCount','Departments','BoardRegistration','Logo','ReviewStatus','ReviewNote','GenderType','Ownership','ParentMadrasaID','ReviewedBy','ReviewedAt','Domain','DomainStatus'];
+  extra.forEach(function(k){if(headers.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);headers.push(k);}});
+  var values=sh.getDataRange().getValues(),idCol=headers.indexOf('MadrasaID'),matches=[];
+  for(var i=1;i<values.length;i++)if(String(values[i][idCol]||'').trim()===id)matches.push(i+1);
+  if(matches.length>1)return {ok:false,message:'BOARD_MADRASAS-এ '+id+' একাধিকবার আছে; নিরাপত্তার জন্য আপডেট বন্ধ।'};
+  var rowNo=matches.length?matches[0]:sh.getLastRow()+1;
+  var old=matches.length?sh.getRange(rowNo,1,1,headers.length).getValues()[0]:[];
+  var departments=account.ActiveDepartments||account.Departments||'';
+  var rowData={
+    Serial:matches.length?(old[headers.indexOf('Serial')]||rowNo-1):rowNo-1,
+    MadrasaID:id,ParentMadrasaID:String(account.ParentMadrasaID||'MR-MAIN-0001'),
+    Name:String(account.Name||''),NameAR:String(account.NameAR||''),NameEN:String(account.NameEN||''),
+    BoardRegNo:String(account.BoardRegistration||''),BoardRegistration:String(account.BoardRegistration||''),
+    Principal:String(account.Muhtamim||account.Principal||''),Founder:String(account.Founder||''),
+    Address:String(account.Address||''),Mobile:String(account.Mobile||''),Email:String(account.Email||''),
+    Type:String(account.GenderType||''),GenderType:String(account.GenderType||''),
+    PremisesType:String(account.Ownership||''),Ownership:String(account.Ownership||''),
+    StaffCount:Number(account.StaffCount||0),StudentCount:Number(account.StudentCount||0),
+    Departments:String(departments||''),Domain:String(account.Domain||''),DomainStatus:String(account.DomainStatus||''),
+    Status:String(account.Status||'PENDING'),ReviewStatus:String(account.ReviewStatus||account.Status||'PENDING'),
+    ReviewNote:String(account.ReviewNote||''),CreatedAt:account.CreatedAt||(matches.length?old[headers.indexOf('CreatedAt')]:'')||now_(),
+    TenantID:String(account.MadrasaID||''),TenantSpreadsheetId:String(account.TenantSpreadsheetId||''),
+    TenantDatabaseStatus:String(account.TenantDatabaseStatus||'PREPARED'),Username:String(account.Username||''),
+    FoundedYear:String(account.FoundedYear||''),Logo:String(account.Photo||account.Logo||''),
+    ReviewedBy:String(account.ReviewedBy||''),ReviewedAt:account.ReviewedAt||''
+  };
+  var row=headers.map(function(k){
+    if(rowData[k]!==undefined)return rowData[k];
+    return matches.length?old[headers.indexOf(k)]: '';
+  });
+  sh.getRange(rowNo,1,1,row.length).setValues([row]);
+  return {ok:true,updated:!!matches.length,row:rowNo,madrasaId:id};
+}
+
+/* One-time safe backfill for already registered subordinate madrasas.
+ * Run as Super Admin; source of truth remains MADRASAS. No source rows are moved/deleted.
+ */
+function syncAllMadrasaAccountsToBoardRegistry2026(token){
+  try{
+    if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই সিঙ্ক চালাতে পারবেন।'};
+    var ss=masterSpreadsheet_(),sh=ss.getSheetByName(SHEETS.MADRASAS);
+    if(!sh||sh.getLastRow()<2)return {ok:false,message:'MADRASAS Registry-তে কোনো মাদ্রাসা পাওয়া যায়নি।'};
+    var values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+    var accounts=values.slice(1).map(function(row){return objectFrom_(headers,row);}).filter(function(a){
+      return String(a.MadrasaID||'').trim()!=='MR-MAIN-0001'&&String(a.MadrasaID||'').trim()!==''&&String(a.ParentMadrasaID||'')==='MR-MAIN-0001';
+    });
+    var added=0,updated=0,errors=[];
+    accounts.forEach(function(a){
+      var result=syncMadrasaToBoardRegistry2026_(a);
+      if(result.ok){if(result.updated)updated++;else added++;}
+      else errors.push(String(a.MadrasaID||'')+': '+result.message);
+    });
+    return {ok:errors.length===0,added:added,updated:updated,total:accounts.length,errors:errors,message:'বোর্ড তালিকা সিঙ্ক সম্পন্ন। নতুন '+added+'টি, হালনাগাদ '+updated+'টি।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)}}
+}
+
 function registerBoardMadrasaAccount2026(data){
   var lock=LockService.getScriptLock();
   if(!lock.tryLock(30000))return {ok:false,message:'অন্য একটি নিবন্ধন চলছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'};
@@ -7077,21 +7142,9 @@ function registerBoardMadrasaAccount2026(data){
     var registered=registerMadrasa(payload);
     if(!registered||!registered.ok)return registered||{ok:false,message:'মাদ্রাসা অ্যাকাউন্ট তৈরি করা যায়নি।'};
     var masterAccount=findBy_(SHEETS.MADRASAS,'MadrasaID',registered.madrasaId)||{};
-    var headers=boardSh.getRange(1,1,1,Math.max(1,boardSh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
-    var extra=['TenantID','TenantSpreadsheetId','TenantDatabaseStatus','Username','NameAR','NameEN','FoundedYear','Founder','StaffCount','StudentCount','Departments','BoardRegistration','Logo','ReviewStatus','ReviewNote','GenderType','Ownership','ParentMadrasaID','ReviewedBy','ReviewedAt'];
-    extra.forEach(function(k){if(headers.indexOf(k)<0){boardSh.getRange(1,boardSh.getLastColumn()+1).setValue(k);headers.push(k);}});
-    var rowData={
-      Serial:boardSh.getLastRow(),MadrasaID:registered.madrasaId,ParentMadrasaID:'MR-MAIN-0001',Name:payload.name,NameAR:payload.nameAR,NameEN:payload.nameEN,
-      BoardRegNo:payload.boardRegistration,BoardRegistration:payload.boardRegistration,Principal:payload.muhtamim,
-      Founder:payload.founder,Address:payload.address,Mobile:payload.mobile,Email:payload.email,
-      Type:payload.genderType,GenderType:payload.genderType,PremisesType:payload.ownership,Ownership:payload.ownership,
-      StaffCount:payload.staffCount,StudentCount:payload.studentCount,Departments:payload.departments,
-      Domain:domain,DomainStatus:domain?'সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায়':'',
-      Status:'PENDING',ReviewStatus:'PENDING',ReviewNote:'',CreatedAt:now_(),
-      TenantID:registered.madrasaId,TenantSpreadsheetId:String(masterAccount.TenantSpreadsheetId||''),TenantDatabaseStatus:String(masterAccount.TenantDatabaseStatus||'PREPARED'),
-      Username:payload.username,FoundedYear:payload.foundedYear,Logo:String(masterAccount.Photo||''),ReviewedBy:'',ReviewedAt:''
-    };
-    boardSh.appendRow(headers.map(function(k){return rowData[k]===undefined?'':rowData[k];}));
+    var boardSync=syncMadrasaToBoardRegistry2026_(masterAccount);
+    if(!boardSync.ok)return {ok:false,madrasaId:registered.madrasaId,message:'মাদ্রাসা Registry-তে তৈরি হয়েছে, কিন্তু BOARD_MADRASAS সিঙ্ক হয়নি: '+boardSync.message+'। একই আবেদন আবার জমা দেবেন না; Super Admin সিঙ্ক ফাংশন চালাবেন।'};
+
     return {ok:true,id:registered.madrasaId,madrasaId:registered.madrasaId,domain:domain,username:payload.username,message:'নিবন্ধন আবেদন জমা হয়েছে। এখন Username ও Password দিয়ে সীমিত পরিচিতি পেজে লগইন করতে পারবেন। Super Admin অনুমোদন না দেওয়া পর্যন্ত সব মডিউল বন্ধ থাকবে।'};
   }catch(e){return {ok:false,message:String(e&&e.message||e)}}
   finally{lock.releaseLock()}
