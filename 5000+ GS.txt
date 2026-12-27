@@ -6889,6 +6889,21 @@ function ensureBoardPortalSheets_20261109(){
  * assigned to its tenant identity without copying, deleting, or moving rows.
  * Run once from the MAIN-bound Apps Script as Super Admin with confirm=true.
  */
+function ensureMainTenantAccountValidationOption2026_(sh,col,lastRow){
+  if(!sh||lastRow<2)return;
+  var range=sh.getRange(2,col+1,lastRow-1,1),rules=range.getDataValidations(),target='madrasa:mainmadrasa';
+  for(var r=0;r<rules.length;r++){
+    var rule=rules[r][0];if(!rule)continue;
+    if(rule.getCriteriaType()!==SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST)throw new Error(sh.getName()+'!'+range.getCell(r+1,1).getA1Notation()+'-এ TenantAccount-এর অপ্রত্যাশিত Data Validation আছে; নিরাপত্তার জন্য কোনো ট্যাগ লেখা হয়নি।');
+    var criteria=rule.getCriteriaValues(),allowed=criteria&&criteria.length&&Array.isArray(criteria[0])?criteria[0].map(String):[];
+    if(allowed.indexOf(target)<0){
+      allowed.push(target);
+      rules[r][0]=rule.copy().withCriteria(SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST,[allowed]).build();
+    }
+  }
+  range.setDataValidations(rules);
+}
+
 function initializeMainMadrasaMasterStructure2026(token,confirm){
   try{
     if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই প্রাথমিক কাঠামো তৈরি করতে পারবেন।'};
@@ -6918,7 +6933,7 @@ function initializeMainMadrasaMasterStructure2026(token,confirm){
         sh.appendRow(h.map(function(k){return data[k]===undefined?'':data[k];}));
       }
       var tagged=0;
-      TENANT_SCOPED_SHEETS_.forEach(function(name){var tab=ss.getSheetByName(name);if(!tab||tab.getLastRow()<2)return;ensureTenantSheetColumn_(tab);var values=tab.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),col=headers.indexOf('TenantAccount');if(col<0)return;var changed=[];for(var r=1;r<values.length;r++){if(!String(values[r][col]||'').trim()){values[r][col]='madrasa:mainmadrasa';changed.push(r+1);}}if(changed.length){var start=changed[0],last=start,block=[];for(var z=1;z<changed.length;z++){if(changed[z]!==last+1){var vals=[];for(var q=start;q<=last;q++)vals.push([values[q-1][col]]);tab.getRange(start,col+1,vals.length,1).setValues(vals);tagged+=vals.length;start=changed[z];}last=changed[z];}var vals=[];for(var q2=start;q2<=last;q2++)vals.push([values[q2-1][col]]);tab.getRange(start,col+1,vals.length,1).setValues(vals);tagged+=vals.length;}});
+      TENANT_SCOPED_SHEETS_.forEach(function(name){var tab=ss.getSheetByName(name);if(!tab||tab.getLastRow()<2)return;ensureTenantSheetColumn_(tab);var values=tab.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),col=headers.indexOf('TenantAccount');if(col<0)return;ensureMainTenantAccountValidationOption2026_(tab,col,tab.getLastRow());var changed=[];for(var r=1;r<values.length;r++){if(!String(values[r][col]||'').trim()){values[r][col]='madrasa:mainmadrasa';changed.push(r+1);}}if(changed.length){var start=changed[0],last=start,block=[];for(var z=1;z<changed.length;z++){if(changed[z]!==last+1){var vals=[];for(var q=start;q<=last;q++)vals.push([values[q-1][col]]);tab.getRange(start,col+1,vals.length,1).setValues(vals);tagged+=vals.length;start=changed[z];}last=changed[z];}var vals=[];for(var q2=start;q2<=last;q2++)vals.push([values[q2-1][col]]);tab.getRange(start,col+1,vals.length,1).setValues(vals);tagged+=vals.length;}});
       SpreadsheetApp.flush();
       log_(sessionUser_(token),'initialize-main-madrasa-master','MR-MAIN-0001','MAIN workbook remains master; legacy operational rows tagged to madrasa:mainmadrasa; rows='+tagged);
       return {ok:true,madrasaId:'MR-MAIN-0001',tenantSpreadsheetId:masterId,tenantDatabaseStatus:'ACTIVE',taggedRows:tagged,message:'মূল মাদ্রাসার Registry তৈরি হয়েছে। পুরোনো ডেটা সরানো বা কপি করা হয়নি; MAIN শিটেই রাখা হয়েছে। mainmadrasa অ্যাকাউন্টে লগইন চালু করতে আলাদা পাসওয়ার্ড সেট করতে হবে।'};
