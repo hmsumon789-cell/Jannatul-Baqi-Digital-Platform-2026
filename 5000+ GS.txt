@@ -54,7 +54,7 @@ const HEADERS = {
   ADVISERS:['Serial','MemberID','NameBN','NameAR','NameEN','Role','Mobile','Email','Photo'],
   FOUNDERS:['Serial','MemberID','NameBN','NameAR','NameEN','Role','Mobile','Email','Photo'],
   LOCATION_MASTER:['Division','District','Upazila','Union','Ward','Post','Village'],
-  MADRASAS:['Serial','MadrasaID','GenderType','Name','FoundedYear','Founder','Muhtamim','Address','Mobile','StaffCount','StudentCount','Level','Status','CreatedAt','Username','Password','PasswordHash','ActiveDepartments','OtherDepartment','Ownership','ApprovedBy','ApprovedAt','Permissions','TenantSpreadsheetId','TenantDatabaseStatus'],
+  MADRASAS:['Serial','MadrasaID','GenderType','Name','FoundedYear','Founder','Muhtamim','Address','Mobile','StaffCount','StudentCount','Level','Status','CreatedAt','Username','Password','PasswordHash','ActiveDepartments','OtherDepartment','Ownership','ApprovedBy','ApprovedAt','Permissions','TenantSpreadsheetId','TenantDatabaseStatus','ParentMadrasaID'],
   SALARY:['Serial','SalaryID','EmployeeID','Name','Month','Amount','Method','Date','Note','CreatedAt'],
   CERTIFICATES:['Serial','CertificateID','StudentID','Type','IssueDate','Data'],
   ID_CARDS:['Serial','CardID','StudentID','IssueDate','Data'],
@@ -550,6 +550,7 @@ function setupSystem() {
   Object.keys(SHEETS).forEach(k => ensureSheet_(ss, SHEETS[k], HEADERS[SHEETS[k]] || ['Value']));
   ensureTenantColumns_();
   ensureAccountAppearanceColumns_();
+  ensureBoardPortalSheets_20261109();
   seedConfig_(ss);
   seedAdmin_(ss);
   seedPeople_(ss);
@@ -819,7 +820,7 @@ function registerMadrasa(data){
   /* Add review columns only after the legacy Email/Photo columns exist; write by header name to avoid column shifts. */
   ensureAccountReviewColumns_();
   ensureAccountAppearanceColumns_();
-  const rowData={Serial:n,MadrasaID:id,GenderType:String(data.genderType||''),BoardRegistration:String(data.boardRegistration||''),Name:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),FoundedYear:year,Founder:String(data.founder||''),Muhtamim:String(data.muhtamim||''),Address:address,Mobile:mobile,StaffCount:Number(data.staffCount||0),StudentCount:Number(data.studentCount||0),Level:'',Status:'PENDING',CreatedAt:now_(),Username:username,Password:'',PasswordHash:hash_(password),ActiveDepartments:deps,OtherDepartment:String(data.otherDepartment||''),Ownership:String(data.ownership||''),ApprovedBy:'',ApprovedAt:'',Permissions:'',Email:email,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),HeaderBackgroundColor:String(data.headerBackgroundColor||'#1e3a8a'),ReviewStatus:'',ReviewedBy:'',ReviewedAt:'',ReviewNote:'',Domain:preferredDomain,DomainStatus:preferredDomain?'সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায়':''};
+  const rowData={Serial:n,MadrasaID:id,ParentMadrasaID:'MR-MAIN-0001',GenderType:String(data.genderType||''),BoardRegistration:String(data.boardRegistration||''),Name:name,NameAR:String(data.nameAR||''),NameEN:String(data.nameEN||''),FoundedYear:year,Founder:String(data.founder||''),Muhtamim:String(data.muhtamim||''),Address:address,Mobile:mobile,StaffCount:Number(data.staffCount||0),StudentCount:Number(data.studentCount||0),Level:'',Status:'PENDING',CreatedAt:now_(),Username:username,Password:'',PasswordHash:hash_(password),ActiveDepartments:deps,OtherDepartment:String(data.otherDepartment||''),Ownership:String(data.ownership||''),ApprovedBy:'',ApprovedAt:'',Permissions:'',Email:email,Photo:storeAccountImage_(photo,username,'logo'),HeaderPhoto:storeAccountImage_(data.headerPhoto,username,'header'),Wallpaper:storeAccountImage_(data.wallpaper,username,'wallpaper'),HeaderTextColor:String(data.headerTextColor||'#ffffff'),HeaderBackgroundColor:String(data.headerBackgroundColor||'#1e3a8a'),ReviewStatus:'',ReviewedBy:'',ReviewedAt:'',ReviewNote:'',Domain:preferredDomain,DomainStatus:preferredDomain?'সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায়':''};
   const tenant=provisionNewAccountTenant2026_('madrasa',rowData);
   if(!tenant.ok)return {ok:false,message:'মাদ্রাসার আলাদা ডেটাবেস তৈরি করা যায়নি: '+tenant.message};
   rowData.TenantSpreadsheetId=tenant.id; rowData.TenantDatabaseStatus=tenant.status;
@@ -6860,7 +6861,7 @@ function saveInstitutionProfile2026(token,payload){
 
 /* ===== KERANIGANJ REGIONAL BOARD PORTAL DATA — 2026-11-09 ===== */
 const BOARD_PORTAL_HEADERS_20261109 = {
-  BOARD_MADRASAS:['Serial','MadrasaID','Name','BoardRegNo','Principal','Address','Mobile','Email','Status','CreatedAt','Domain','DomainStatus'],
+  BOARD_MADRASAS:['Serial','MadrasaID','ParentMadrasaID','Name','BoardRegNo','Principal','Address','Mobile','Email','Status','CreatedAt','Domain','DomainStatus','TenantSpreadsheetId','TenantDatabaseStatus','Username','ReviewStatus','ReviewedBy','ReviewedAt','ReviewNote'],
   BOARD_EXAMINEES:['Serial','ExamRegID','Name','Father','Madrasa','ClassName','Exam','Mobile','Status','Result','CreatedAt'],
   BOARD_PAYMENTS:['Serial','PaymentID','Name','Type','Amount','Method','Reference','Status','CreatedAt'],
   BOARD_EXPENSES:['Serial','ExpenseID','Category','Amount','Note','CreatedAt'],
@@ -6872,6 +6873,48 @@ function ensureBoardPortalSheets_20261109(){
   Object.keys(BOARD_PORTAL_HEADERS_20261109).forEach(function(n){ensureSheet_(ss,n,BOARD_PORTAL_HEADERS_20261109[n])});
   return ss;
 }
+
+/* MAIN madrasa remains in the MAIN workbook. Existing operational records are
+ * assigned to its tenant identity without copying, deleting, or moving rows.
+ * Run once from the MAIN-bound Apps Script as Super Admin with confirm=true.
+ */
+function initializeMainMadrasaMasterStructure2026(token,confirm){
+  try{
+    if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই প্রাথমিক কাঠামো তৈরি করতে পারবেন।'};
+    if(confirm!==true)return {ok:false,requiresConfirmation:true,message:'নিশ্চিত করতে confirm=true দিয়ে আবার চালান। কোনো ডেটা এখনো পরিবর্তন হয়নি।'};
+    var ss=masterSpreadsheet_(),lock=LockService.getScriptLock();
+    if(!lock.tryLock(30000))return {ok:false,message:'অন্য একটি কাজ চলছে; পরে আবার চেষ্টা করুন।'};
+    try{
+      ensureSheet_(ss,SHEETS.MADRASAS,HEADERS[SHEETS.MADRASAS]);
+      ensureBoardPortalSheets_20261109();
+      var sh=ss.getSheetByName(SHEETS.MADRASAS),h=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x||'').trim();});
+      ['ParentMadrasaID','TenantSpreadsheetId','TenantDatabaseStatus'].forEach(function(k){if(h.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);h.push(k);}});
+      var v=sh.getDataRange().getValues(),ix=function(k){return h.indexOf(k);},found=[];
+      for(var i=1;i<v.length;i++)if(String(v[i][ix('MadrasaID')]||'').trim()==='MR-MAIN-0001'||String(v[i][ix('Name')]||'').trim()===APP.nameBn)found.push(i+1);
+      if(found.length>1)return {ok:false,message:'মূল মাদ্রাসার একাধিক Registry রেকর্ড পাওয়া গেছে; নিরাপত্তার জন্য কোনো পরিবর্তন করা হয়নি।'};
+      var masterId=ss.getId(),rowNo=found.length?found[0]:0;
+      if(rowNo){
+        var row=sh.getRange(rowNo,1,1,h.length).getValues()[0];
+        if(String(row[ix('TenantSpreadsheetId')]||'').trim()&&String(row[ix('TenantSpreadsheetId')]||'').trim()!==masterId)return {ok:false,message:'মূল মাদ্রাসার Registry-তে ভিন্ন TenantSpreadsheetId আছে; সেটি স্বয়ংক্রিয়ভাবে বদলানো হয়নি।'};
+        row[ix('MadrasaID')]='MR-MAIN-0001';row[ix('ParentMadrasaID')]='';row[ix('Name')]=APP.nameBn;row[ix('Status')]='ACTIVE';row[ix('TenantSpreadsheetId')]=masterId;row[ix('TenantDatabaseStatus')]='ACTIVE';
+        if(ix('GenderType')>=0&&!row[ix('GenderType')])row[ix('GenderType')]='মহিলা';
+        if(ix('Address')>=0&&!row[ix('Address')])row[ix('Address')]=APP.address;
+        if(ix('Mobile')>=0&&!row[ix('Mobile')])row[ix('Mobile')]=APP.hotline1;
+        if(ix('Username')>=0&&!row[ix('Username')])row[ix('Username')]='mainmadrasa';
+        sh.getRange(rowNo,1,1,h.length).setValues([row]);
+      }else{
+        var data={Serial:sh.getLastRow(),MadrasaID:'MR-MAIN-0001',GenderType:'মহিলা',Name:APP.nameBn,Address:APP.address,Mobile:APP.hotline1,Status:'ACTIVE',CreatedAt:now_(),Username:'mainmadrasa',Password:'',PasswordHash:'',Permissions:'student,admission,result,notice,sms,admin',TenantSpreadsheetId:masterId,TenantDatabaseStatus:'ACTIVE',ParentMadrasaID:''};
+        sh.appendRow(h.map(function(k){return data[k]===undefined?'':data[k];}));
+      }
+      var tagged=0;
+      TENANT_SCOPED_SHEETS_.forEach(function(name){var tab=ss.getSheetByName(name);if(!tab||tab.getLastRow()<2)return;ensureTenantSheetColumn_(tab);var values=tab.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();}),col=headers.indexOf('TenantAccount');if(col<0)return;var changed=[];for(var r=1;r<values.length;r++){if(!String(values[r][col]||'').trim()){values[r][col]='madrasa:mainmadrasa';changed.push(r+1);}}if(changed.length){var start=changed[0],last=start,block=[];for(var z=1;z<changed.length;z++){if(changed[z]!==last+1){var vals=[];for(var q=start;q<=last;q++)vals.push([values[q-1][col]]);tab.getRange(start,col+1,vals.length,1).setValues(vals);tagged+=vals.length;start=changed[z];}last=changed[z];}var vals=[];for(var q2=start;q2<=last;q2++)vals.push([values[q2-1][col]]);tab.getRange(start,col+1,vals.length,1).setValues(vals);tagged+=vals.length;}});
+      SpreadsheetApp.flush();
+      log_(sessionUser_(token),'initialize-main-madrasa-master','MR-MAIN-0001','MAIN workbook remains master; legacy operational rows tagged to madrasa:mainmadrasa; rows='+tagged);
+      return {ok:true,madrasaId:'MR-MAIN-0001',tenantSpreadsheetId:masterId,tenantDatabaseStatus:'ACTIVE',taggedRows:tagged,message:'মূল মাদ্রাসার Registry তৈরি হয়েছে। পুরোনো ডেটা সরানো বা কপি করা হয়নি; MAIN শিটেই রাখা হয়েছে। mainmadrasa অ্যাকাউন্টে লগইন চালু করতে আলাদা পাসওয়ার্ড সেট করতে হবে।'};
+    }finally{lock.releaseLock();}
+  }catch(e){return {ok:false,message:'মূল মাদ্রাসার কাঠামো তৈরিতে ত্রুটি: '+String(e&&e.message||e)};}
+}
+
 function boardPortalRows_20261109(name){
   var sh=ensureBoardPortalSheets_20261109().getSheetByName(name);
   if(!sh||sh.getLastRow()<2)return [];
