@@ -512,6 +512,40 @@ function inspectTenantDatabase2026_(token, accountType, username) {
   return {ok:true,ready:ready,status:status,username:user,spreadsheetId:databaseId,spreadsheetName:tenant.getName(),sheetCount:Object.keys(SHEETS).length,missingSheets:missingSheets,headerIssues:headerIssues,message:ready?'Tenant database-এর সব নির্ধারিত sheet ও header পাওয়া গেছে।':'Tenant database-এ sheet/header ঘাটতি আছে; ACTIVE করার আগে সংশোধন প্রয়োজন।'};
 }
 
+function validateMadrasaTenantActivation2026_(token,username){
+  if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin Tenant Database সক্রিয় করতে পারবেন।'};
+  username=String(username||'').trim();
+  if(!username)return {ok:false,message:'মাদ্রাসার Username পাওয়া যায়নি।'};
+  const master=masterSpreadsheet_(),account=findBy_(SHEETS.MADRASAS,'Username',username);
+  if(!account)return {ok:false,message:'MAIN Registry-তে মাদ্রাসার অ্যাকাউন্ট পাওয়া যায়নি।'};
+  const databaseId=String(account.TenantSpreadsheetId||'').trim();
+  if(!databaseId)return {ok:false,message:'মাদ্রাসার নিজস্ব Spreadsheet ID নেই।'};
+  if(databaseId===master.getId())return {ok:false,message:'নিরাপত্তার জন্য কোনো নতুন মাদ্রাসার Tenant Database MAIN Spreadsheet হতে পারবে না।'};
+  const registry=master.getSheetByName(SHEETS.MADRASAS),values=registry.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+  const dbCol=headers.indexOf('TenantSpreadsheetId'),userCol=headers.indexOf('Username');
+  if(dbCol<0||userCol<0)return {ok:false,message:'Tenant Database Registry কলাম পাওয়া যায়নি।'};
+  const duplicateOwners=values.slice(1).filter(function(row){return String(row[dbCol]||'').trim()===databaseId&&String(row[userCol]||'').trim()!==username;});
+  if(duplicateOwners.length)return {ok:false,message:'এই Spreadsheet ID অন্য মাদ্রাসার সঙ্গেও যুক্ত; নিরাপত্তার জন্য সক্রিয় করা হয়নি।'};
+  const verification=inspectTenantDatabase2026_(token,'madrasa',username);
+  if(!verification.ok||!verification.ready)return {ok:false,message:'নিজস্ব ডেটাবেসের কাঠামো সম্পূর্ণ যাচাই হয়নি। '+String(verification.message||''),verification:verification};
+  const tenantKey='madrasa:'+username,legacyBySheet={};
+  let total=0;
+  TENANT_SCOPED_SHEETS_.forEach(function(name){
+    const sh=master.getSheetByName(name);if(!sh||sh.getLastRow()<2)return;
+    const rows=sh.getDataRange().getValues(),h=rows[0].map(function(x){return String(x||'').trim();});
+    const tenantCol=h.indexOf('TenantAccount'),sourceCol=name==='STUDENTS'?h.indexOf('SourceAccount'):-1;
+    let count=0;
+    for(let i=1;i<rows.length;i++){
+      const tagged=tenantCol>=0&&String(rows[i][tenantCol]||'').trim()===tenantKey;
+      const legacyStudent=name==='STUDENTS'&&sourceCol>=0&&(tenantCol<0||!String(rows[i][tenantCol]||'').trim())&&String(rows[i][sourceCol]||'').trim()===username;
+      if(tagged||legacyStudent)count++;
+    }
+    if(count){legacyBySheet[name]=count;total+=count;}
+  });
+  if(total)return {ok:false,message:'এই মাদ্রাসার '+total+'টি পুরোনো রেকর্ড MAIN-এ রয়েছে। নিরাপদ মাইগ্রেশন যাচাই না করে আলাদা ডেটাবেস চালু করা হয়নি।',legacyRows:total,legacyBySheet:legacyBySheet};
+  return {ok:true,username:username,databaseId:databaseId,activate:String(account.TenantDatabaseStatus||'').trim().toUpperCase()!=='ACTIVE',status:'ACTIVE',legacyRows:0,message:'নিজস্ব Spreadsheet ও সব নির্ধারিত Sheet/Header যাচাই হয়েছে; MAIN-এ স্থানান্তরযোগ্য পুরোনো রেকর্ড নেই।'};
+}
+
 function repairTenantDatabaseStructure2026_(token, accountType, username) {
   if (!isSuperAdmin_(token)) return {ok:false,message:'শুধু Super Admin tenant database-এর কাঠামো মেরামত করতে পারবেন।'};
   const type=String(accountType||'').trim().toLowerCase();
@@ -1567,8 +1601,15 @@ function approveAccount(token,type,id,status,permissions){
     if(!['ACTIVE','PENDING','SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(finalStatus))return {ok:false,message:'Account Status গ্রহণযোগ্য নয়।'};
     const statusCol=h.indexOf('Status'),reviewCol=h.indexOf('ReviewStatus'),currentStatus=statusCol>=0?String(targetRow[statusCol]||'PENDING').toUpperCase():'PENDING',currentReview=reviewCol>=0?String(targetRow[reviewCol]||'').toUpperCase():'';
     if(finalStatus==='ACTIVE'&&currentStatus!=='ACTIVE'&&reviewCol>=0&&currentReview!=='SUBMITTED_TO_SUPER_ADMIN')return {ok:false,message:'চূড়ান্ত অনুমোদনের আগে অন্য Admin-এর প্রাথমিক যাচাই সম্পন্ন করে Super Admin-এর কাছে পাঠাতে হবে।'};
+    let tenantActivation=null;
+    if(type==='madrasa'&&finalStatus==='ACTIVE'){
+      tenantActivation=validateMadrasaTenantActivation2026_(token,targetUsername);
+      if(!tenantActivation.ok)return {ok:false,message:'মাদ্রাসাকে ACTIVE করা যায়নি: '+tenantActivation.message,tenantCheck:tenantActivation};
+      if(h.indexOf('TenantDatabaseStatus')<0)return {ok:false,message:'TenantDatabaseStatus কলাম পাওয়া যায়নি; অনুমোদন বন্ধ রাখা হয়েছে।'};
+    }
     const permCol=h.indexOf('Permissions'),byCol=h.indexOf('ApprovedBy'),atCol=h.indexOf('ApprovedAt');
     if(statusCol>=0)sh.getRange(rowIndex,statusCol+1).setValue(finalStatus);
+    if(tenantActivation&&tenantActivation.activate)sh.getRange(rowIndex,h.indexOf('TenantDatabaseStatus')+1).setValue('ACTIVE');
     if(permCol>=0)sh.getRange(rowIndex,permCol+1).setValue(safePermissions.join(','));
     if(byCol>=0)sh.getRange(rowIndex,byCol+1).setValue(actor);
     if(atCol>=0)sh.getRange(rowIndex,atCol+1).setValue(now_());
@@ -1578,7 +1619,7 @@ function approveAccount(token,type,id,status,permissions){
         const bv=board.getDataRange().getValues(),bh=bv[0].map(function(x){return String(x||'').trim();}),bi=bh.indexOf('MadrasaID');
         const matches=[];for(let j=1;j<bv.length;j++)if(bi>=0&&String(bv[j][bi]||'').trim()===id)matches.push(j+1);
         if(matches.length===1){
-          const br=matches[0];[['Status',finalStatus==='ACTIVE'?'APPROVED':finalStatus],['ReviewStatus',finalStatus==='ACTIVE'?'APPROVED':finalStatus],['ReviewedBy',actor],['ReviewedAt',now_()],['ReviewNote','']].forEach(function(pair){const col=bh.indexOf(pair[0]);if(col>=0)board.getRange(br,col+1).setValue(pair[1]);});
+          const br=matches[0];[['Status',finalStatus==='ACTIVE'?'APPROVED':finalStatus],['ReviewStatus',finalStatus==='ACTIVE'?'APPROVED':finalStatus],['TenantSpreadsheetId',tenantActivation?tenantActivation.databaseId:String(targetRow[h.indexOf('TenantSpreadsheetId')]||'')],['TenantDatabaseStatus',tenantActivation?'ACTIVE':String(targetRow[h.indexOf('TenantDatabaseStatus')]||'')],['ReviewedBy',actor],['ReviewedAt',now_()],['ReviewNote','']].forEach(function(pair){const col=bh.indexOf(pair[0]);if(col>=0)board.getRange(br,col+1).setValue(pair[1]);});
         }else if(matches.length>1){log_(actor,'board-registry-duplicate','BOARD_MADRASAS',id+' | '+matches.length+' matching rows');}
       }
     }
@@ -1639,9 +1680,25 @@ function setAccountStatus(token,type,id,status){
       }
     }
     const previous=String(vals[idx][statusCol]||'').trim().toUpperCase();
-    if(previous===status)return {ok:true,message:'Account Status আগে থেকেই '+status+' আছে।'};
-    sh.getRange(idx+1,statusCol+1).setValue(status);SpreadsheetApp.flush();
     const usernameCol=h.indexOf('Username'),targetUsername=usernameCol>=0?String(vals[idx][usernameCol]||'').trim():'';
+    let tenantActivation=null;
+    if(type==='madrasa'&&status==='ACTIVE'){
+      tenantActivation=validateMadrasaTenantActivation2026_(token,targetUsername);
+      if(!tenantActivation.ok)return {ok:false,message:'মাদ্রাসাকে ACTIVE করা যায়নি: '+tenantActivation.message,tenantCheck:tenantActivation};
+      if(h.indexOf('TenantDatabaseStatus')<0)return {ok:false,message:'TenantDatabaseStatus কলাম পাওয়া যায়নি; Status পরিবর্তন করা হয়নি।'};
+    }
+    if(previous===status&&(!tenantActivation||!tenantActivation.activate))return {ok:true,message:'Account Status আগে থেকেই '+status+' আছে।'};
+    sh.getRange(idx+1,statusCol+1).setValue(status);
+    if(tenantActivation&&tenantActivation.activate)sh.getRange(idx+1,h.indexOf('TenantDatabaseStatus')+1).setValue('ACTIVE');
+    if(type==='madrasa'&&tenantActivation){
+      const board=masterSpreadsheet_().getSheetByName('BOARD_MADRASAS');
+      if(board&&board.getLastRow()>1){
+        const bv=board.getDataRange().getValues(),bh=bv[0].map(function(x){return String(x||'').trim();}),bi=bh.indexOf('MadrasaID');
+        const matches=[];for(let j=1;j<bv.length;j++)if(bi>=0&&String(bv[j][bi]||'').trim()===id)matches.push(j+1);
+        if(matches.length===1)[['Status','APPROVED'],['ReviewStatus','APPROVED'],['TenantSpreadsheetId',tenantActivation.databaseId],['TenantDatabaseStatus','ACTIVE'],['ReviewedBy',sessionUser_(token)],['ReviewedAt',now_()]].forEach(function(pair){const col=bh.indexOf(pair[0]);if(col>=0)board.getRange(matches[0],col+1).setValue(pair[1]);});
+      }
+    }
+    SpreadsheetApp.flush();
     invalidateUserSessions_(type==='admin'?'admin':'madrasa',targetUsername);
     log_(sessionUser_(token),'status',type,id+' | '+previous+' → '+status);
     notifySuperAdminSecurity_(sessionUser_(token),'Account status changed',type+':'+id,'Previous='+previous+'; new='+status+'; target username='+targetUsername);
