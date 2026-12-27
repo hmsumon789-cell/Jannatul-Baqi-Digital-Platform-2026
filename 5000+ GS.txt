@@ -614,7 +614,7 @@ function syncLegacyMadrasaRowsToTenant2026_(username,tenantSpreadsheet,copyMissi
 }
 /* ===== END SAFE LEGACY TENANT DATA COPY ===== */
 
-function validateMadrasaTenantActivation2026_(token,username){
+function validateMadrasaTenantActivation2026_(token,username,copyLegacy){
   if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin Tenant Database সক্রিয় করতে পারবেন।'};
   username=String(username||'').trim();
   if(!username)return {ok:false,message:'মাদ্রাসার Username পাওয়া যায়নি।'};
@@ -644,7 +644,7 @@ function validateMadrasaTenantActivation2026_(token,username){
     }
     if(count){legacyBySheet[name]=count;total+=count;}
   });
-  const tenantCopyCheck=syncLegacyMadrasaRowsToTenant2026_(username,SpreadsheetApp.openById(databaseId),false);
+  const tenantCopyCheck=syncLegacyMadrasaRowsToTenant2026_(username,SpreadsheetApp.openById(databaseId),copyLegacy===true);
   if(!tenantCopyCheck.ok)return {ok:false,message:'মাদ্রাসার পুরোনো রেকর্ডের নিরাপদ কপি যাচাই হয়নি। '+tenantCopyCheck.message,legacyRows:total,legacyBySheet:legacyBySheet,tenantCopyCheck:tenantCopyCheck};
   return {ok:true,username:username,databaseId:databaseId,activate:String(account.TenantDatabaseStatus||'').trim().toUpperCase()!=='ACTIVE',status:'ACTIVE',legacyRows:total,legacyBySheet:legacyBySheet,tenantCopyCheck:tenantCopyCheck,message:'নিজস্ব Spreadsheet ও সব নির্ধারিত Sheet/Header যাচাই হয়েছে; পুরোনো রেকর্ড কপি যাচাই সম্পন্ন। MAIN-এর মূল রেকর্ড অক্ষত আছে।'};
 }
@@ -1706,11 +1706,7 @@ function approveAccount(token,type,id,status,permissions){
     if(finalStatus==='ACTIVE'&&currentStatus!=='ACTIVE'&&reviewCol>=0&&currentReview!=='SUBMITTED_TO_SUPER_ADMIN')return {ok:false,message:'চূড়ান্ত অনুমোদনের আগে অন্য Admin-এর প্রাথমিক যাচাই সম্পন্ন করে Super Admin-এর কাছে পাঠাতে হবে।'};
     let tenantActivation=null;
     if(type==='madrasa'&&finalStatus==='ACTIVE'){
-      const tenantDbId=String(h.indexOf('TenantSpreadsheetId')>=0?targetRow[h.indexOf('TenantSpreadsheetId')]:'').trim();
-      if(!tenantDbId)return {ok:false,message:'মাদ্রাসার নিজস্ব Tenant Database ID নেই; অনুমোদন বন্ধ রাখা হয়েছে।'};
-      const tenantCopy=syncLegacyMadrasaRowsToTenant2026_(targetUsername,SpreadsheetApp.openById(tenantDbId),true);
-      if(!tenantCopy.ok)return {ok:false,message:'মাদ্রাসার পুরোনো তথ্য আলাদা ডেটাবেজে কপি হয়নি; অনুমোদন বন্ধ রাখা হয়েছে। '+tenantCopy.message,tenantCopy:tenantCopy};
-      tenantActivation=validateMadrasaTenantActivation2026_(token,targetUsername);
+      tenantActivation=validateMadrasaTenantActivation2026_(token,targetUsername,true);
       if(!tenantActivation.ok)return {ok:false,message:'মাদ্রাসাকে ACTIVE করা যায়নি: '+tenantActivation.message,tenantCheck:tenantActivation};
       if(h.indexOf('TenantDatabaseStatus')<0)return {ok:false,message:'TenantDatabaseStatus কলাম পাওয়া যায়নি; অনুমোদন বন্ধ রাখা হয়েছে।'};
     }
@@ -1790,11 +1786,7 @@ function setAccountStatus(token,type,id,status){
     const usernameCol=h.indexOf('Username'),targetUsername=usernameCol>=0?String(vals[idx][usernameCol]||'').trim():'';
     let tenantActivation=null;
     if(type==='madrasa'&&status==='ACTIVE'){
-      const tenantDbCol=h.indexOf('TenantSpreadsheetId'),tenantDbId=tenantDbCol>=0?String(vals[idx][tenantDbCol]||'').trim():'';
-      if(!tenantDbId)return {ok:false,message:'মাদ্রাসার নিজস্ব Tenant Database ID নেই; Status পরিবর্তন করা হয়নি।'};
-      const tenantCopy=syncLegacyMadrasaRowsToTenant2026_(targetUsername,SpreadsheetApp.openById(tenantDbId),true);
-      if(!tenantCopy.ok)return {ok:false,message:'মাদ্রাসার পুরোনো তথ্য আলাদা ডেটাবেজে কপি হয়নি; Status পরিবর্তন করা হয়নি। '+tenantCopy.message,tenantCopy:tenantCopy};
-      tenantActivation=validateMadrasaTenantActivation2026_(token,targetUsername);
+      tenantActivation=validateMadrasaTenantActivation2026_(token,targetUsername,true);
       if(!tenantActivation.ok)return {ok:false,message:'মাদ্রাসাকে ACTIVE করা যায়নি: '+tenantActivation.message,tenantCheck:tenantActivation};
       if(h.indexOf('TenantDatabaseStatus')<0)return {ok:false,message:'TenantDatabaseStatus কলাম পাওয়া যায়নি; Status পরিবর্তন করা হয়নি।'};
     }
