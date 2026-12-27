@@ -553,7 +553,15 @@ function syncLegacyMadrasaRowsToTenant2026_(username,tenantSpreadsheet,copyMissi
         return name==='STUDENTS'&&sourceAccountIndex>=0&&String(row[sourceAccountIndex]||'').trim()===user;
       });
       if(!owned.length)return;
-      const target=ensureSheet_(tenantSpreadsheet,name,sourceHeaders);
+      let target=tenantSpreadsheet.getSheetByName(name);
+      if(!target)target=tenantSpreadsheet.insertSheet(name);
+      let existingHeaders=target.getLastRow()>0?target.getRange(1,1,1,Math.max(1,target.getLastColumn())).getValues()[0].map(function(v){return String(v||'').trim();}):[];
+      if(!existingHeaders.some(Boolean)){target.getRange(1,1,1,sourceHeaders.length).setValues([sourceHeaders]);existingHeaders=sourceHeaders.slice();}
+      sourceHeaders.forEach(function(header){
+        if(header&&existingHeaders.indexOf(header)<0){
+          const col=target.getLastColumn()+1;target.getRange(1,col).setValue(header);existingHeaders.push(header);
+        }
+      });
       ensureTenantSheetColumn_(target);
       const targetValues=target.getDataRange().getValues();
       const targetHeaders=targetValues[0].map(function(v){return String(v||'').trim();});
@@ -1719,7 +1727,7 @@ function approveAccount(token,type,id,status,permissions){
     }
     SpreadsheetApp.flush();
     log_(actor,'approve',type,id+' | '+finalStatus+' | '+safePermissions.join(','));
-    return {ok:true,message:'✅ অনুমোদন সফল হয়েছে। '+id+' এখন '+finalStatus+' এবং নির্বাচিত Permission সংরক্ষিত হয়েছে।',id:id,status:finalStatus,permissions:safePermissions};
+    return {ok:true,message:'✅ অনুমোদন সফল হয়েছে। '+id+' এখন '+finalStatus+'; নিজস্ব Tenant Database যাচাই ও প্রয়োজনীয় পুরোনো তথ্য কপি সম্পন্ন হয়েছে।',id:id,status:finalStatus,permissions:safePermissions,tenantActivation:tenantActivation};
   }catch(e){
     return {ok:false,message:'Approval সার্ভার ত্রুটি: '+(e&&e.message?e.message:e)};
   }finally{
@@ -1800,7 +1808,7 @@ function setAccountStatus(token,type,id,status){
     invalidateUserSessions_(type==='admin'?'admin':'madrasa',targetUsername);
     log_(sessionUser_(token),'status',type,id+' | '+previous+' → '+status);
     notifySuperAdminSecurity_(sessionUser_(token),'Account status changed',type+':'+id,'Previous='+previous+'; new='+status+'; target username='+targetUsername);
-    return {ok:true,message:'Account status '+status+' করা হয়েছে।'};
+    return {ok:true,message:'Account status '+status+' করা হয়েছে।',tenantActivation:tenantActivation};
   }catch(e){return {ok:false,message:'Account Status পরিবর্তনে ত্রুটি: '+String(e&&e.message||e)};}
   finally{if(lock)try{lock.releaseLock();}catch(e){}}
 }
