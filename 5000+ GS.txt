@@ -6898,7 +6898,7 @@ function ensureMainTenantAccountValidationOption2026_(sh,col,lastRow){
     var criteria=rule.getCriteriaValues(),allowed=criteria&&criteria.length&&Array.isArray(criteria[0])?criteria[0].map(String):[];
     if(allowed.indexOf(target)<0){
       allowed.push(target);
-      rules[r][0]=rule.copy().withCriteria(SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST,[allowed]).build();
+      rules[r][0]=rule.copy().withCriteria(SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST,allowed,true).build();
     }
   }
   range.setDataValidations(rules);
