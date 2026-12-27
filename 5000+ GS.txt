@@ -1041,7 +1041,7 @@ function getModulesForSession_(token){
   if(s.accountType==='madrasa'){
     const m=findBy_(SHEETS.MADRASAS,'Username',s.username)||{};
     if(['SUSPENDED','DISABLED','BLOCKED','REJECTED'].includes(String(m.Status||'PENDING').toUpperCase())) return [];
-    if(String(m.Status||'').toUpperCase()==='PENDING') return all;
+    if(String(m.Status||'').toUpperCase()==='PENDING') return [];
     const allowed=String(m.Permissions||'').split(',').map(x=>x.trim()).filter(Boolean);
     return all.filter(x=>allowed.includes(x[0]));
   }
