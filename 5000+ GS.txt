@@ -7096,11 +7096,12 @@ function syncMadrasaToBoardRegistry2026_(account){
 /* One-time safe backfill for already registered subordinate madrasas.
  * Run as Super Admin; source of truth remains MADRASAS. No source rows are moved/deleted.
  */
-function syncAllMadrasaAccountsToBoardRegistry2026(token){
+function syncExistingMadrasaToBoardRegistry2026(){
   try{
-    if(!isSuperAdmin_(token))return {ok:false,message:'শুধু Super Admin এই সিঙ্ক চালাতে পারবেন।'};
-    var ss=masterSpreadsheet_(),sh=ss.getSheetByName(SHEETS.MADRASAS);
-    if(!sh||sh.getLastRow()<2)return {ok:false,message:'MADRASAS Registry-তে কোনো মাদ্রাসা পাওয়া যায়নি।'};
+    var ss=masterSpreadsheet_();
+    if(ss.getId()!=='1vg-qXgifOe97b417zSy_We9cAXxWJOoQCSZb_bN3vPc')return {ok:false,message:'নিরাপত্তার জন্য বন্ধ: এই ফাংশনটি শুধু নির্ধারিত MAIN Spreadsheet-এ চালানো যাবে।'};
+    var sh=ss.getSheetByName(SHEETS.MADRASAS);
+    if(!sh||sh.getLastRow()<2)return {ok:false,message:'MAIN MADRASAS Registry-তে কোনো মাদ্রাসা পাওয়া যায়নি।'};
     var values=sh.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
     var accounts=values.slice(1).map(function(row){return objectFrom_(headers,row);}).filter(function(a){
       return String(a.MadrasaID||'').trim()!=='MR-MAIN-0001'&&String(a.MadrasaID||'').trim()!==''&&String(a.ParentMadrasaID||'')==='MR-MAIN-0001';
@@ -7111,7 +7112,8 @@ function syncAllMadrasaAccountsToBoardRegistry2026(token){
       if(result.ok){if(result.updated)updated++;else added++;}
       else errors.push(String(a.MadrasaID||'')+': '+result.message);
     });
-    return {ok:errors.length===0,added:added,updated:updated,total:accounts.length,errors:errors,message:'বোর্ড তালিকা সিঙ্ক সম্পন্ন। নতুন '+added+'টি, হালনাগাদ '+updated+'টি।'};
+    SpreadsheetApp.flush();
+    return {ok:errors.length===0,added:added,updated:updated,total:accounts.length,errors:errors,message:'MAIN থেকে BOARD_MADRASAS সিঙ্ক সম্পন্ন। নতুন '+added+'টি, হালনাগাদ '+updated+'টি।'};
   }catch(e){return {ok:false,message:String(e&&e.message||e)}}
 }
 
