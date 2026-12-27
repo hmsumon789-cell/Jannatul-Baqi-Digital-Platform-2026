@@ -6994,18 +6994,18 @@ function registerBoardMadrasaAccount2026(data){
     if(!registered||!registered.ok)return registered||{ok:false,message:'মাদ্রাসা অ্যাকাউন্ট তৈরি করা যায়নি।'};
     var masterAccount=findBy_(SHEETS.MADRASAS,'MadrasaID',registered.madrasaId)||{};
     var headers=boardSh.getRange(1,1,1,Math.max(1,boardSh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
-    var extra=['TenantID','TenantSpreadsheetId','Username','NameAR','NameEN','FoundedYear','Founder','StaffCount','StudentCount','Departments','BoardRegistration','Logo','ReviewStatus','ReviewNote','GenderType','Ownership'];
+    var extra=['TenantID','TenantSpreadsheetId','TenantDatabaseStatus','Username','NameAR','NameEN','FoundedYear','Founder','StaffCount','StudentCount','Departments','BoardRegistration','Logo','ReviewStatus','ReviewNote','GenderType','Ownership','ParentMadrasaID','ReviewedBy','ReviewedAt'];
     extra.forEach(function(k){if(headers.indexOf(k)<0){boardSh.getRange(1,boardSh.getLastColumn()+1).setValue(k);headers.push(k);}});
     var rowData={
-      Serial:boardSh.getLastRow(),MadrasaID:registered.madrasaId,Name:payload.name,NameAR:payload.nameAR,NameEN:payload.nameEN,
+      Serial:boardSh.getLastRow(),MadrasaID:registered.madrasaId,ParentMadrasaID:'MR-MAIN-0001',Name:payload.name,NameAR:payload.nameAR,NameEN:payload.nameEN,
       BoardRegNo:payload.boardRegistration,BoardRegistration:payload.boardRegistration,Principal:payload.muhtamim,
       Founder:payload.founder,Address:payload.address,Mobile:payload.mobile,Email:payload.email,
       Type:payload.genderType,GenderType:payload.genderType,PremisesType:payload.ownership,Ownership:payload.ownership,
       StaffCount:payload.staffCount,StudentCount:payload.studentCount,Departments:payload.departments,
       Domain:domain,DomainStatus:domain?'সুপার অ্যাডমিনের অনুমোদনের অপেক্ষায়':'',
       Status:'PENDING',ReviewStatus:'PENDING',ReviewNote:'',CreatedAt:now_(),
-      TenantID:registered.madrasaId,TenantSpreadsheetId:String(masterAccount.TenantSpreadsheetId||''),
-      Username:payload.username,FoundedYear:payload.foundedYear,Logo:String(masterAccount.Photo||'')
+      TenantID:registered.madrasaId,TenantSpreadsheetId:String(masterAccount.TenantSpreadsheetId||''),TenantDatabaseStatus:String(masterAccount.TenantDatabaseStatus||'PREPARED'),
+      Username:payload.username,FoundedYear:payload.foundedYear,Logo:String(masterAccount.Photo||''),ReviewedBy:'',ReviewedAt:''
     };
     boardSh.appendRow(headers.map(function(k){return rowData[k]===undefined?'':rowData[k];}));
     return {ok:true,id:registered.madrasaId,madrasaId:registered.madrasaId,domain:domain,username:payload.username,message:'নিবন্ধন আবেদন জমা হয়েছে। এখন Username ও Password দিয়ে সীমিত পরিচিতি পেজে লগইন করতে পারবেন। Super Admin অনুমোদন না দেওয়া পর্যন্ত সব মডিউল বন্ধ থাকবে।'};
