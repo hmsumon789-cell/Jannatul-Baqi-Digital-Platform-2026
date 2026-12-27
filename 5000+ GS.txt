@@ -1572,6 +1572,16 @@ function approveAccount(token,type,id,status,permissions){
     if(permCol>=0)sh.getRange(rowIndex,permCol+1).setValue(safePermissions.join(','));
     if(byCol>=0)sh.getRange(rowIndex,byCol+1).setValue(actor);
     if(atCol>=0)sh.getRange(rowIndex,atCol+1).setValue(now_());
+    if(type==='madrasa'){
+      const board=masterSpreadsheet_().getSheetByName('BOARD_MADRASAS');
+      if(board&&board.getLastRow()>1){
+        const bv=board.getDataRange().getValues(),bh=bv[0].map(function(x){return String(x||'').trim();}),bi=bh.indexOf('MadrasaID');
+        const matches=[];for(let j=1;j<bv.length;j++)if(bi>=0&&String(bv[j][bi]||'').trim()===id)matches.push(j+1);
+        if(matches.length===1){
+          const br=matches[0];[['Status',finalStatus==='ACTIVE'?'APPROVED':finalStatus],['ReviewStatus',finalStatus==='ACTIVE'?'APPROVED':finalStatus],['ReviewedBy',actor],['ReviewedAt',now_()],['ReviewNote','']].forEach(function(pair){const col=bh.indexOf(pair[0]);if(col>=0)board.getRange(br,col+1).setValue(pair[1]);});
+        }else if(matches.length>1){log_(actor,'board-registry-duplicate','BOARD_MADRASAS',id+' | '+matches.length+' matching rows');}
+      }
+    }
     SpreadsheetApp.flush();
     log_(actor,'approve',type,id+' | '+finalStatus+' | '+safePermissions.join(','));
     return {ok:true,message:'✅ অনুমোদন সফল হয়েছে। '+id+' এখন '+finalStatus+' এবং নির্বাচিত Permission সংরক্ষিত হয়েছে।',id:id,status:finalStatus,permissions:safePermissions};
