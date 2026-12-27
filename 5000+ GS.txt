@@ -2117,6 +2117,7 @@ function searchAll(token,signal,query) {
     if(gh&&gh.getLastRow()>1){
       const gv=gh.getDataRange().getValues(),heads=gv[0].map(String);
       gv.slice(1).forEach(function(raw){
+        if(token&&!tenantCanSeeRow_('DOCUMENT_BUILDER_HISTORY',heads,raw,token))return;
         const item=objectFrom_(heads,raw);
         if(!rule.docs.includes(String(item.DocKey||''))) return;
         let payload={};try{payload=JSON.parse(item.Data||'{}')}catch(e){}
