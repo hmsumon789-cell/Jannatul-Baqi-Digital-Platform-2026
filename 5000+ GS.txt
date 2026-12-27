@@ -3848,7 +3848,7 @@ function findBy_(sheet,key,value){
   for(let i=1;i<v.length;i++) if(String(v[i][j]).trim()===String(value).trim()) return objectFrom_(h,v[i]);
   return null;
 }
-const TENANT_SCOPED_SHEETS_ = ['STUDENTS','TEACHERS','DONORS','ADMISSIONS','EXAM_REG','PAYMENTS','EXPENSES','INCOME','RESULTS','ATTENDANCE','MEDIA','FILES','SALARY','CERTIFICATES','ID_CARDS','ADMIT_CARDS','RECEIPTS','ONLINE_SERVICES','EXECUTIVES','ADVISERS','FOUNDERS'];
+const TENANT_SCOPED_SHEETS_ = ['STUDENTS','TEACHERS','DONORS','ADMISSIONS','EXAM_REG','PAYMENTS','EXPENSES','INCOME','RESULTS','ATTENDANCE','MEDIA','FILES','SALARY','CERTIFICATES','ID_CARDS','ADMIT_CARDS','RECEIPTS','ONLINE_SERVICES','EXECUTIVES','ADVISERS','FOUNDERS','DOCUMENT_BUILDER_HISTORY'];
 function tenantIdentity_(token) {
   const session=auth_(token), type=String(session.accountType||'admin'), username=String(session.username||'').trim();
   const root=type!=='madrasa' && isSuperAdmin_(token);
@@ -4670,14 +4670,13 @@ function getStudentDocumentData(token, studentId) {
 /* ===== CENTRAL DOCUMENT BUILDER — SAVE + HISTORY — 2026-10-06 ===== */
 
 function documentBuilderGenericSheet_(spreadsheet) {
-  // Optional explicit workbook keeps generated documents inside the owning tenant DB.
   const ss=spreadsheet||SpreadsheetApp.getActiveSpreadsheet();
   let sh=ss.getSheetByName('DOCUMENT_BUILDER_HISTORY');
-  if(!sh) sh=ss.insertSheet('DOCUMENT_BUILDER_HISTORY');
-  if(sh.getLastRow()===0) sh.appendRow(['DocumentID','DocKey','StudentID','IssueDate','Data']);
+  if(!sh)sh=ss.insertSheet('DOCUMENT_BUILDER_HISTORY');
+  if(sh.getLastRow()===0)sh.appendRow(['DocumentID','DocKey','StudentID','IssueDate','Data','TenantAccount']);
+  else ensureTenantSheetColumn_(sh);
   return sh;
 }
-
 function saveDocumentBuilderRecord(token, docKey, studentId, data, html) {
   auth_(token);
   const key=String(docKey||'').trim();
@@ -4704,9 +4703,10 @@ function saveDocumentBuilderRecord(token, docKey, studentId, data, html) {
     sheetName=SHEETS.RECEIPTS;
     row={ReceiptID:data.ReceiptNo||('RCT-'+stamp+'-'+sid),RefID:sid,Type:data.Category||'মানি রিসিট',Amount:data.Amount||'',Date:data.Date||now,Data:payload};
   } else {
-    const sh=documentBuilderGenericSheet_();
-    const docId='DOC-'+key+'-'+stamp+'-'+sid;
-    sh.appendRow([docId,key,sid,data.IssueDate||data.Date||now,payload]);
+    const tenantSs=mediaSpreadsheetForToken2026_(token),sh=documentBuilderGenericSheet_(tenantSs);
+    const docId='DOC-'+key+'-'+stamp+'-'+sid,docRow={DocumentID:docId,DocKey:key,StudentID:sid,IssueDate:data.IssueDate||data.Date||now,Data:payload,TenantAccount:tenantIdentity_(token).key};
+    const docHeaders=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(v){return String(v||'').trim();});
+    sh.appendRow(docHeaders.map(function(h){return docRow[h]===undefined?'':docRow[h];}));
     if(String(html||'').trim()){try{saveAdmissionPdfArchive2026(token,key,docId,data,html);}catch(archiveError){}}
     return {ok:true,sheet:sh.getName(),record:{DocumentID:docId,DocKey:key,StudentID:sid,IssueDate:data.IssueDate||data.Date||now},documentId:docId,message:'Document + Preview History-তে সংরক্ষণ হয়েছে।'};
   }
@@ -4933,38 +4933,28 @@ function buildPublicOnlineServiceHtml_(code,personId,result) {
 
 function getDocumentBuilderHistory(token, studentId, docKey) {
   auth_(token);
-  const sid=String(studentId||'').trim(), key=String(docKey||'').trim();
-  let sheet='', rows=[];
-  if(key==='marks'||key==='result') sheet=SHEETS.RESULTS;
-  else if(key==='id_cards') sheet=SHEETS.ID_CARDS;
-  else if(key==='admit_cards') sheet=SHEETS.ADMIT_CARDS;
-  else if(key==='certificates') sheet=SHEETS.CERTIFICATES;
-  else if(key==='receipts') sheet=SHEETS.RECEIPTS;
-  else {
-    const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DOCUMENT_BUILDER_HISTORY');
-    if(!sh||sh.getLastRow()<2) return {ok:true,sheet:'DOCUMENT_BUILDER_HISTORY',rows:[],count:0};
-    const vals=sh.getDataRange().getValues(), heads=vals[0]||[];
-    rows=vals.slice(1).map(r=>objectFrom_(heads,r)).filter(r=>String(r.DocKey||'')===key&&(!sid||String(r.StudentID||'').trim()===sid));
-    rows=rows.map(r=>{let p={};try{p=JSON.parse(r.Data||'{}')}catch(e){};return Object.assign({},r,{Data:p,DocumentID:r.DocumentID,IssueDate:r.IssueDate})});
-    return {ok:true,sheet:'DOCUMENT_BUILDER_HISTORY',rows:rows.reverse(),count:rows.length};
+  const sid=String(studentId||'').trim(),key=String(docKey||'').trim();
+  let sheet='';
+  if(key==='marks'||key==='result')sheet=SHEETS.RESULTS;
+  else if(key==='id_cards')sheet=SHEETS.ID_CARDS;
+  else if(key==='admit_cards')sheet=SHEETS.ADMIT_CARDS;
+  else if(key==='certificates')sheet=SHEETS.CERTIFICATES;
+  else if(key==='receipts')sheet=SHEETS.RECEIPTS;
+  if(!sheet){
+    const rows=listRows_('DOCUMENT_BUILDER_HISTORY',token,5000).filter(function(r){return String(r.DocKey||'')===key&&(!sid||String(r.StudentID||'').trim()===sid);});
+    const parsed=rows.map(function(r){let p={};try{p=JSON.parse(r.Data||'{}')}catch(e){}return Object.assign({},r,{Data:p,DocumentID:r.DocumentID,IssueDate:r.IssueDate});});
+    return {ok:true,sheet:'DOCUMENT_BUILDER_HISTORY',rows:parsed.reverse(),count:parsed.length};
   }
-  rows=listRows_(sheet,token,5000).filter(r=>!sid||String(r.StudentID||r.RefID||'').trim()===sid);
-  const generic=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DOCUMENT_BUILDER_HISTORY');
-  if(generic && generic.getLastRow()>1) {
-    const gv=generic.getDataRange().getValues(), gh=gv[0].map(String);
-    gv.slice(1).forEach(function(row) {
-      const item=objectFrom_(gh,row);
-      if(String(item.DocKey||'')!==key || (sid && String(item.StudentID||'').trim()!==sid)) return;
-      let payload={};try{payload=JSON.parse(item.Data||'{}')}catch(e){}
-      if(!payload.autoGenerated) return;
-      rows.push({DocumentID:item.DocumentID,DocKey:item.DocKey,StudentID:item.StudentID,IssueDate:item.IssueDate,Data:payload,AutoGenerated:'YES'});
-    });
-  }
+  let rows=listRows_(sheet,token,5000).filter(function(r){return !sid||String(r.StudentID||r.RefID||'').trim()===sid;});
+  listRows_('DOCUMENT_BUILDER_HISTORY',token,5000).forEach(function(item){
+    if(String(item.DocKey||'')!==key||(sid&&String(item.StudentID||'').trim()!==sid))return;
+    let payload={};try{payload=JSON.parse(item.Data||'{}')}catch(e){}
+    if(!payload.autoGenerated)return;
+    rows.push({DocumentID:item.DocumentID,DocKey:item.DocKey,StudentID:item.StudentID,IssueDate:item.IssueDate,Data:payload,AutoGenerated:'YES'});
+  });
   rows.sort(function(a,b){return String(b.IssueDate||b.Date||'').localeCompare(String(a.IssueDate||a.Date||''));});
-  return {ok:true,sheet,rows:rows,count:rows.length};
+  return {ok:true,sheet:sheet,rows:rows,count:rows.length};
 }
-
-/* ===== DASHBOARD PERIOD SUMMARY — DAILY/WEEKLY/MONTHLY/YEARLY — 2026-09-22 ===== */
 function getDashboardPeriodStats(token, period) {
   auth_(token);
   period = String(period || 'দৈনিক').trim();
@@ -5042,109 +5032,52 @@ function getDashboardPeriodStats(token, period) {
 /* ===== CENTRAL DOCUMENT BUILDER — HISTORY VIEW/EDIT/DOWNLOAD/PRINT — 2026-10-06 ===== */
 function getDocumentBuilderRecord(token, docKey, recordId) {
   auth_(token);
-  const key=String(docKey||'').trim(), rid=String(recordId||'').trim();
-  if(!rid) return {ok:false,message:'History record ID প্রয়োজন।'};
-  if(rid.indexOf('AUTO-')===0) {
-    const gsh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DOCUMENT_BUILDER_HISTORY');
-    if(!gsh || gsh.getLastRow()<2) return {ok:false,message:'Auto Document পাওয়া যায়নি।'};
-    const gv=gsh.getDataRange().getValues(), gh=gv[0].map(String), gi=gh.indexOf('DocumentID');
-    for(let i=1;i<gv.length;i++) if(gi>=0 && String(gv[i][gi]).trim()===rid) {
-      const gr=objectFrom_(gh,gv[i]);
-      if(String(gr.DocKey||'')!==key) return {ok:false,message:'Document type মেলেনি।'};
-      let gp={};try{gp=JSON.parse(gr.Data||'{}')}catch(e){}
-      return {ok:true,docKey:key,recordId:rid,row:gr,data:gp.fields||{},html:gp.html||'',autoGenerated:true};
-    }
-    return {ok:false,message:'Auto Document পাওয়া যায়নি।'};
-  }
-  let sheet='', idField='';
+  const key=String(docKey||'').trim(),rid=String(recordId||'').trim();
+  if(!rid)return {ok:false,message:'History record ID প্রয়োজন।'};
+  let sheet='',idField='';
   if(key==='marks'||key==='result'){sheet=SHEETS.RESULTS;idField='ResultID';}
   else if(key==='id_cards'){sheet=SHEETS.ID_CARDS;idField='CardID';}
   else if(key==='admit_cards'){sheet=SHEETS.ADMIT_CARDS;idField='AdmitID';}
   else if(key==='certificates'){sheet=SHEETS.CERTIFICATES;idField='CertificateID';}
   else if(key==='receipts'){sheet=SHEETS.RECEIPTS;idField='ReceiptID';}
-  else {
-    const gsh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DOCUMENT_BUILDER_HISTORY');
-    if(!gsh||gsh.getLastRow()<2) return {ok:false,message:'History record পাওয়া যায়নি।'};
-    const gv=gsh.getDataRange().getValues(), gh=gv[0]||[], gi=gh.indexOf('DocumentID');
-    let gr=null;for(let i=1;i<gv.length;i++){if(gi>=0&&String(gv[i][gi]).trim()===rid){gr=objectFrom_(gh,gv[i]);break;}}
-    if(!gr) return {ok:false,message:'History record পাওয়া যায়নি।'};
+  if(!sheet){
+    const gr=listRows_('DOCUMENT_BUILDER_HISTORY',token,5000).find(function(r){return String(r.DocumentID||'').trim()===rid;});
+    if(!gr)return {ok:false,message:'History record পাওয়া যায়নি।'};
+    if(String(gr.DocKey||'')!==key)return {ok:false,message:'Document type মেলেনি।'};
     let gp={};try{gp=JSON.parse(gr.Data||'{}')}catch(e){}
-    return {ok:true,docKey:key,recordId:rid,row:gr,data:gp.fields||{},html:gp.html||''};
+    return {ok:true,docKey:key,recordId:rid,row:gr,data:gp.fields||{},html:gp.html||'',autoGenerated:rid.indexOf('AUTO-')===0};
   }
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheet);
-  if(!sh||sh.getLastRow()<2) return {ok:false,message:'History record পাওয়া যায়নি।'};
-  const vals=sh.getDataRange().getValues(), h=vals[0], idx=h.indexOf(idField);
-  if(idx<0) return {ok:false,message:'Record ID field পাওয়া যায়নি।'};
-  let row=null;
-  for(let i=1;i<vals.length;i++){
-    if(String(vals[i][idx]).trim()===rid){row=objectFrom_(h,vals[i]);break;}
-  }
-  if(!row) return {ok:false,message:'History record পাওয়া যায়নি।'};
-  let payload=null;
-  if(row.Data){
-    try{payload=typeof row.Data==='string'?JSON.parse(row.Data):row.Data;}catch(e){payload=null;}
-  }
+  const row=listRows_(sheet,token,50000).find(function(r){return String(r[idField]||'').trim()===rid;});
+  if(!row)return {ok:false,message:'History record পাওয়া যায়নি।'};
+  let payload=null;if(row.Data){try{payload=typeof row.Data==='string'?JSON.parse(row.Data):row.Data;}catch(e){payload=null;}}
   let data=(payload&&payload.fields&&typeof payload.fields==='object')?payload.fields:{};
-  if(key==='marks'||key==='result'){
-    data=Object.assign({},data,{
-      StudentID:row.StudentID||'',
-      NameBN:row.Name||'',
-      Class:row.Class||'',
-      Exam:row.Exam||'',
-      SubjectData:row.SubjectData||'',
-      Total:row.Total||'',
-      GPA:row.GPA||'',
-      Grade:row.Grade||'',
-      Date:row.Date||''
-    });
-  }
-  if(!data.StudentID) data.StudentID=row.StudentID||row.RefID||'';
-  if(!data.IssueDate && row.IssueDate) data.IssueDate=row.IssueDate;
-  if(!data.Date && row.Date) data.Date=row.Date;
-  if(!data.Amount && row.Amount!=null) data.Amount=row.Amount;
-  if(!data.Category && row.Type) data.Category=row.Type;
+  if(key==='marks'||key==='result')data=Object.assign({},data,{StudentID:row.StudentID||'',NameBN:row.Name||'',Class:row.Class||'',Exam:row.Exam||'',SubjectData:row.SubjectData||'',Total:row.Total||'',GPA:row.GPA||'',Grade:row.Grade||'',Date:row.Date||''});
+  if(!data.StudentID)data.StudentID=row.StudentID||row.RefID||'';
+  if(!data.IssueDate&&row.IssueDate)data.IssueDate=row.IssueDate;
+  if(!data.Date&&row.Date)data.Date=row.Date;
+  if(!data.Amount&&row.Amount!=null)data.Amount=row.Amount;
+  if(!data.Category&&row.Type)data.Category=row.Type;
   return {ok:true,docKey:key,recordId:rid,row:row,data:data,html:payload&&payload.html?String(payload.html):''};
 }
-
-
-/* ===== CENTRAL DOCUMENT BUILDER — QR VERIFICATION PHASE — 2026-10-06 ===== */
 function getDocumentVerification(token, docKey, recordId) {
-  if (token) auth_(token);
-  const key=String(docKey||'').trim(), rid=String(recordId||'').trim();
-  if(!rid) return {ok:false,verified:false,message:'Document ID প্রয়োজন।'};
-  let sheet='', idField='';
+  if(token)auth_(token);
+  const key=String(docKey||'').trim(),rid=String(recordId||'').trim();
+  if(!rid)return {ok:false,verified:false,message:'Document ID প্রয়োজন।'};
+  let sheet='',idField='';
   if(key==='marks'||key==='result'){sheet=SHEETS.RESULTS;idField='ResultID';}
   else if(key==='id_cards'){sheet=SHEETS.ID_CARDS;idField='CardID';}
   else if(key==='admit_cards'){sheet=SHEETS.ADMIT_CARDS;idField='AdmitID';}
   else if(key==='certificates'){sheet=SHEETS.CERTIFICATES;idField='CertificateID';}
   else if(key==='receipts'){sheet=SHEETS.RECEIPTS;idField='ReceiptID';}
   else return {ok:false,verified:false,message:'Document type সঠিক নয়।'};
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheet);
-  if(!sh||sh.getLastRow()<2) return {ok:true,verified:false,message:'রেকর্ড পাওয়া যায়নি।'};
-  const vals=sh.getDataRange().getValues(), h=vals[0], idx=h.indexOf(idField);
-  if(idx<0) return {ok:true,verified:false,message:'Document ID field পাওয়া যায়নি।'};
-  for(let i=1;i<vals.length;i++){
-    if(String(vals[i][idx]).trim()===rid){
-      const row=objectFrom_(h,vals[i]);
-      let payload=null, fields={};
-      if(row.Data){
-        try{payload=typeof row.Data==='string'?JSON.parse(row.Data):row.Data;}catch(e){payload=null;}
-        if(payload&&payload.fields&&typeof payload.fields==='object') fields=payload.fields;
-      }
-      const studentId=row.StudentID||row.RefID||fields.StudentID||'';
-      const name=row.Name||fields.NameBN||fields.NameEN||'';
-      const className=row.Class||fields.Class||'';
-      const exam=row.Exam||fields.Exam||'';
-      const issueDate=row.IssueDate||row.Date||fields.IssueDate||fields.Date||'';
-      const type=row.Type||fields.Type||fields.Category||'';
-      const amount=row.Amount||fields.Amount||'';
-      return {ok:true,verified:true,docKey:key,recordId:rid,studentId:studentId,issueDate:issueDate,name:name,className:className,exam:exam,type:type,amount:amount,message:'Documentটি যাচাই করা হয়েছে।'};
-    }
-  }
-  return {ok:true,verified:false,message:'এই Document ID-এর কোনো রেকর্ড পাওয়া যায়নি।'};
+  const rows=token?listRows_(sheet,token,50000):listRowsAcrossActiveTenants2026_(sheet,50000);
+  const row=rows.find(function(r){return String(r[idField]||'').trim()===rid;});
+  if(!row)return {ok:true,verified:false,message:'এই Document ID-এর কোনো রেকর্ড পাওয়া যায়নি।'};
+  let payload=null,fields={};
+  if(row.Data){try{payload=typeof row.Data==='string'?JSON.parse(row.Data):row.Data;if(payload&&payload.fields&&typeof payload.fields==='object')fields=payload.fields;}catch(e){}}
+  const studentId=row.StudentID||row.RefID||fields.StudentID||'',name=row.Name||fields.NameBN||fields.NameEN||'',className=row.Class||fields.Class||'',exam=row.Exam||fields.Exam||'',issueDate=row.IssueDate||row.Date||fields.IssueDate||fields.Date||'',type=row.Type||fields.Type||fields.Category||'',amount=row.Amount||fields.Amount||'';
+  return {ok:true,verified:true,docKey:key,recordId:rid,studentId:studentId,issueDate:issueDate,name:name,className:className,exam:exam,type:type,amount:amount,message:'Documentটি যাচাই করা হয়েছে।'};
 }
-
-/* ===== TRUE MARKSHEET MERIT — SAME EXAM + SAME CLASS — 2026-10-07 ===== */
 function getMarksMerit(token,studentId,className,examName,currentTotal){
   auth_(token);
   const sid=String(studentId||'').trim(),cls=String(className||'').trim(),exam=String(examName||'').trim(),mine=Number(currentTotal);
@@ -6046,48 +5979,32 @@ function ensureAutoDocumentsForPersonId_(token, personId) {
 
 function getAllDocumentBuilderHistory(token, personId) {
   auth_(token);
-  const id=String(personId||'').trim(), out=[];
-  /* If a legacy/alternate save path skipped draft creation, prepare missing drafts now. */
-  if(id) ensureAutoDocumentsForPersonId_(token,id);
-  const sources=[
-    ['id_cards',SHEETS.ID_CARDS,'CardID'],['admit_cards',SHEETS.ADMIT_CARDS,'AdmitID'],
-    ['certificates',SHEETS.CERTIFICATES,'CertificateID'],['receipts',SHEETS.RECEIPTS,'ReceiptID']
-  ];
+  const id=String(personId||'').trim(),out=[];
+  if(id)ensureAutoDocumentsForPersonId_(token,id);
+  const sources=[['id_cards',SHEETS.ID_CARDS,'CardID'],['admit_cards',SHEETS.ADMIT_CARDS,'AdmitID'],['certificates',SHEETS.CERTIFICATES,'CertificateID'],['receipts',SHEETS.RECEIPTS,'ReceiptID']];
   const seen={};
-  listRows_(SHEETS.RESULTS,token,5000).forEach(function(row) {
-    if(id && String(row.StudentID||'').trim()!==id) return;
-    const rid=String(row.ResultID||''); if(!rid) return;
+  listRows_(SHEETS.RESULTS,token,5000).forEach(function(row){
+    if(id&&String(row.StudentID||'').trim()!==id)return;
+    const rid=String(row.ResultID||'');if(!rid)return;
     let payload={};try{payload=JSON.parse(row.Data||'{}')}catch(e){}
-    const k=String(payload.docKey||'marks')==='result'?'result':'marks';
-    const unique=k+'|'+rid; if(seen[unique]) return; seen[unique]=true;
-    out.push(Object.assign({},row,{_docKey:k}));
+    const k=String(payload.docKey||'marks')==='result'?'result':'marks',unique=k+'|'+rid;
+    if(seen[unique])return;seen[unique]=true;out.push(Object.assign({},row,{_docKey:k}));
   });
-  sources.forEach(function(spec) {
-    listRows_(spec[1],token,5000).forEach(function(row) {
-      if(id && String(row.StudentID||row.RefID||'').trim()!==id) return;
-      const rid=String(row[spec[2]]||''); if(!rid) return;
-      const unique=spec[0]+'|'+rid; if(seen[unique]) return; seen[unique]=true;
-      out.push(Object.assign({},row,{_docKey:spec[0]}));
-    });
+  sources.forEach(function(spec){listRows_(spec[1],token,5000).forEach(function(row){
+    if(id&&String(row.StudentID||row.RefID||'').trim()!==id)return;
+    const rid=String(row[spec[2]]||'');if(!rid)return;
+    const unique=spec[0]+'|'+rid;if(seen[unique])return;seen[unique]=true;out.push(Object.assign({},row,{_docKey:spec[0]}));
+  });});
+  listRows_('DOCUMENT_BUILDER_HISTORY',token,5000).forEach(function(item){
+    if(id&&String(item.StudentID||'').trim()!==id)return;
+    let payload={};try{payload=JSON.parse(item.Data||'{}')}catch(e){}
+    const fields=payload.fields||{},unique=String(item.DocKey||'')+'|'+String(item.DocumentID||'');
+    if(seen[unique])return;seen[unique]=true;
+    out.push(Object.assign({},fields,item,{_docKey:String(item.DocKey||''),AutoGenerated:payload.autoGenerated?'YES':''}));
   });
-  const sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DOCUMENT_BUILDER_HISTORY');
-  if(sh && sh.getLastRow()>1) {
-    const vals=sh.getDataRange().getValues(), heads=vals[0].map(String);
-    vals.slice(1).forEach(function(row) {
-      const item=objectFrom_(heads,row);
-      if(id && String(item.StudentID||'').trim()!==id) return;
-      let payload={};try{payload=JSON.parse(item.Data||'{}')}catch(e){}
-      const fields=payload.fields||{};
-      out.push(Object.assign({},fields,item,{_docKey:String(item.DocKey||''),AutoGenerated:payload.autoGenerated?'YES':''}));
-    });
-  }
   out.sort(function(a,b){return String(b.IssueDate||b.Date||'').localeCompare(String(a.IssueDate||a.Date||''));});
   return {ok:true,rows:out,count:out.length};
 }
-/* ===== END UNIVERSAL DOCUMENT HISTORY ===== */
-
-
-/* ===== EXAM DASHBOARD SERVER API — 2026-10-09 ===== */
 function getExamDashboardData(token, exam, className) {
   auth_(token); requireFeature_(token,'examDashboard');
   const ex=String(exam||'').trim(), cl=String(className||'').trim();
