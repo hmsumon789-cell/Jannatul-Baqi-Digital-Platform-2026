@@ -6867,8 +6867,51 @@ const BOARD_PORTAL_HEADERS_20261109 = {
   BOARD_MEMBERS:['Serial','MemberID','Group','Name','Role','Photo','Contribution','Sort','Status','CreatedAt'],
   BOARD_NEWS:['Serial','NewsID','Title','Body','Status','CreatedAt']
 };
+/*
+ * Regional board database is a separate spreadsheet.
+ * First setup copies existing BOARD_* tabs and the visible board profile tab
+ * from MAIN without deleting or modifying the originals.
+ */
+function getRegionalBoardSpreadsheet2026_(){
+  var props=PropertiesService.getScriptProperties();
+  var savedId=String(props.getProperty('REGIONAL_BOARD_SPREADSHEET_ID')||'').trim();
+  if(savedId){
+    try{return SpreadsheetApp.openById(savedId);}
+    catch(e){throw new Error('REGIONAL_BOARD_DATABASE_UNAVAILABLE: '+savedId+' — '+String(e&&e.message||e));}
+  }
+  var lock=LockService.getScriptLock();
+  lock.waitLock(30000);
+  try{
+    savedId=String(props.getProperty('REGIONAL_BOARD_SPREADSHEET_ID')||'').trim();
+    if(savedId)return SpreadsheetApp.openById(savedId);
+    var main=masterSpreadsheet_();
+    var board=SpreadsheetApp.create('কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড — পৃথক ডেটাবেজ');
+    var defaults=board.getSheets();
+    if(defaults.length)defaults[0].setName('BOARD_HOME');
+    var copied=[];
+    main.getSheets().forEach(function(source){
+      var name=source.getName();
+      if(name.indexOf('BOARD_')===0||name==='আঞ্চলিক শিক্ষাবোর্ড'){
+        if(!board.getSheetByName(name)){
+          source.copyTo(board).setName(name);
+          copied.push(name);
+        }
+      }
+    });
+    props.setProperty('REGIONAL_BOARD_SPREADSHEET_ID',board.getId());
+    props.setProperty('REGIONAL_BOARD_MIGRATED_FROM_MAIN_ID',main.getId());
+    props.setProperty('REGIONAL_BOARD_MIGRATION_AT',now_());
+    return board;
+  }finally{lock.releaseLock();}
+}
+function setupRegionalBoardDatabase2026(){
+  var ss=getRegionalBoardSpreadsheet2026_();
+  ensureBoardPortalSheets_20261109();
+  ensureBoardExamSheets20261114_();
+  return {ok:true,spreadsheetId:ss.getId(),url:ss.getUrl(),name:ss.getName(),message:'আঞ্চলিক শিক্ষাবোর্ডের পৃথক Spreadsheet প্রস্তুত হয়েছে। MAIN-এর পুরোনো বোর্ড শিটগুলো নিরাপত্তার জন্য অক্ষত রাখা হয়েছে।'};
+}
 function ensureBoardPortalSheets_20261109(){
-  var ss=SpreadsheetApp.getActiveSpreadsheet();
+  var ss=getRegionalBoardSpreadsheet2026_();
   Object.keys(BOARD_PORTAL_HEADERS_20261109).forEach(function(n){ensureSheet_(ss,n,BOARD_PORTAL_HEADERS_20261109[n])});
   return ss;
 }
@@ -7031,7 +7074,7 @@ const BOARD_EXAM_HEADERS_20261114 = {
   BOARD_EXAM_MARKS:['Serial','ExamRegID','Exam','ClassName','AcademicYear','SubjectData','Total','GPA','Grade','Published','UpdatedBy','UpdatedAt','PublishedBy','PublishedAt']
 };
 function ensureBoardExamSheets20261114_(){
-  var ss=SpreadsheetApp.getActiveSpreadsheet();
+  var ss=getRegionalBoardSpreadsheet2026_();
   Object.keys(BOARD_EXAM_HEADERS_20261114).forEach(function(n){ensureSheet_(ss,n,BOARD_EXAM_HEADERS_20261114[n]);});
   return ss;
 }
@@ -7052,14 +7095,15 @@ function boardExamActor20261114_(token){
   throw new Error('BOARD_EXAM_ACCESS_DENIED: পরীক্ষা পরিচালনার জন্য Super Admin অনুমোদিত বোর্ড পাসওয়ার্ড প্রয়োজন।');
 }
 function boardExamConfigValue20261114_(key){
-  var row=findBy_('CONFIG','Key',key)||{};
-  return String(row.Value||'');
+  var ss=getRegionalBoardSpreadsheet2026_(),sh=ensureSheet_(ss,'CONFIG',['Key','Value','UpdatedAt']);
+  var rows=sh.getDataRange().getValues();
+  for(var i=1;i<rows.length;i++)if(String(rows[i][0])===String(key))return String(rows[i][1]||'');
+  return '';
 }
 function setBoardExamConfigValue20261114_(key,value){
-  var ss=SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName('CONFIG');
-  if(!sh)sh=ensureSheet_(ss,'CONFIG',['Key','Value','UpdatedAt']);
+  var ss=getRegionalBoardSpreadsheet2026_(),sh=ensureSheet_(ss,'CONFIG',['Key','Value','UpdatedAt']);
   var rows=sh.getDataRange().getValues(),row=-1;
-  for(var i=1;i<rows.length;i++){if(String(rows[i][0])===key){row=i+1;break;}}
+  for(var i=1;i<rows.length;i++){if(String(rows[i][0])===String(key)){row=i+1;break;}}
   if(row<0)sh.appendRow([key,String(value),now_()]);
   else sh.getRange(row,2,1,2).setValues([[String(value),now_()]]);
 }
