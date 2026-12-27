@@ -6943,6 +6943,51 @@ function getBoardPortalData(){
     return {ok:true,stats:{madrasas:mad.length,examinees:exams.length,passRate:exams.length?Math.round(passed*100/exams.length):0,income:income,expense:expense},members:members,news:news};
   }catch(e){return {ok:false,message:String(e&&e.message||e)}}
 }
+/*
+ * Backfill existing MAIN MADRASAS rows into the separate board registry.
+ * MadrasaID is the unique key; no MAIN rows are moved or deleted.
+ */
+function syncExistingMadrasaToBoardRegistry2026(){
+  try{
+    var main=masterSpreadsheet_();
+    var mainSheet=main.getSheetByName(SHEETS.MADRASAS);
+    if(!mainSheet||mainSheet.getLastRow()<2)return {ok:false,message:'MAIN MADRASAS Registry-তে কোনো মাদ্রাসা পাওয়া যায়নি।'};
+    var values=mainSheet.getDataRange().getValues(),headers=values[0].map(function(x){return String(x||'').trim();});
+    var board=ensureBoardPortalSheets_20261109(),sh=board.getSheetByName('BOARD_MADRASAS');
+    var boardHeaders=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x||'').trim();});
+    var extra=['TenantID','TenantSpreadsheetId','TenantDatabaseStatus','Username','NameAR','NameEN','FoundedYear','Founder','StaffCount','StudentCount','Departments','BoardRegistration','Logo','ReviewStatus','ReviewNote','GenderType','Ownership','Domain','DomainStatus','ParentMadrasaID'];
+    extra.forEach(function(k){if(boardHeaders.indexOf(k)<0){sh.getRange(1,sh.getLastColumn()+1).setValue(k);boardHeaders.push(k);}});
+    var current=sh.getDataRange().getValues(),idCol=boardHeaders.indexOf('MadrasaID'),existing={};
+    for(var i=1;i<current.length;i++){var key=String(current[i][idCol]||'').trim();if(key)existing[key]=i+1;}
+    var added=0,updated=0,skipped=0,errors=[];
+    values.slice(1).forEach(function(row){
+      var a=objectFrom_(headers,row),id=String(a.MadrasaID||'').trim();
+      if(!id||id==='MR-MAIN-0001'){skipped++;return;}
+      var rowNo=existing[id]||sh.getLastRow()+1;
+      var old=existing[id]?sh.getRange(rowNo,1,1,boardHeaders.length).getValues()[0]:[];
+      var data={
+        Serial:existing[id]?(old[boardHeaders.indexOf('Serial')]||rowNo-1):rowNo-1,
+        MadrasaID:id,Name:String(a.Name||''),NameAR:String(a.NameAR||''),NameEN:String(a.NameEN||''),
+        BoardRegNo:String(a.BoardRegistration||''),BoardRegistration:String(a.BoardRegistration||''),
+        Principal:String(a.Muhtamim||''),Founder:String(a.Founder||''),FoundedYear:String(a.FoundedYear||''),
+        Address:String(a.Address||''),Mobile:String(a.Mobile||''),Email:String(a.Email||''),
+        GenderType:String(a.GenderType||''),Type:String(a.GenderType||''),Ownership:String(a.Ownership||''),
+        StaffCount:Number(a.StaffCount||0),StudentCount:Number(a.StudentCount||0),
+        Departments:String(a.ActiveDepartments||''),Domain:String(a.Domain||''),DomainStatus:String(a.DomainStatus||''),
+        Status:String(a.Status||'PENDING'),ReviewStatus:String(a.ReviewStatus||a.Status||'PENDING'),
+        ReviewNote:String(a.ReviewNote||''),CreatedAt:a.CreatedAt||now_(),
+        TenantID:id,TenantSpreadsheetId:String(a.TenantSpreadsheetId||''),
+        TenantDatabaseStatus:String(a.TenantDatabaseStatus||''),Username:String(a.Username||''),Logo:String(a.Photo||'')
+      };
+      var output=boardHeaders.map(function(k){return data[k]!==undefined?data[k]:(existing[id]?old[boardHeaders.indexOf(k)]:'');});
+      sh.getRange(rowNo,1,1,output.length).setValues([output]);
+      if(existing[id])updated++;else{added++;existing[id]=rowNo;}
+    });
+    SpreadsheetApp.flush();
+    return {ok:errors.length===0,added:added,updated:updated,skipped:skipped,total:added+updated,message:'MAIN থেকে পৃথক BOARD_MADRASAS শিটে সিঙ্ক সম্পন্ন। নতুন '+added+'টি, হালনাগাদ '+updated+'টি; MAIN-এর কোনো তথ্য মোছা হয়নি।'};
+  }catch(e){return {ok:false,message:String(e&&e.message||e)}}
+}
+
 function registerBoardMadrasa(data){
   try{
     data=data||{};
