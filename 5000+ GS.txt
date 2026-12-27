@@ -7050,6 +7050,45 @@ function registerBoardMadrasa(data){
   }catch(e){return {ok:false,message:String(e&&e.message||e)}}
 }
 
+/* Publish subordinate madrasa rows inside the existing আঞ্চলিক শিক্ষাবোর্ড sheet.
+ * The board profile area is never cleared or rewritten. A separately marked table
+ * is appended below existing content and only that managed table range is refreshed.
+ */
+function syncBoardMadrasaListToPortalSheet2026_(){
+  var ss=ensureBoardPortalSheets_20261109();
+  var sh=ss.getSheetByName('আঞ্চলিক শিক্ষাবোর্ড');
+  var source=boardPortalRows_20261109('BOARD_MADRASAS').filter(function(x){
+    return String(x.MadrasaID||'').trim()!==''&&String(x.ParentMadrasaID||'')==='MR-MAIN-0001';
+  });
+  var marker='SUBORDINATE_MADRASA_LIST_2026';
+  var last=Math.max(1,sh.getLastRow()),markerRow=0;
+  if(last>0){
+    var colA=sh.getRange(1,1,last,1).getValues();
+    for(var i=0;i<colA.length;i++){
+      if(String(colA[i][0]||'').indexOf(marker)===0){markerRow=i+1;break;}
+    }
+  }
+  if(!markerRow)markerRow=last+2;
+  var oldCount=0;
+  if(markerRow<=last){
+    for(var r=markerRow+2;r<=last;r++){
+      var existingId=String(sh.getRange(r,2).getValue()||'').trim();
+      if(!existingId)break;
+      oldCount++;
+    }
+  }
+  var headers=['Serial','MadrasaID','মাদ্রাসার নাম','বোর্ড/ইলহাক নম্বর','মুহতামিম','ঠিকানা','মোবাইল','অবস্থা','পর্যালোচনা','নিবন্ধনের তারিখ'];
+  var rows=source.map(function(x,i){
+    return [i+1,x.MadrasaID||'',x.Name||'',x.BoardRegNo||x.BoardRegistration||'',x.Principal||'',x.Address||'',x.Mobile||'',x.Status||'',x.ReviewStatus||'',x.CreatedAt||''];
+  });
+  sh.getRange(markerRow,1,1,1).setValue(marker+' | অধীনস্থ মাদ্রাসার তালিকা');
+  sh.getRange(markerRow+1,1,1,headers.length).setValues([headers]);
+  if(rows.length)sh.getRange(markerRow+2,1,rows.length,headers.length).setValues(rows);
+  if(oldCount>rows.length)sh.getRange(markerRow+2+rows.length,1,oldCount-rows.length,headers.length).clearContent();
+  SpreadsheetApp.flush();
+  return {ok:true,row:markerRow+2,count:rows.length};
+}
+
 /* Keep BOARD_MADRASAS as a synchronized board-side index of the MAIN MADRASAS registry.
  * MadrasaID is the unique key; repeated sync updates the existing row instead of duplicating it.
  */
@@ -7090,6 +7129,7 @@ function syncMadrasaToBoardRegistry2026_(account){
     return matches.length?old[headers.indexOf(k)]: '';
   });
   sh.getRange(rowNo,1,1,row.length).setValues([row]);
+  syncBoardMadrasaListToPortalSheet2026_();
   return {ok:true,updated:!!matches.length,row:rowNo,madrasaId:id};
 }
 
