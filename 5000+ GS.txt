@@ -8196,3 +8196,107 @@ function saveOurSpecialtiesText2026(token,data){
 }
 
 /* ===== END OUR SPECIALTIES MEDIA GALLERY ===== */
+
+
+/* ===== SAFE MAIN MASTER INITIALIZER MENU — 2026-12-27 =====
+ * Opens a password-protected dialog, uses the existing Super Admin OTP
+ * login flow, then asks for explicit confirmation before changing MAIN.
+ * Credentials are not stored or logged by this helper.
+ */
+function onOpen(e) {
+  SpreadsheetApp.getUi()
+    .createMenu('মাস্টার সেটআপ')
+    .addItem('মূল মাদ্রাসার কাঠামো চালু করুন', 'openMainMadrasaInitializer2026')
+    .addToUi();
+}
+
+function openMainMadrasaInitializer2026() {
+  var html = HtmlService.createHtmlOutput(mainMadrasaInitializerDialogHtml2026_())
+    .setWidth(480)
+    .setHeight(560);
+  SpreadsheetApp.getUi().showModalDialog(html, 'মূল মাদ্রাসার কাঠামো — নিরাপদ সেটআপ');
+}
+
+function mainMadrasaInitializerDialogHtml2026_() {
+  return `<!doctype html><html lang="bn"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body{font:14px Arial,sans-serif;padding:18px;color:#18352a;background:#f8faf7}
+    h2{font-size:19px;margin:0 0 12px}p{line-height:1.55}
+    label{display:block;font-weight:600;margin:14px 0 5px}
+    input{box-sizing:border-box;width:100%;padding:11px;border:1px solid #b8c9bd;border-radius:8px;font-size:15px}
+    button{margin-top:16px;padding:11px 16px;border:0;border-radius:8px;background:#176b45;color:white;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}.secondary{background:#58665e}
+    #status{margin-top:14px;white-space:pre-wrap;line-height:1.5}.hidden{display:none}
+    .warn{background:#fff4d6;border:1px solid #e7ca75;border-radius:8px;padding:10px}
+  </style></head><body>
+  <h2>মূল মাদ্রাসার MAIN কাঠামো</h2>
+  <p>শুধু MAIN Apps Script-এর Super Admin দিয়ে যাচাই সম্পন্ন হলে এই সেটআপ চালানো যাবে।</p>
+  <div id="login">
+    <label>Super Admin Username</label><input id="username" autocomplete="username" value="superadmin">
+    <label>Password</label><input id="password" type="password" autocomplete="current-password">
+    <button id="loginBtn" onclick="doLogin()">লগইন ও OTP পাঠান</button>
+  </div>
+  <div id="otpBox" class="hidden">
+    <p>Super Admin-এর নিবন্ধিত ইমেইলে পাঠানো OTP লিখুন।</p>
+    <label>৬ সংখ্যার OTP</label><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    <button id="otpBtn" onclick="doVerify()">OTP যাচাই করুন</button>
+  </div>
+  <div id="confirmBox" class="hidden">
+    <div class="warn"><b>যে পরিবর্তনগুলো হবে:</b><br>
+    • MAIN workbook-এ মূল মাদ্রাসার Registry রেকর্ড তৈরি/হালনাগাদ হবে।<br>
+    • Regional Board-এর পৃথক শিট নিশ্চিত করা হবে।<br>
+    • নির্ধারিত পুরোনো ডেটার ফাঁকা TenantAccount ঘরে mainmadrasa ট্যাগ বসবে।<br>
+    • কোনো পুরোনো ডেটা কপি, সরানো বা মুছে ফেলা হবে না।</div>
+    <p>নিশ্চিত হলে নিচের বোতাম চাপুন।</p>
+    <button id="runBtn" onclick="doRun()">আমি বুঝেছি — MAIN সেটআপ চালান</button>
+  </div>
+  <div id="status" role="status"></div>
+  <script>
+    var loginToken='',sessionToken='',user='';
+    function msg(t){document.getElementById('status').textContent=t;}
+    function busy(id,v){document.getElementById(id).disabled=v;}
+    function fail(e){msg('ত্রুটি: '+(e&&e.message?e.message:String(e)));}
+    function doLogin(){
+      user=document.getElementById('username').value.trim();
+      var pw=document.getElementById('password').value;
+      if(!user||!pw){msg('Username ও Password লিখুন।');return;}
+      busy('loginBtn',true);msg('লগইন যাচাই হচ্ছে…');
+      google.script.run.withSuccessHandler(function(r){
+        busy('loginBtn',false);
+        if(!r||!r.ok){msg(r&&r.message?r.message:'লগইন ব্যর্থ হয়েছে।');return;}
+        if(!r.requiresOtp){msg('নিরাপত্তার কারণে Super Admin OTP যাচাই বাধ্যতামূলক; এই লগইন পদ্ধতি গ্রহণ করা হয়নি।');return;}
+        loginToken=r.token;
+        document.getElementById('password').value='';
+        document.getElementById('login').classList.add('hidden');
+        document.getElementById('otpBox').classList.remove('hidden');
+        msg(r.message||'ইমেইলে OTP পাঠানো হয়েছে।');
+      }).withFailureHandler(function(e){busy('loginBtn',false);fail(e);}).login(user,pw);
+    }
+    function doVerify(){
+      var code=document.getElementById('otp').value.trim();
+      if(!/^\\d{6}$/.test(code)){msg('৬ সংখ্যার OTP লিখুন।');return;}
+      busy('otpBtn',true);msg('OTP যাচাই হচ্ছে…');
+      google.script.run.withSuccessHandler(function(r){
+        busy('otpBtn',false);
+        if(!r||!r.ok){msg(r&&r.message?r.message:'OTP যাচাই ব্যর্থ হয়েছে।');return;}
+        sessionToken=r.token;
+        document.getElementById('otpBox').classList.add('hidden');
+        document.getElementById('confirmBox').classList.remove('hidden');
+        msg('Super Admin যাচাই সফল। এখন পরিবর্তনের বিবরণ পড়ে নিশ্চিত করুন।');
+      }).withFailureHandler(function(e){busy('otpBtn',false);fail(e);}).verifyLoginOtp(loginToken,user,code);
+    }
+    function doRun(){
+      if(!sessionToken){msg('Super Admin সেশন পাওয়া যায়নি। নতুন করে শুরু করুন।');return;}
+      if(!confirm('আপনি কি নিশ্চিত? MAIN workbook-এর Registry এবং ফাঁকা TenantAccount ঘরগুলো হালনাগাদ হবে।'))return;
+      busy('runBtn',true);msg('MAIN কাঠামো তৈরি হচ্ছে… অনুগ্রহ করে অপেক্ষা করুন।');
+      google.script.run.withSuccessHandler(function(r){
+        busy('runBtn',false);
+        if(!r||!r.ok){msg(r&&r.message?r.message:'সেটআপ সম্পন্ন হয়নি।');return;}
+        msg('সফলভাবে সম্পন্ন।\\nMadrasa ID: '+r.madrasaId+'\\nMAIN Spreadsheet ID: '+r.tenantSpreadsheetId+'\\nTagged rows: '+r.taggedRows+'\\n\\n'+r.message);
+        sessionToken='';
+      }).withFailureHandler(function(e){busy('runBtn',false);fail(e);})
+        .initializeMainMadrasaMasterStructure2026(sessionToken,true);
+    }
+  </script></body></html>`;
+}
