@@ -6898,6 +6898,20 @@ function getRegionalBoardSpreadsheet2026_(){
         }
       }
     });
+    // Move only board-gate settings from MAIN CONFIG; all other MAIN settings stay put.
+    var mainConfig=main.getSheetByName('CONFIG');
+    if(mainConfig&&mainConfig.getLastRow()>1){
+      var configRows=mainConfig.getDataRange().getValues();
+      var boardConfig=ensureSheet_(board,'CONFIG',['Key','Value','UpdatedAt']);
+      var savedKeys=boardConfig.getLastRow()>1?boardConfig.getRange(2,1,boardConfig.getLastRow()-1,1).getValues().map(function(r){return String(r[0]||'');}):[];
+      configRows.slice(1).forEach(function(r){
+        var key=String(r[0]||'');
+        if(key.indexOf('BOARD_EXAM_')===0&&savedKeys.indexOf(key)<0){
+          boardConfig.appendRow([key,String(r[1]||''),r[2]||now_()]);
+          savedKeys.push(key);
+        }
+      });
+    }
     props.setProperty('REGIONAL_BOARD_SPREADSHEET_ID',board.getId());
     props.setProperty('REGIONAL_BOARD_MIGRATED_FROM_MAIN_ID',main.getId());
     props.setProperty('REGIONAL_BOARD_MIGRATION_AT',now_());
