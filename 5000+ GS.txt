@@ -552,8 +552,8 @@ function syncLegacyMadrasaRowsToTenant2026_(username,tenantSpreadsheet,copyMissi
         if(tag)return tag===tenantKey;
         return name==='STUDENTS'&&sourceAccountIndex>=0&&String(row[sourceAccountIndex]||'').trim()===user;
       });
-      if(!owned.length)return;
       let target=tenantSpreadsheet.getSheetByName(name);
+      if(!owned.length&&!target)return;
       if(!target)target=tenantSpreadsheet.insertSheet(name);
       let existingHeaders=target.getLastRow()>0?target.getRange(1,1,1,Math.max(1,target.getLastColumn())).getValues()[0].map(function(v){return String(v||'').trim();}):[];
       if(!existingHeaders.some(Boolean)){target.getRange(1,1,1,sourceHeaders.length).setValues([sourceHeaders]);existingHeaders=sourceHeaders.slice();}
@@ -565,6 +565,11 @@ function syncLegacyMadrasaRowsToTenant2026_(username,tenantSpreadsheet,copyMissi
       ensureTenantSheetColumn_(target);
       const targetValues=target.getDataRange().getValues();
       const targetHeaders=targetValues[0].map(function(v){return String(v||'').trim();});
+      const targetTenantCol=targetHeaders.indexOf('TenantAccount');
+      if(copyMissing&&targetTenantCol>=0&&targetValues.length>1){
+        const tenantTags=targetValues.slice(1).map(function(row){return [String(row[targetTenantCol]||'').trim()||tenantKey];});
+        target.getRange(2,targetTenantCol+1,tenantTags.length,1).setValues(tenantTags);
+      }
       const counts=new Map();
       targetValues.slice(1).forEach(function(row){
         const sig=tenantMigrationSignature2026_(sourceHeaders,null,targetHeaders,row);
