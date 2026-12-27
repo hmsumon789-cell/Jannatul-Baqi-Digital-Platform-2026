@@ -3850,7 +3850,7 @@ function findBy_(sheet,key,value){
   for(let i=1;i<v.length;i++) if(String(v[i][j]).trim()===String(value).trim()) return objectFrom_(h,v[i]);
   return null;
 }
-const TENANT_SCOPED_SHEETS_ = ['STUDENTS','TEACHERS','DONORS','ADMISSIONS','EXAM_REG','PAYMENTS','EXPENSES','INCOME','RESULTS','ATTENDANCE','MEDIA','FILES','SALARY','CERTIFICATES','ID_CARDS','ADMIT_CARDS','RECEIPTS','ONLINE_SERVICES','EXECUTIVES','ADVISERS','FOUNDERS','DOCUMENT_BUILDER_HISTORY'];
+const TENANT_SCOPED_SHEETS_ = ['STUDENTS','TEACHERS','DONORS','ADMISSIONS','EXAM_REG','PAYMENTS','EXPENSES','INCOME','RESULTS','ATTENDANCE','MEDIA','FILES','SALARY','CERTIFICATES','ID_CARDS','ADMIT_CARDS','RECEIPTS','ONLINE_SERVICES','EXECUTIVES','ADVISERS','FOUNDERS','DOCUMENT_BUILDER_HISTORY','SAVED_PDFS'];
 function tenantIdentity_(token) {
   const session=auth_(token), type=String(session.accountType||'admin'), username=String(session.username||'').trim();
   const root=type!=='madrasa' && isSuperAdmin_(token);
@@ -6762,13 +6762,13 @@ function saveAdmissionPdfArchive2026(token, kind, recordId, data, html) {
   const markup=String(html||'').trim();
   if(!markup) return {ok:false,message:'PDF তৈরির জন্য নথির বিষয়বস্তু পাওয়া যায়নি।'};
   const ss=mediaSpreadsheetForToken2026_(token);
-  const headers=['Serial','ArchiveID','DocType','RefID','StudentID','Name','Class','PdfFileId','PdfUrl','Data','CreatedAt','UpdatedAt','Status'];
-  const sh=ensureSheet_(ss,'SAVED_PDFS',headers);
+  const headers=['Serial','ArchiveID','DocType','RefID','StudentID','Name','Class','PdfFileId','PdfUrl','Data','CreatedAt','UpdatedAt','Status','TenantAccount'];
+  const sh=ensureSheet_(ss,'SAVED_PDFS',headers);ensureTenantSheetColumn_(sh);
   const all=sh.getDataRange().getValues();
   const h=all[0].map(String);
   let rowNum=-1, oldFileId='';
   for(let i=1;i<all.length;i++){
-    if(String(all[i][h.indexOf('DocType')]||'')===type && String(all[i][h.indexOf('RefID')]||'')===ref){
+    if(tenantCanSeeRow_('SAVED_PDFS',h,all[i],token)&&String(all[i][h.indexOf('DocType')]||'')===type && String(all[i][h.indexOf('RefID')]||'')===ref){
       rowNum=i+1; oldFileId=String(all[i][h.indexOf('PdfFileId')]||''); break;
     }
   }
@@ -6785,7 +6785,7 @@ function saveAdmissionPdfArchive2026(token, kind, recordId, data, html) {
       Class:String(data.Class||''),
       PdfFileId:pdf.fileId,PdfUrl:pdf.url,Data:JSON.stringify(data),
       CreatedAt:rowNum>1?all[rowNum-1][h.indexOf('CreatedAt')]:now_(),
-      UpdatedAt:now_(),Status:'ACTIVE'
+      UpdatedAt:now_(),Status:'ACTIVE',TenantAccount:tenantIdentity_(token).key
     };
     return values[key]!==undefined?values[key]:'';
   });
@@ -6797,22 +6797,17 @@ function saveAdmissionPdfArchive2026(token, kind, recordId, data, html) {
 }
 function listSavedPdfArchive2026(token, query) {
   auth_(token);
-  const ss=mediaSpreadsheetForToken2026_(token);
-  const sh=ss.getSheetByName('SAVED_PDFS');
-  if(!sh||sh.getLastRow()<2) return {ok:true,rows:[]};
-  const values=sh.getDataRange().getValues(), headers=values[0].map(String);
-  const q=String(query||'').trim().toLowerCase();
-  const rows=values.slice(1).map(function(r){
+  const ss=mediaSpreadsheetForToken2026_(token),sh=ss.getSheetByName('SAVED_PDFS');
+  if(!sh||sh.getLastRow()<2)return {ok:true,rows:[]};
+  const values=sh.getDataRange().getValues(),headers=values[0].map(String),q=String(query||'').trim().toLowerCase();
+  const rows=values.slice(1).filter(function(r){return tenantCanSeeRow_('SAVED_PDFS',headers,r,token);}).map(function(r){
     const o={};headers.forEach(function(k,i){o[k]=r[i] instanceof Date?Utilities.formatDate(r[i],APP.timezone,'yyyy-MM-dd HH:mm:ss'):r[i];});return o;
   }).filter(function(o){
     if(String(o.Status||'ACTIVE').toUpperCase()!=='ACTIVE'||!o.PdfUrl)return false;
-    return !q || [o.ArchiveID,o.DocType,o.RefID,o.StudentID,o.Name,o.Class].join(' ').toLowerCase().indexOf(q)>=0;
+    return !q||[o.ArchiveID,o.DocType,o.RefID,o.StudentID,o.Name,o.Class].join(' ').toLowerCase().indexOf(q)>=0;
   }).reverse().slice(0,500);
   return {ok:true,rows:rows};
 }
-
-
-/* ===== UNIFIED ALL DOCUMENTS SERVER STORAGE — 2026-10-23 ===== */
 function archiveExistingDocumentBuilderHistory2026_(token){
   const ss=mediaSpreadsheetForToken2026_(token),history=ss.getSheetByName('DOCUMENT_BUILDER_HISTORY');
   if(!history||history.getLastRow()<2)return;
@@ -6822,6 +6817,7 @@ function archiveExistingDocumentBuilderHistory2026_(token){
   const hv=history.getDataRange().getValues(),hh=hv[0].map(String),hi={};hh.forEach(function(k,i){hi[k]=i;});
   let created=0;
   for(let i=hv.length-1;i>=1&&created<20;i--){
+    if(!tenantCanSeeRow_('DOCUMENT_BUILDER_HISTORY',hh,hv[i],token))continue;
     const docId=String(hv[i][hi.DocumentID]||''),key=String(hv[i][hi.DocKey]||''),sid=String(hv[i][hi.StudentID]||docId);
     if(!docId||!key||seen[key+'|'+docId])continue;
     let payload={};try{payload=JSON.parse(hv[i][hi.Data]||'{}');}catch(e){}
@@ -6842,6 +6838,7 @@ function archiveExistingDocumentBuilderHistory2026_(token){
     const sh=ss.getSheetByName(spec.sheet);if(!sh||sh.getLastRow()<2)return;
     const vals=sh.getDataRange().getValues(),heads=vals[0].map(String),ix={};heads.forEach(function(k,j){ix[k]=j;});
     for(let ri=vals.length-1;ri>=1&&created<20;ri--){
+      if(!tenantCanSeeRow_(spec.sheet,heads,vals[ri],token))continue;
       const row=vals[ri],docId=String(row[ix[spec.id]]||'');if(!docId||ix.Data==null)continue;
       let payload={};try{payload=JSON.parse(row[ix.Data]||'{}');}catch(e){}
       const key=String(payload.docKey||spec.key),unique=key+'|'+docId;if(seen[unique])continue;
@@ -6866,13 +6863,14 @@ function listAllDocuments2026(token,query){
     out.push(item);
   };
   const pdfSh=ss.getSheetByName('SAVED_PDFS');
-  if(pdfSh&&pdfSh.getLastRow()>1){const v=pdfSh.getDataRange().getValues(),h=v[0].map(String);v.slice(1).forEach(function(r){const o={};h.forEach(function(k,i){o[k]=r[i] instanceof Date?Utilities.formatDate(r[i],APP.timezone,'yyyy-MM-dd HH:mm:ss'):r[i];});if(String(o.Status||'ACTIVE').toUpperCase()==='ACTIVE')push(Object.assign({},o,{SourceType:'SAVED_PDFS'}));});}
+  if(pdfSh&&pdfSh.getLastRow()>1){const v=pdfSh.getDataRange().getValues(),h=v[0].map(String);v.slice(1).forEach(function(r){if(!tenantCanSeeRow_('SAVED_PDFS',h,r,token))return;const o={};h.forEach(function(k,i){o[k]=r[i] instanceof Date?Utilities.formatDate(r[i],APP.timezone,'yyyy-MM-dd HH:mm:ss'):r[i];});if(String(o.Status||'ACTIVE').toUpperCase()==='ACTIVE')push(Object.assign({},o,{SourceType:'SAVED_PDFS'}));});}
   const onlineSh=ss.getSheetByName(SHEETS.ONLINE_SERVICES);
-  if(onlineSh&&onlineSh.getLastRow()>1){const v=onlineSh.getDataRange().getValues(),h=v[0].map(String);v.slice(1).forEach(function(r){const o={};h.forEach(function(k,i){o[k]=r[i] instanceof Date?Utilities.formatDate(r[i],APP.timezone,'yyyy-MM-dd HH:mm:ss'):r[i];});if(String(o.Status||'ACTIVE').toUpperCase()!=='ACTIVE'||!o.PdfUrl)return;let data={};try{data=JSON.parse(o.Data||'{}');}catch(e){}push({ArchiveID:o.ServiceID,DocType:o.Title||o.DocKey,RefID:o.PersonID||o.ServiceID,StudentID:o.PersonID,Name:o.Name||data.NameBN||data.NameEN,Class:data.Class,PdfFileId:o.PdfFileId,PdfUrl:o.PdfUrl,DownloadUrl:o.PdfUrl,CreatedAt:o.CreatedAt||o.IssueDate,UpdatedAt:o.CreatedAt||o.IssueDate,SourceType:'ONLINE_SERVICES'});});}
+  if(onlineSh&&onlineSh.getLastRow()>1){const v=onlineSh.getDataRange().getValues(),h=v[0].map(String);v.slice(1).forEach(function(r){if(!tenantCanSeeRow_(SHEETS.ONLINE_SERVICES,h,r,token))return;const o={};h.forEach(function(k,i){o[k]=r[i] instanceof Date?Utilities.formatDate(r[i],APP.timezone,'yyyy-MM-dd HH:mm:ss'):r[i];});if(String(o.Status||'ACTIVE').toUpperCase()!=='ACTIVE'||!o.PdfUrl)return;let data={};try{data=JSON.parse(o.Data||'{}');}catch(e){}push({ArchiveID:o.ServiceID,DocType:o.Title||o.DocKey,RefID:o.PersonID||o.ServiceID,StudentID:o.PersonID,Name:o.Name||data.NameBN||data.NameEN,Class:data.Class,PdfFileId:o.PdfFileId,PdfUrl:o.PdfUrl,DownloadUrl:o.PdfUrl,CreatedAt:o.CreatedAt||o.IssueDate,UpdatedAt:o.CreatedAt||o.IssueDate,SourceType:'ONLINE_SERVICES'});});}
   const filesSh=ensureSheet_(ss,SHEETS.FILES,HEADERS.FILES.concat(['DriveFileId','DriveUrl','DriveDownloadUrl']));
   if(filesSh.getLastRow()>1){
     const v=filesSh.getDataRange().getValues(),h=v[0].map(String),idx={};h.forEach(function(k,i){idx[k]=i;});
     v.slice(1).reverse().slice(0,500).forEach(function(r,ri){
+      if(!tenantCanSeeRow_(SHEETS.FILES,h,r,token))return;
       const get=function(k){return idx[k]==null?'':r[idx[k]];};
       if(String(get('Status')||'ACTIVE').toUpperCase()!=='ACTIVE')return;
       const name=String(get('Name')||''),fid=String(get('FileID')||''),type=String(get('Type')||'ফাইল');
