@@ -6896,9 +6896,10 @@ function ensureMainTenantAccountValidationOption2026_(sh,col,lastRow){
     var rule=rules[r][0];if(!rule)continue;
     if(rule.getCriteriaType()!==SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST)throw new Error(sh.getName()+'!'+range.getCell(r+1,1).getA1Notation()+'-এ TenantAccount-এর অপ্রত্যাশিত Data Validation আছে; নিরাপত্তার জন্য কোনো ট্যাগ লেখা হয়নি।');
     var criteria=rule.getCriteriaValues(),allowed=criteria&&criteria.length&&Array.isArray(criteria[0])?criteria[0].map(String):[];
+    var showDropdown=criteria&&criteria.length>1?criteria[1]:true;
     if(allowed.indexOf(target)<0){
       allowed.push(target);
-      rules[r][0]=rule.copy().withCriteria(SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST,allowed,true).build();
+      rules[r][0]=rule.copy().withCriteria(SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST,[allowed,showDropdown]).build();
     }
   }
   range.setDataValidations(rules);
