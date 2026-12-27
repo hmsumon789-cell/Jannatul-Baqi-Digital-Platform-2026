@@ -3875,6 +3875,11 @@ function tenantCanSeeRow_(sheetName,headers,row,token) {
     const sourceCol=h.indexOf('SourceAccount');
     return sourceCol>=0 && String(row[sourceCol]||'').trim()===identity.username;
   }
+  // Legacy MAIN institution documents created before tenant tagging remain
+  // visible to the MAIN madrasa account; subordinate accounts stay isolated.
+  if(identity.key==='madrasa:mainmadrasa' &&
+     (sheetName==='DOCUMENT_BUILDER_HISTORY'||sheetName==='SAVED_PDFS') &&
+     SpreadsheetApp.getActiveSpreadsheet().getId()===masterSpreadsheet_().getId())return true;
   if(sheetName==='ADMINS'||sheetName==='MADRASAS') {
     const userCol=h.indexOf('Username');
     return userCol>=0 && String(row[userCol]||'').trim()===identity.username;
