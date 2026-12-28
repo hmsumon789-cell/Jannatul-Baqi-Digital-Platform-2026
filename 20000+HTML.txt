@@ -3895,13 +3895,8 @@ function ensureSuperAdminLogoEditor20261130(){
   var button=document.createElement('button');button.type='button';button.className='jb-superadmin-logo-edit-2026';button.title='Super Admin-এর লোগো পরিবর্তন করুন';button.setAttribute('aria-label','Super Admin-এর লোগো পরিবর্তন করুন');button.textContent='✏️';button.onclick=function(){input.click();};controlRow.appendChild(button);
 }
 async function applyKeraniganjBoardLogoToTenantHeader2026(){
-  try{
-    var r=await call('getKeraniganjBoardLogo2026'),content=document.querySelector('#app .header-content');
-    if(!content)return;var old=document.getElementById('jbKeraniganjBoardHeaderLogo2026');
-    if(!r||!r.ok||!r.logo){if(old)old.remove();return;}
-    if(!old){old=document.createElement('img');old.id='jbKeraniganjBoardHeaderLogo2026';old.alt='কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ডের লোগো';old.title='কেরাণীগঞ্জ আঞ্চলিক শিক্ষাবোর্ড';old.style.cssText='position:absolute!important;left:8px!important;top:8px!important;width:48px!important;height:48px!important;object-fit:contain!important;border-radius:50%!important;background:transparent!important;z-index:96!important;pointer-events:none!important';content.style.setProperty('position','relative','important');content.appendChild(old);}
-    old.src=r.logo;
-  }catch(e){console.warn('Regional board logo unavailable:',e);}
+  var old=document.getElementById('jbKeraniganjBoardHeaderLogo2026');
+  if(old)old.remove();
 }
 async function applyMainWebsiteBranding2026(){
   try{
@@ -3990,7 +3985,8 @@ async function applyAccountBranding20261104(){
       currentUser.HeaderBackgroundColor=r.headerBackgroundColor||'#17365d';
     }
     var customHeader=document.querySelector('#app .header-top');
-    if(customHeader){customHeader.style.setProperty('background-image',r.headerPhoto?'url("'+String(r.headerPhoto).replace(/"/g,'%22')+'")':'none','important');customHeader.style.setProperty('background-color',r.headerBackgroundColor||'#17365d','important');}
+    if(customHeader){customHeader.style.setProperty('background-image','none','important');customHeader.style.setProperty('background-color','transparent','important');}
+     var tenantSlideLayer=document.getElementById('headerBackgroundSlides');if(tenantSlideLayer){tenantSlideLayer.style.setProperty('background-image',r.headerPhoto?'url("'+String(r.headerPhoto).replace(/"/g,'%22')+'")':'none','important');tenantSlideLayer.style.setProperty('background-size','cover','important');tenantSlideLayer.style.setProperty('background-position','center center','important');tenantSlideLayer.style.setProperty('background-repeat','no-repeat','important');}
     document.body.style.setProperty('background-image',r.wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+String(r.wallpaper).replace(/"/g,'%22')+'")':'none','important');
     if(r.headerTextColor){document.querySelectorAll('#app .header-content,#app .header-content .title-bn,#app .header-content .title-ar,#app .header-content .title-en,#app .header-content .header-identity-contact').forEach(function(el){el.style.setProperty('color',r.headerTextColor,'important');});}
     if(r.accountType==="madrasa")await applyKeraniganjBoardLogoToTenantHeader2026();
@@ -11571,7 +11567,8 @@ body.jb-custom-account .header-content .header-identity-contact{color:#fff!impor
     if(logoEl){if(logo){logoEl.src=logo;logoEl.alt=String(u.Name||u.NameBN||'প্রতিষ্ঠানের লোগো');logoEl.style.removeProperty('display');}else{logoEl.removeAttribute('src');logoEl.style.setProperty('display','none','important');}}
     var p=String(u.HeaderPhoto||u.headerPhoto||'').trim(),wallpaper=String(u.Wallpaper||u.wallpaper||u.BackgroundPhoto||u.backgroundPhoto||'').trim(),h=document.querySelector('#app .header-top');
     var headerBg=String(u.HeaderBackgroundColor||u.headerBackgroundColor||'#17365d').trim();
-    if(h){h.style.setProperty('background-image',p?'url("'+p.replace(/"/g,'%22')+'")':'none','important');h.style.setProperty('background-color',headerBg,'important');h.style.setProperty('background-size','cover','important');h.style.setProperty('background-position','center center','important');h.style.setProperty('background-repeat','no-repeat','important');}
+    if(h){h.style.setProperty('background-image','none','important');h.style.setProperty('background-color','transparent','important');h.style.setProperty('background-size','auto','important');}
+    var slideLayer=document.getElementById('headerBackgroundSlides');if(slideLayer){slideLayer.style.setProperty('background-image',p?'url("'+p.replace(/"/g,'%22')+'")':'none','important');slideLayer.style.setProperty('background-size','cover','important');slideLayer.style.setProperty('background-position','center center','important');slideLayer.style.setProperty('background-repeat','no-repeat','important');}
     document.body.style.setProperty('background-image',wallpaper?'linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url("'+wallpaper.replace(/"/g,'%22')+'")':'none','important');
     document.body.style.setProperty('background-color','var(--bg,#f4f6f8)','important');
     if(wallpaper){document.body.style.setProperty('background-size','cover','important');document.body.style.setProperty('background-position','center center','important');document.body.style.setProperty('background-attachment','fixed','important');}
@@ -25128,3 +25125,71 @@ header .header-background-overlay{
 }
 </style>
 <!-- ===== END NEW MADRASA HEADER SLIDER OVERLAY FIX ===== -->
+
+
+<!-- ===== TENANT HEADER FINAL LAYOUT + TRUE SLIDER VISIBILITY FIX 2026-12-28 ===== -->
+<style id="jb-tenant-header-final-layout-slider-fix-20261228">
+/* Tenant header: slide photo stays behind content; remove every dimming layer. */
+body.jb-custom-account #app > header.header{background:transparent!important;background-color:transparent!important;}
+body.jb-custom-account #app #headerBackgroundSlides,
+body.jb-custom-account #app .header-background-slides{
+  z-index:0!important;background-color:transparent!important;background-repeat:no-repeat!important;
+  background-position:center center!important;background-size:cover!important;opacity:1!important;filter:none!important;
+}
+body.jb-custom-account #app .header-background-overlay{display:none!important;opacity:0!important;background:none!important;background-image:none!important;filter:none!important;backdrop-filter:none!important;}
+body.jb-custom-account #app .header-mode-slide,
+body.jb-custom-account #app .header-mode-slide.active{
+  background:transparent!important;background-image:none!important;filter:none!important;opacity:1!important;
+}
+body.jb-custom-account #app .header-mode-slide img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;opacity:1!important;filter:none!important;}
+body.jb-custom-account #app .header-top,
+body.jb-custom-account #app .header-top::before,
+body.jb-custom-account #app .header-top::after{
+  background:transparent!important;background-color:transparent!important;background-image:none!important;
+  box-shadow:none!important;filter:none!important;backdrop-filter:none!important;
+}
+/* Full-width running news; the calendar is moved to the control pill row. */
+body.jb-custom-account #app #headerMainline{display:block!important;width:100%!important;max-width:100%!important;margin:4px 0 0!important;padding:0!important;}
+body.jb-custom-account #app #headerMainline .header-sheet-v2{display:none!important;}
+body.jb-custom-account #app #headerMainline .header-news{
+  display:flex!important;width:100%!important;max-width:100%!important;min-width:100%!important;
+  height:39px!important;min-height:39px!important;box-sizing:border-box!important;
+  border-radius:999px!important;margin:0!important;
+}
+body.jb-custom-account #app #headerMainline .running-news-text{flex:1 1 auto!important;min-width:0!important;width:100%!important;}
+body.jb-custom-account #app .header-clock-row-v2{width:100%!important;max-width:100%!important;overflow-x:auto!important;justify-content:center!important;}
+body.jb-custom-account #app .header-clock-row-v2 .header-slider-controls{max-width:100%!important;gap:5px!important;}
+body.jb-custom-account #app .header-clock-row-v2 #headerCalendarSelect{
+  display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:118px!important;
+  height:30px!important;min-height:30px!important;padding:3px 10px!important;margin:0 2px!important;
+  border:1.5px solid #f5d77a!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#fff3c4,#e5b94c)!important;color:#243b2e!important;
+  font-size:11px!important;font-weight:900!important;line-height:1!important;box-sizing:border-box!important;
+}
+@media(max-width:700px){
+ body.jb-custom-account #app .header-clock-row-v2{justify-content:flex-start!important;}
+ body.jb-custom-account #app .header-clock-row-v2 .header-slider-controls{gap:3px!important;padding:3px 5px!important;}
+ body.jb-custom-account #app .header-clock-row-v2 #headerCalendarSelect{max-width:104px!important;height:27px!important;min-height:27px!important;font-size:10px!important;padding:2px 7px!important;}
+ body.jb-custom-account #app #headerMainline .header-news{height:34px!important;min-height:34px!important;}
+}
+</style>
+<script id="jb-tenant-header-calendar-move-20261228">
+(function(){
+ function placeCalendar(){
+   if(!document.body.classList.contains('jb-custom-account'))return;
+   var select=document.getElementById('headerCalendarSelect');
+   var controls=document.querySelector('#app .header-clock-row-v2 .header-slider-controls');
+   if(select&&controls&&select.parentElement!==controls)controls.appendChild(select);
+   var extra=document.getElementById('jbKeraniganjBoardHeaderLogo2026');if(extra)extra.remove();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeCalendar);
+ else setTimeout(placeCalendar,0);
+ var count=0,t=setInterval(function(){placeCalendar();if(++count>60)clearInterval(t);},250);
+ var oldLoad=window.loadApp;
+ if(typeof oldLoad==='function'&&!oldLoad.__jbTenantHeaderCalendarWrapped20261228){
+   var wrapped=async function(){var out=await oldLoad.apply(this,arguments);setTimeout(placeCalendar,80);return out;};
+   wrapped.__jbTenantHeaderCalendarWrapped20261228=true;window.loadApp=wrapped;
+ }
+})();
+</script>
+<!-- ===== END TENANT HEADER FINAL LAYOUT + SLIDER VISIBILITY FIX ===== -->
