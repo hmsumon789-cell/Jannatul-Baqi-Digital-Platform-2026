@@ -3701,9 +3701,14 @@ var slides=[
  {skin:'offwhite',label:'Header Slide 4'}
 ];
 
+var accountSlides=[
+ {skin:'account-1',label:'লাল–সবুজ মিক্স'},
+ {skin:'account-2',label:'গোল্ড–হলুদ মিক্স'},
+ {skin:'account-3',label:'টিয়া–নীল–সাদা মিক্স'}
+];
 var userPhotos=[],idx=0,timer=null,playing=true;
 function isAccountSlider(){return document.body.classList.contains('jb-custom-account')}
-function allSlides(){return slides.concat(userPhotos)}
+function allSlides(){return isAccountSlider()?accountSlides.concat(userPhotos):slides.concat(userPhotos)}
 function applyHeaderColor(){
  var h=document.querySelector('#app .header')||document.querySelector('.header');
  if(!h)return;
@@ -9618,6 +9623,9 @@ body.gold #headerCalendarWindow .hc-weekday{background:#f4d56b;color:#111;border
       cell.innerHTML='<div><div class="num">'+p.day+'</div><span class="greg">'+d.getDate()+'-'+(d.getMonth()+1)+'</span></div>';
       grid.appendChild(cell);
     });
+    /* মাসের সম্পূর্ণ গ্রিড ৬ সপ্তাহ পর্যন্ত পূরণ—শেষ সপ্তাহ কাটা পড়বে না */
+    var total=grid.children.length;
+    while(total<42){var tail=document.createElement('div');tail.className='hc-day empty';grid.appendChild(tail);total++;}
   }
   function ensure(){
     var w=document.getElementById('headerCalendarWindow');
@@ -25188,3 +25196,27 @@ body.jb-custom-account #app .header-clock-row-v2 #headerCalendarSelect{
 })();
 </script>
 <!-- ===== END TENANT HEADER FINAL LAYOUT + SLIDER VISIBILITY FIX ===== -->
+
+<style id="tenant-three-header-slides-and-full-calendar-20261228">
+.header-mode-account-1{background:linear-gradient(125deg,#b5122b 0%,#e83d35 32%,#078447 68%,#034b32 100%)!important}
+.header-mode-account-2{background:linear-gradient(125deg,#a87508 0%,#e5b82e 38%,#fff08a 72%,#f5d85a 100%)!important}
+.header-mode-account-3{background:linear-gradient(125deg,#25c8a5 0%,#36b9d8 36%,#1767b5 68%,#ffffff 100%)!important}
+body.jb-custom-account #headerBackgroundSlides .header-background-overlay{background:transparent!important;background-image:none!important;opacity:1!important;backdrop-filter:none!important}
+body.jb-custom-account #headerBackgroundSlides .header-background-slide{filter:none!important}
+#headerCalendarWindow{top:2vh!important;top:2dvh!important;left:50%!important;transform:translateX(-50%)!important;width:min(980px,96vw)!important;max-width:96vw!important;max-height:94vh!important;max-height:94dvh!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}
+#headerCalendarWindow .hc-body{padding:clamp(6px,1.5vw,14px)!important}
+#headerCalendarWindow .hc-grid{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:clamp(2px,.5vw,6px)!important}
+#headerCalendarWindow .hc-weekday{min-width:0!important;min-height:clamp(30px,5vh,42px)!important;padding:2px!important;font-size:clamp(10px,1.5vw,15px)!important}
+#headerCalendarWindow .hc-day{min-width:0!important;min-height:clamp(42px,8vh,72px)!important;height:auto!important;padding:2px!important;overflow:hidden!important}
+#headerCalendarWindow .hc-day .num{font-size:clamp(14px,2vw,22px)!important;line-height:1.2!important}
+#headerCalendarWindow .hc-day .greg{font-size:clamp(8px,1vw,11px)!important;white-space:nowrap!important}
+#headerCalendarWindow .hc-month-label{font-size:clamp(17px,2.4vw,25px)!important}
+@media(max-width:600px){
+ #headerCalendarWindow{top:1vh!important;top:1dvh!important;width:98vw!important;max-width:98vw!important;max-height:96vh!important;max-height:96dvh!important;border-width:2px!important;border-radius:14px!important}
+ #headerCalendarWindow .hc-head{gap:4px!important;padding:7px 6px!important}
+ #headerCalendarWindow .hc-nav,#headerCalendarWindow .hc-close{min-width:32px!important;width:32px!important;height:32px!important;min-height:32px!important;padding:0!important}
+ #headerCalendarWindow .hc-day{min-height:clamp(38px,7.2vh,58px)!important;border-radius:6px!important}
+ #headerCalendarWindow .hc-weekday{min-height:28px!important;font-size:10px!important}
+ #headerCalendarWindow .hc-body{padding:5px!important}
+}
+</style>
