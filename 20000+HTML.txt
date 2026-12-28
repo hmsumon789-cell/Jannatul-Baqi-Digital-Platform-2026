@@ -25405,3 +25405,108 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
 }
 </style>
 <!-- ===== END HEADER CONTROL LINE + INLINE ID SEARCH FINAL FIX ===== -->
+
+<!-- ===== MAIN DASHBOARD HEADER CONTROLS + FULL WIDTH NEWS — 2026-12-28 ===== -->
+<style id="jb-main-header-controls-full-news-20261228">
+/* মূল ড্যাশবোর্ড: একই কন্ট্রোল লাইনে শীট বামে, ক্যালেন্ডার ডানে */
+#app #headerMainline.jb-header-controls-row-20261228{
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+}
+#app #headerMainline.jb-header-controls-row-20261228 .header-sheet-v2{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  order:0!important;
+  justify-self:auto!important;
+  margin:0 auto 0 0!important;
+  border-radius:999px!important;
+}
+#app #headerMainline.jb-header-controls-row-20261228 .header-calendar-select-v2{
+  display:block!important;
+  flex:0 0 155px!important;
+  width:155px!important;
+  min-width:155px!important;
+  max-width:155px!important;
+  order:1!important;
+  justify-self:auto!important;
+  margin:0 0 0 auto!important;
+  height:36px!important;
+  min-height:36px!important;
+  border-radius:999px!important;
+}
+/* চলমান নিউজ কন্ট্রোল লাইনের নিচে আলাদা পূর্ণ-প্রস্থ সারিতে */
+#app #jbFullWidthHeaderNews20261228{
+  display:flex!important;
+  align-items:center!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:5px 0 0!important;
+  padding:0!important;
+}
+#app #jbFullWidthHeaderNews20261228 .header-news{
+  display:flex!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  flex:1 1 100%!important;
+  box-sizing:border-box!important;
+}
+#app #jbFullWidthHeaderNews20261228 .running-news-text{
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+}
+@media(max-width:700px){
+  #app #headerMainline.jb-header-controls-row-20261228{
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    justify-content:space-between!important;
+    align-items:center!important;
+    gap:6px!important;
+  }
+  #app #headerMainline.jb-header-controls-row-20261228 .header-sheet-v2{
+    max-width:calc(100% - 145px)!important;
+    white-space:nowrap!important;
+  }
+  #app #headerMainline.jb-header-controls-row-20261228 .header-calendar-select-v2{
+    flex-basis:145px!important;
+    width:145px!important;
+    min-width:145px!important;
+    max-width:145px!important;
+  }
+}
+</style>
+<script id="jb-main-header-controls-full-news-20261228-js">
+(function(){
+  function arrange(){
+    var line=document.getElementById('headerMainline');
+    if(!line||line.dataset.jbFullWidthNewsDone==='1')return;
+    var sheet=line.querySelector('.header-sheet-v2');
+    var calendar=line.querySelector('.header-calendar-select-v2');
+    var news=line.querySelector('.header-news');
+    if(!sheet||!calendar||!news)return;
+    var newsRow=document.getElementById('jbFullWidthHeaderNews20261228');
+    if(!newsRow){
+      newsRow=document.createElement('div');
+      newsRow.id='jbFullWidthHeaderNews20261228';
+      line.insertAdjacentElement('afterend',newsRow);
+    }
+    newsRow.appendChild(news);
+    line.classList.add('jb-header-controls-row-20261228');
+    line.dataset.jbFullWidthNewsDone='1';
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrange);
+  else arrange();
+  setTimeout(arrange,250);
+  setTimeout(arrange,900);
+})();
+</script>
+<!-- ===== END MAIN DASHBOARD HEADER CONTROLS + FULL WIDTH NEWS ===== -->
