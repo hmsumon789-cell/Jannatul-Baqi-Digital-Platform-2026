@@ -25630,7 +25630,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
 (function(){
  'use strict';
  var PANEL='jbWebsiteLayoutPanel20261229',STORE='jb_account_website_layout_visibility_20261229';
- var scope='dashboard',device='pc',account='',saMode=false,saPin='',saScope='global',saTarget=null,saAccounts=[]; var serverGlobal=[],serverOwn=[];
+ var scope='dashboard',device='pc',account='',saMode=false,saPin='',saScope='global',saTarget=null,saAccounts=[]; var serverVisibility={dashboard:{global:[],own:[]},login:{global:[],own:[]}};
  function $(id){return document.getElementById(id)}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function deviceNow(){var w=window.innerWidth||1024;return w<=600?'mobile':w<=900?'tablet':'pc'}
@@ -25686,13 +25686,13 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
  }
  function apply(which,a,d){
   if(!a)return;
-  var data=read(a,d),hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(which==='dashboard'||which==='login'?serverGlobal:[],serverOwn);
+  var data=read(a,d),sv=serverVisibility[which]||{global:[],own:[]},hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(sv.global||[],sv.own||[]);
   candidates(which).forEach(function(el){var yes=hidden.indexOf(el.dataset.jbWlKey)>=0;if(yes){el.dataset.jbWlHidden='1';el.style.setProperty('display','none','important')}else if(el.dataset.jbWlHidden==='1'){el.style.removeProperty('display');delete el.dataset.jbWlHidden}});
  }
  function render(){
   var panel=$(PANEL),list=$('jbWLItems20261229');if(!panel||!list)return;
   account=activeAccount();$('jbWLAccount20261229').textContent=account?'অ্যাকাউন্ট: '+account:'অ্যাকাউন্ট শনাক্ত করা যায়নি।';
-  var data=read(account,device),hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(serverGlobal,serverOwn);
+  var data=read(account,device),sv=serverVisibility[scope]||{global:[],own:[]},hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(sv.global||[],sv.own||[]);
   var nodes=candidates(scope);list.innerHTML='';
   nodes.forEach(function(el,i){
    var key=el.dataset.jbWlKey,isHidden=hidden.indexOf(key)>=0;
@@ -25752,8 +25752,7 @@ function loadServerVisibility(){
     ['pc','tablet','mobile'].forEach(function(d){
       call('getWebsiteVisibilitySettings2026',token,which,d).then(function(r){
         if(!r||!r.ok)return;
-        if(d===deviceNow()&&which==='dashboard'){serverGlobal=r.globalHidden||[];serverOwn=r.accountHidden||[];apply('dashboard',accountFromUser(),d);}
-        if(d===deviceNow()&&which==='login'){serverGlobal=r.globalHidden||[];serverOwn=r.accountHidden||[];apply('login',accountFromLogin(),d);}
+        if(d===deviceNow()){serverVisibility[which]={global:r.globalHidden||[],own:r.accountHidden||[]};apply(which,which==='dashboard'?accountFromUser():accountFromLogin(),d);if(saMode)render();}
       }).catch(function(){});
     });
   });
