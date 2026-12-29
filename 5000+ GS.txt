@@ -8307,7 +8307,7 @@ function saveWebsiteVisibilitySettings2026(token,pin,scope,type,username,page,de
       const found=vals.slice(1).filter(function(r){return String(r[uc]||'').trim().toLowerCase()===username.toLowerCase();});
       if(found.length!==1)throw new Error('নির্বাচিত অ্যাকাউন্ট এককভাবে পাওয়া যায়নি।');
       const role=rc<0?'':String(found[0][rc]||'').trim().toUpperCase().replace(/\\s+/g,'_');
-      if(type==='admin'&&(username.toLowerCase()==='superadmin'||role==='SUPER_ADMIN'||role==='SUPERADMIN'))throw new Error('মূল Super Admin অ্যাকাউন্ট নির্বাচন করা যাবে না।');
+      // Super Admin account is allowed as an explicit account-level visibility target.
     }
     const clean=Array.isArray(hiddenKeys)?Array.from(new Set(hiddenKeys.map(function(x){return String(x||'').slice(0,180);}).filter(Boolean))).slice(0,500):[];
     PropertiesService.getScriptProperties().setProperty(websiteVisibilityStoreKey2026_(scope,type,username,page,device),JSON.stringify(clean));
@@ -8320,7 +8320,17 @@ function listWebsiteVisibilityAccounts2026(token,pin){
     const gate=verifyWebsiteVisibilitySuperAdminPin2026(token,pin);if(!gate.ok)throw new Error(gate.message);
     const data=getAccountControlData(token);if(!data.ok)throw new Error(data.message||'অ্যাকাউন্ট তালিকা পাওয়া যায়নি.');
     const clean=function(items,type){return (items||[]).map(function(x){return {type:type,username:String(x.Username||''),id:String(x[type==='admin'?'AdminID':'MadrasaID']||''),name:String(x.Name||x.NameBN||x.InstitutionName||x.Username||'')};}).filter(function(x){return x.username;});};
-    return {ok:true,accounts:clean(data.admins,'admin').concat(clean(data.madrasas,'madrasa'))};
+    const accounts=clean(data.admins,'admin').concat(clean(data.madrasas,'madrasa'));
+    // Ensure the currently authenticated Super Admin account is present even if
+    // getAccountControlData() omits privileged rows from its ordinary admin list.
+    const session=auth_(token);
+    if(String(session.accountType||'').toLowerCase()==='admin'&&session.username){
+      const su=String(session.username).trim();
+      if(!accounts.some(function(x){return x.type==='admin'&&x.username.toLowerCase()===su.toLowerCase();})){
+        accounts.unshift({type:'admin',username:su,id:'',name:'সুপার অ্যাডমিন'});
+      }
+    }
+    return {ok:true,accounts:accounts};
   }catch(e){return {ok:false,message:String(e&&e.message||e),accounts:[]};}
 }
 
