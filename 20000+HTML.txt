@@ -25630,7 +25630,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
 (function(){
  'use strict';
  var PANEL='jbWebsiteLayoutPanel20261229',STORE='jb_account_website_layout_visibility_20261229';
- var scope='dashboard',device='pc',account='';
+ var scope='dashboard',device='pc',account='',saMode=false,saPin='',saScope='global',saTarget=null,saAccounts=[]; var serverGlobal=[],serverOwn=[];
  function $(id){return document.getElementById(id)}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function deviceNow(){var w=window.innerWidth||1024;return w<=600?'mobile':w<=900?'tablet':'pc'}
@@ -25686,13 +25686,13 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
  }
  function apply(which,a,d){
   if(!a)return;
-  var data=read(a,d),hidden=Array.isArray(data.hidden)?data.hidden:[];
+  var data=read(a,d),hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(which==='dashboard'||which==='login'?serverGlobal:[],serverOwn);
   candidates(which).forEach(function(el){var yes=hidden.indexOf(el.dataset.jbWlKey)>=0;if(yes){el.dataset.jbWlHidden='1';el.style.setProperty('display','none','important')}else if(el.dataset.jbWlHidden==='1'){el.style.removeProperty('display');delete el.dataset.jbWlHidden}});
  }
  function render(){
   var panel=$(PANEL),list=$('jbWLItems20261229');if(!panel||!list)return;
   account=activeAccount();$('jbWLAccount20261229').textContent=account?'অ্যাকাউন্ট: '+account:'অ্যাকাউন্ট শনাক্ত করা যায়নি।';
-  var data=read(account,device),hidden=Array.isArray(data.hidden)?data.hidden:[];
+  var data=read(account,device),hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(serverGlobal,serverOwn);
   var nodes=candidates(scope);list.innerHTML='';
   nodes.forEach(function(el,i){
    var key=el.dataset.jbWlKey,isHidden=hidden.indexOf(key)>=0;
@@ -25701,6 +25701,14 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
    var btn=document.createElement('button');btn.type='button';btn.className=isHidden?'is-hidden':'';btn.textContent=isHidden?'আনহাইড':'হাইড';
    btn.setAttribute('aria-label',(isHidden?'আনহাইড ':'হাইড ')+label(el,i));
    btn.addEventListener('click',function(){
+    if(saMode){
+      var arr=(saTarget&&Array.isArray(saTarget.hidden)?saTarget.hidden.slice():[]);
+      if(arr.indexOf(key)>=0)arr=arr.filter(function(x){return x!==key});else arr.push(key);
+      saTarget=saTarget||{hidden:[]};saTarget.hidden=arr;
+      var targetType=saScope==='global'?'all':saTarget.type,targetUser=saScope==='global'?'all':saTarget.username;
+      call('saveWebsiteVisibilitySettings2026',token,saPin,saScope,targetType,targetUser,scope,device,arr).then(function(res){if(!res||!res.ok)throw new Error(res&&res.message||'সংরক্ষণ ব্যর্থ');$('jbWLStatus20261229').textContent=res.message;render();}).catch(function(e){$('jbWLStatus20261229').textContent=e.message||String(e);});
+      return;
+    }
     var now=read(account,device),arr=Array.isArray(now.hidden)?now.hidden:[];
     if(arr.indexOf(key)>=0)arr=arr.filter(function(x){return x!==key});else arr.push(key);
     now.hidden=arr;if(!write(account,device,now)){$('jbWLStatus20261229').textContent='এই ব্রাউজারে সেটিংস সংরক্ষণ করা যায়নি।';return}
@@ -25713,7 +25721,40 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
   panel.querySelectorAll('[data-jb-wl-scope]').forEach(function(b){b.classList.toggle('active',b.dataset.jbWlScope===scope)});
   panel.querySelectorAll('[data-jb-wl-device]').forEach(function(b){b.classList.toggle('active',b.dataset.jbWlDevice===device)});
  }
- function open(){
+ function openSuperAdmin(){
+  var pin=window.prompt('সুপার অ্যাডমিন পাসওয়ার্ড লিখুন');if(pin===null)return;
+  call('verifyWebsiteVisibilitySuperAdminPin2026',token,pin).then(function(r){
+    if(!r||!r.ok)throw new Error(r&&r.message||'অনুমতি পাওয়া যায়নি');
+    saPin=pin;saMode=true;
+    return call('listWebsiteVisibilityAccounts2026',token,pin);
+  }).then(function(r){
+    if(!r||!r.ok)throw new Error(r&&r.message||'অ্যাকাউন্ট তালিকা পাওয়া যায়নি');
+    saAccounts=r.accounts||[];
+    var choice=window.prompt('নিয়ন্ত্রণের ধরন লিখুন: all = সকল অ্যাকাউন্ট, one = একক অ্যাকাউন্ট');
+    if(choice===null){saMode=false;return;}
+    if(String(choice).toLowerCase()==='one'){
+      var lines=saAccounts.map(function(a,i){return (i+1)+'. '+a.name+' ('+a.username+')';});
+      var n=Number(window.prompt('একটি অ্যাকাউন্টের নম্বর লিখুন:\n'+lines.join('\n')));
+      if(!Number.isInteger(n)||n<1||n>saAccounts.length)throw new Error('সঠিক অ্যাকাউন্ট নির্বাচন হয়নি।');
+      saScope='account';saTarget=Object.assign({hidden:[]},saAccounts[n-1]);
+    }else{saScope='global';saTarget={hidden:[]};}
+    render();
+    $('jbWLStatus20261229').textContent=saScope==='global'?'সুপার অ্যাডমিন: সকল অ্যাকাউন্টে পরিবর্তন হবে।':'সুপার অ্যাডমিন: '+saTarget.username+' অ্যাকাউন্টে পরিবর্তন হবে।';
+  }).catch(function(e){saMode=false;$('jbWLStatus20261229').textContent=e.message||String(e);});
+}
+function loadServerVisibility(){
+  if(!token)return;
+  ['dashboard','login'].forEach(function(which){
+    ['pc','tablet','mobile'].forEach(function(d){
+      call('getWebsiteVisibilitySettings2026',token,which,d).then(function(r){
+        if(!r||!r.ok)return;
+        if(d===deviceNow()&&which==='dashboard'){serverGlobal=r.globalHidden||[];serverOwn=r.accountHidden||[];apply('dashboard',accountFromUser(),d);}
+        if(d===deviceNow()&&which==='login'){serverGlobal=r.globalHidden||[];serverOwn=r.accountHidden||[];apply('login',accountFromLogin(),d);}
+      }).catch(function(){});
+    });
+  });
+}
+function open(){
   account=activeAccount();if(!account){if(typeof toast==='function')toast('অ্যাকাউন্ট শনাক্ত করা যায়নি। পুনরায় লগইন করুন।');return}
   device=deviceNow();render();var p=$(PANEL);p.classList.add('show');p.setAttribute('aria-hidden','false');
  }
@@ -25728,6 +25769,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
    var b=document.createElement('button');b.type='button';b.id='jbWebsiteLayoutBtn20261229';b.className='primary jb-website-layout-open-20261229';b.textContent='🌐 ওয়েবসাইট সাজান';b.title='নিজের ড্যাশবোর্ড ও লগইন পেজ সাজান';b.addEventListener('click',open);bar.insertBefore(b,logout);
   }
   var p=$(PANEL);if(!p)return;
+  var adminBtn=document.createElement('button');adminBtn.type='button';adminBtn.textContent='🔐 সুপার অ্যাডমিন নিয়ন্ত্রণ';adminBtn.style.cssText='margin-top:8px;width:100%;padding:9px;border-radius:12px;font-weight:900';adminBtn.addEventListener('click',openSuperAdmin);p.querySelector('.jb-wl-tabs').after(adminBtn);
   $('jbWLClose20261229').addEventListener('click',close);$('jbWLDone20261229').addEventListener('click',close);
   p.addEventListener('click',function(e){if(e.target===p)close()});
   p.querySelectorAll('[data-jb-wl-scope]').forEach(function(b){b.addEventListener('click',function(){scope=b.dataset.jbWlScope;render()})});
@@ -25737,9 +25779,10 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
   });
   var u=$('username');if(u){u.addEventListener('input',function(){var v=accountFromLogin();if(v)apply('login',v,deviceNow())});u.addEventListener('change',function(){var v=accountFromLogin();if(v)apply('login',v,deviceNow())})}
   applyCurrent();
+  loadServerVisibility();
   window.addEventListener('resize',function(){var d=deviceNow();if(d!==deviceNow())return;applyCurrent()});
   window.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
-  var tries=0,t=setInterval(function(){applyCurrent();if(++tries>20)clearInterval(t)},500);
+  var tries=0,t=setInterval(function(){applyCurrent();loadServerVisibility();if(++tries>20)clearInterval(t)},500);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  window.openWebsiteLayoutVisibility20261229=open;
