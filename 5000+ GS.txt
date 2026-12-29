@@ -8323,5 +8323,18 @@ function listWebsiteVisibilityAccounts2026(token,pin){
     return {ok:true,accounts:clean(data.admins,'admin').concat(clean(data.madrasas,'madrasa'))};
   }catch(e){return {ok:false,message:String(e&&e.message||e),accounts:[]};}
 }
+
+function getSuperAdminWebsiteVisibilitySettings2026(token,pin,scope,type,username,page,device){
+  try{
+    verifyCentralWebsiteEditorSuperAdmin2026_(token);
+    const gate=verifyWebsiteVisibilitySuperAdminPin2026(token,pin);if(!gate.ok)throw new Error(gate.message);
+    scope=String(scope||'');page=String(page||'');device=String(device||'');
+    if(!['global','account'].includes(scope)||!['dashboard','login'].includes(page)||!['pc','tablet','mobile'].includes(device))throw new Error('সেটিংসের ধরন সঠিক নয়।');
+    if(scope==='global'){type='all';username='all';}
+    else {type=String(type||'').toLowerCase();username=String(username||'').trim();if(!['admin','madrasa'].includes(type)||!username)throw new Error('অ্যাকাউন্ট নির্বাচন করুন।');}
+    const raw=PropertiesService.getScriptProperties().getProperty(websiteVisibilityStoreKey2026_(scope,type,username,page,device))||'[]';
+    return {ok:true,hidden:JSON.parse(raw)};
+  }catch(e){return {ok:false,message:String(e&&e.message||e),hidden:[]};}
+}
 /* ===== END SUPER ADMIN WEBSITE VISIBILITY CONTROL ===== */
 
