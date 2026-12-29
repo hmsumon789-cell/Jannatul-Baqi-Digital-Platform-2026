@@ -25693,8 +25693,10 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
  }
  function render(){
   var panel=$(PANEL),list=$('jbWLItems20261229');if(!panel||!list)return;
-  account=activeAccount();$('jbWLAccount20261229').textContent=account?'অ্যাকাউন্ট: '+account:'অ্যাকাউন্ট শনাক্ত করা যায়নি।';
-  var data=read(account,device),hidden=previewContext===previewKey(scope,account,device)&&Array.isArray(previewHidden)?previewHidden:effectiveHidden(scope,account,device);
+  account=activeAccount();
+  var shownAccount=saMode&&saScope==='account'&&saTarget?saTarget.username:account;
+  $('jbWLAccount20261229').textContent=shownAccount?'নির্বাচিত অ্যাকাউন্ট: '+shownAccount:'অ্যাকাউন্ট শনাক্ত করা যায়নি।';
+  var data=read(account,device),hidden=saMode&&saTarget&&Array.isArray(saTarget.hidden)?saTarget.hidden:(previewContext===previewKey(scope,account,device)&&Array.isArray(previewHidden)?previewHidden:effectiveHidden(scope,account,device));
   var nodes=candidates(scope);list.innerHTML='';
   nodes.forEach(function(el,i){
    var key=el.dataset.jbWlKey,isHidden=hidden.indexOf(key)>=0;
@@ -25707,7 +25709,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
       var arr=Array.isArray(previewHidden)?previewHidden.slice():(saTarget&&Array.isArray(saTarget.hidden)?saTarget.hidden.slice():[]);
       if(arr.indexOf(key)>=0)arr=arr.filter(function(x){return x!==key});else arr.push(key);
       previewHidden=arr;previewContext=previewKey(scope,account,device);saTarget=saTarget||{hidden:[]};saTarget.hidden=arr;
-      apply(scope,account,device);render();
+      if(saScope==='global')apply(scope,account,device);render();
       $('jbWLStatus20261229').textContent='পরিবর্তনটি সঙ্গে সঙ্গে দেখানো হচ্ছে; স্থায়ীভাবে সংরক্ষণ হচ্ছে…';
       var targetType=saScope==='global'?'all':saTarget.type,targetUser=saScope==='global'?'all':saTarget.username;
       call('saveWebsiteVisibilitySettings2026',token,saPin,saScope,targetType,targetUser,scope,device,arr).then(function(res){
@@ -25717,7 +25719,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
         $('jbWLStatus20261229').textContent='সুপার অ্যাডমিনের পরিবর্তন স্থায়ীভাবে সংরক্ষিত হয়েছে।';
       }).catch(function(e){
         previewHidden=saTarget&&Array.isArray(saTarget.hidden)?saTarget.hidden.slice():[];
-        apply(scope,account,device);render();
+        if(saScope==='global')apply(scope,account,device);render();
         $('jbWLStatus20261229').textContent='সংরক্ষণ হয়নি: '+(e.message||String(e));
       });
       return;
@@ -25755,6 +25757,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
   }).then(function(settings){
     if(!settings||!settings.ok)throw new Error(settings&&settings.message||'সেটিংস পড়া যায়নি');
     saTarget.hidden=settings.hidden||[];
+    previewHidden=null;previewContext='';
     render();
     $('jbWLStatus20261229').textContent=saScope==='global'?'সুপার অ্যাডমিন: সকল অ্যাকাউন্টে পরিবর্তন হবে।':'সুপার অ্যাডমিন: '+saTarget.username+' অ্যাকাউন্টে পরিবর্তন হবে।';
   }).catch(function(e){saMode=false;$('jbWLStatus20261229').textContent=e.message||String(e);});
@@ -25794,6 +25797,8 @@ function open(){
    if(!account)return;previewHidden=[];previewContext=previewKey(scope,account,device);apply(scope,account,device);render();
    if(saMode){
     if(saTarget)saTarget.hidden=[];
+    if(saScope==='global')apply(scope,account,device);
+    render();
     $('jbWLStatus20261229').textContent='সুপার অ্যাডমিনের সব আনহাইড স্থায়ীভাবে সংরক্ষণ হচ্ছে…';
     call('saveWebsiteVisibilitySettings2026',token,saPin,saScope,saScope==='global'?'all':saTarget.type,saScope==='global'?'all':saTarget.username,scope,device,[]).then(function(res){
      if(!res||!res.ok)throw new Error(res&&res.message||'সংরক্ষণ ব্যর্থ');
