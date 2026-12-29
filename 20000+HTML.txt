@@ -25630,7 +25630,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
 (function(){
  'use strict';
  var PANEL='jbWebsiteLayoutPanel20261229',STORE='jb_account_website_layout_visibility_20261229';
- var scope='dashboard',device='pc',account='',saMode=false,saPin='',saScope='global',saTarget=null,saAccounts=[]; var serverVisibility={dashboard:{global:[],own:[]},login:{global:[],own:[]}};
+ var scope='dashboard',device='pc',account='',saMode=false,saPin='',saScope='global',saTarget=null,saAccounts=[],previewHidden=null,previewContext=''; var serverVisibility={dashboard:{global:[],own:[]},login:{global:[],own:[]}};
  function $(id){return document.getElementById(id)}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function deviceNow(){var w=window.innerWidth||1024;return w<=600?'mobile':w<=900?'tablet':'pc'}
@@ -25684,15 +25684,17 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
   if(!t)t=el.getAttribute('aria-label')||el.getAttribute('title')||el.id||el.tagName;
   return t.slice(0,110)||('উপাদান '+(i+1));
  }
+ function previewKey(which,a,d){return which+'|'+String(a||'').toLowerCase()+'|'+d}
+ function effectiveHidden(which,a,d){var data=read(a,d),sv=serverVisibility[which]||{global:[],own:[]};return (Array.isArray(data.hidden)?data.hidden:[]).concat(sv.global||[],sv.own||[])}
  function apply(which,a,d){
   if(!a)return;
-  var data=read(a,d),sv=serverVisibility[which]||{global:[],own:[]},hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(sv.global||[],sv.own||[]);
+  var hidden=previewContext===previewKey(which,a,d)&&Array.isArray(previewHidden)?previewHidden:effectiveHidden(which,a,d);
   candidates(which).forEach(function(el){var yes=hidden.indexOf(el.dataset.jbWlKey)>=0;if(yes){el.dataset.jbWlHidden='1';el.style.setProperty('display','none','important')}else if(el.dataset.jbWlHidden==='1'){el.style.removeProperty('display');delete el.dataset.jbWlHidden}});
  }
  function render(){
   var panel=$(PANEL),list=$('jbWLItems20261229');if(!panel||!list)return;
   account=activeAccount();$('jbWLAccount20261229').textContent=account?'অ্যাকাউন্ট: '+account:'অ্যাকাউন্ট শনাক্ত করা যায়নি।';
-  var data=read(account,device),sv=serverVisibility[scope]||{global:[],own:[]},hidden=(Array.isArray(data.hidden)?data.hidden:[]).concat(sv.global||[],sv.own||[]);
+  var data=read(account,device),hidden=previewContext===previewKey(scope,account,device)&&Array.isArray(previewHidden)?previewHidden:effectiveHidden(scope,account,device);
   var nodes=candidates(scope);list.innerHTML='';
   nodes.forEach(function(el,i){
    var key=el.dataset.jbWlKey,isHidden=hidden.indexOf(key)>=0;
@@ -25702,18 +25704,18 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
    btn.setAttribute('aria-label',(isHidden?'আনহাইড ':'হাইড ')+label(el,i));
    btn.addEventListener('click',function(){
     if(saMode){
-      var arr=(saTarget&&Array.isArray(saTarget.hidden)?saTarget.hidden.slice():[]);
+      var arr=Array.isArray(previewHidden)?previewHidden.slice():(saTarget&&Array.isArray(saTarget.hidden)?saTarget.hidden.slice():[]);
       if(arr.indexOf(key)>=0)arr=arr.filter(function(x){return x!==key});else arr.push(key);
-      saTarget=saTarget||{hidden:[]};saTarget.hidden=arr;
-      var targetType=saScope==='global'?'all':saTarget.type,targetUser=saScope==='global'?'all':saTarget.username;
-      call('saveWebsiteVisibilitySettings2026',token,saPin,saScope,targetType,targetUser,scope,device,arr).then(function(res){if(!res||!res.ok)throw new Error(res&&res.message||'সংরক্ষণ ব্যর্থ');$('jbWLStatus20261229').textContent=res.message;render();}).catch(function(e){$('jbWLStatus20261229').textContent=e.message||String(e);});
+      previewHidden=arr;previewContext=previewKey(scope,account,device);saTarget=saTarget||{hidden:[]};saTarget.hidden=arr;
+      apply(scope,account,device);render();
+      $('jbWLStatus20261229').textContent='পরিবর্তনটি সাময়িকভাবে দেখানো হচ্ছে; রিফ্রেশ করলে আগের সংরক্ষিত অবস্থায় ফিরবে।';
       return;
     }
-    var now=read(account,device),arr=Array.isArray(now.hidden)?now.hidden:[];
+    var arr=(previewContext===previewKey(scope,account,device)&&Array.isArray(previewHidden)?previewHidden.slice():effectiveHidden(scope,account,device));
     if(arr.indexOf(key)>=0)arr=arr.filter(function(x){return x!==key});else arr.push(key);
-    now.hidden=arr;if(!write(account,device,now)){$('jbWLStatus20261229').textContent='এই ব্রাউজারে সেটিংস সংরক্ষণ করা যায়নি।';return}
+    previewHidden=arr;previewContext=previewKey(scope,account,device);
     apply(scope,account,device);render();
-    $('jbWLStatus20261229').textContent='এই অ্যাকাউন্টের '+device+' সেটিংস সংরক্ষিত হয়েছে।';
+    $('jbWLStatus20261229').textContent='পরিবর্তনটি সাময়িকভাবে দেখানো হচ্ছে; রিফ্রেশ করলে আগের সংরক্ষিত অবস্থায় ফিরবে।';
    });
    row.appendChild(name);row.appendChild(btn);list.appendChild(row);
   });
@@ -25778,7 +25780,7 @@ function open(){
   p.querySelectorAll('[data-jb-wl-scope]').forEach(function(b){b.addEventListener('click',function(){scope=b.dataset.jbWlScope;render()})});
   p.querySelectorAll('[data-jb-wl-device]').forEach(function(b){b.addEventListener('click',function(){device=b.dataset.jbWlDevice;render()})});
   $('jbWLReset20261229').addEventListener('click',function(){
-   if(!account)return;var data=read(account,device);data.hidden=[];write(account,device,data);apply(scope,account,device);render();$('jbWLStatus20261229').textContent='নির্বাচিত পেজ ও ডিভাইসের সব উপাদান আনহাইড হয়েছে।';
+   if(!account)return;previewHidden=[];previewContext=previewKey(scope,account,device);if(saMode&&saTarget)saTarget.hidden=[];apply(scope,account,device);render();$('jbWLStatus20261229').textContent='সব উপাদান সাময়িকভাবে আনহাইড হয়েছে; রিফ্রেশ করলে আগের সংরক্ষিত অবস্থায় ফিরবে।';
   });
   var u=$('username');if(u){u.addEventListener('input',function(){var v=accountFromLogin();if(v)apply('login',v,deviceNow())});u.addEventListener('change',function(){var v=accountFromLogin();if(v)apply('login',v,deviceNow())})}
   applyCurrent();
