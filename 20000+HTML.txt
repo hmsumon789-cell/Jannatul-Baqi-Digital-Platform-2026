@@ -25738,6 +25738,10 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
       if(!Number.isInteger(n)||n<1||n>saAccounts.length)throw new Error('সঠিক অ্যাকাউন্ট নির্বাচন হয়নি।');
       saScope='account';saTarget=Object.assign({hidden:[]},saAccounts[n-1]);
     }else{saScope='global';saTarget={hidden:[]};}
+    return call('getSuperAdminWebsiteVisibilitySettings2026',token,saPin,saScope,saScope==='global'?'all':saTarget.type,saScope==='global'?'all':saTarget.username,scope,device);
+  }).then(function(settings){
+    if(!settings||!settings.ok)throw new Error(settings&&settings.message||'সেটিংস পড়া যায়নি');
+    saTarget.hidden=settings.hidden||[];
     render();
     $('jbWLStatus20261229').textContent=saScope==='global'?'সুপার অ্যাডমিন: সকল অ্যাকাউন্টে পরিবর্তন হবে।':'সুপার অ্যাডমিন: '+saTarget.username+' অ্যাকাউন্টে পরিবর্তন হবে।';
   }).catch(function(e){saMode=false;$('jbWLStatus20261229').textContent=e.message||String(e);});
