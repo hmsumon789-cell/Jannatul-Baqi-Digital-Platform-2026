@@ -25643,7 +25643,28 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
  function candidates(which){
   var root=$(which==='dashboard'?'app':'loginPage');if(!root)return [];
   var nodes=Array.prototype.slice.call(root.querySelectorAll('button,a[href],select,.module,[role="button"]'));
+  var special=which==='dashboard'?[
+   ['#headerLogo','হেডারের লোগো'],['#jbDhakaAnalogClock','ঘড়ি'],
+   ['.header-content .title-bn','মাদ্রাসার নাম — বাংলা'],
+   ['.header-content .title-ar','মাদ্রাসার নাম — আরবি'],
+   ['.header-content .title-en','মাদ্রাসার নাম — ইংরেজি'],
+   ['.header-content .header-hotline-email-line','হটলাইন ও ইমেইল']
+  ]:[
+   ['#loginLogo','লগইন পেজের লোগো'],['#loginMainQR802268e','লগইন পেজের QR কোড'],
+   ['#loginPage .clock','লগইন পেজের ঘড়ি'],
+   ['#loginPage .title-bn','মাদ্রাসার নাম — বাংলা'],
+   ['#loginPage .title-ar','মাদ্রাসার নাম — আরবি'],
+   ['#loginPage .title-en','মাদ্রাসার নাম — ইংরেজি'],
+   ['#loginPage .login-contact','হটলাইন ও ইমেইল']
+  ];
+  special.forEach(function(pair){
+   var el=root.querySelector(pair[0]);if(!el)return;
+   if(!el.dataset.jbWlKey)el.dataset.jbWlKey=which+'-special-'+pair[0].replace(/[^a-z0-9]+/gi,'-');
+   el.dataset.jbWlLabel=pair[1];nodes.unshift(el);
+  });
+  var seen=[];
   nodes=nodes.filter(function(el){
+   if(seen.indexOf(el)>=0)return false;seen.push(el);
    if(el.closest('#'+PANEL))return false;
    if(el.id==='jbWebsiteLayoutBtn20261229'||el.classList.contains('jb-website-layout-open-20261229'))return false;
    if(el.closest('[aria-hidden="true"]'))return false;
