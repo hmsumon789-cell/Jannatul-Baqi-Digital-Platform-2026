@@ -25834,6 +25834,24 @@ body[data-jb-device-preview="tablet"] #app #headerLogo{width:52px!important;heig
   Array.prototype.forEach.call(document.styleSheets,function(sheet){try{walk(sheet.cssRules)}catch(e){}});
   var style=document.getElementById(styleId);if(!style){style=document.createElement('style');style.id=styleId;document.head.appendChild(style)}
   style.textContent=css.join('\n');
+  /* Fit the three institution names to the real preview width, not viewport units. */
+  requestAnimationFrame(function(){
+   var base=v==='mobile'?{bn:16,ar:15,en:12}:{bn:22,ar:20,en:16};
+   ['#app .header-content','#loginPage .login'].forEach(function(root){
+    var box=document.querySelector(root);if(!box)return;
+    [['.title-bn',base.bn],['.title-ar',base.ar],['.title-en',base.en]].forEach(function(pair){
+     var el=box.querySelector(pair[0]);if(!el)return;
+     el.style.setProperty('display','block','important');
+     el.style.setProperty('width','100%','important');
+     el.style.setProperty('white-space','nowrap','important');
+     var size=pair[1],min=7;
+     el.style.setProperty('font-size',size+'px','important');
+     while(size>min&&el.scrollWidth>el.clientWidth+1){
+      size-=0.5;el.style.setProperty('font-size',size+'px','important');
+     }
+    });
+   });
+  });
  }
  function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyDeviceViewportPreview(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
  function accountFromUser(){var u=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null)||{};return String(u.Username||u.username||u.UserName||u.userName||u.Email||u.email||u.MadrasaID||u.madrasaId||u.Id||u.id||'').trim()}
