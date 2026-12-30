@@ -25772,9 +25772,9 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
    if(!rule||!rule.selectorText||!rule.style)return;
    var selectors=rule.selectorText.split(',').map(function(sel){
     sel=sel.trim();
-    if(/^:root\\b/.test(sel))return 'html[data-jb-device-preview="'+v+'"]'+sel.replace(/^:root/,'');
-    if(/^html\\b/.test(sel))return sel.replace(/^html\\b/,'html[data-jb-device-preview="'+v+'"]');
-    if(/^body\\b/.test(sel))return sel.replace(/^body\\b/,'body[data-jb-device-preview="'+v+'"]');
+    if(/^:root\b/.test(sel))return 'html[data-jb-device-preview="'+v+'"]'+sel.replace(/^:root/,'');
+    if(/^html\b/.test(sel))return sel.replace(/^html\b/,'html[data-jb-device-preview="'+v+'"]');
+    if(/^body\b/.test(sel))return sel.replace(/^body\b/,'body[data-jb-device-preview="'+v+'"]');
     return prefix+sel;
    });
    css.push(selectors.join(',')+'{'+rule.style.cssText+'}');
@@ -25782,7 +25782,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
   function walk(rules){
    Array.prototype.forEach.call(rules||[],function(rule){
     if(rule.type===CSSRule.MEDIA_RULE){
-     var m=rule.conditionText||'',hit=m.match(/max-width\\s*:\\s*(\\d+(?:\\.\\d+)?)px/i);
+     var m=rule.conditionText||'',hit=m.match(/max-width\s*:\s*(\d+(?:\.\d+)?)px/i);
      var threshold=hit?Number(hit[1]):0,needed=v==='mobile'?390:768;
      if(hit&&threshold>=needed)Array.prototype.forEach.call(rule.cssRules||[],addRule);
     }else if(rule.type===CSSRule.SUPPORTS_RULE){walk(rule.cssRules)}
@@ -25790,7 +25790,7 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
   }
   Array.prototype.forEach.call(document.styleSheets,function(sheet){try{walk(sheet.cssRules)}catch(e){}});
   var style=document.getElementById(styleId);if(!style){style=document.createElement('style');style.id=styleId;document.head.appendChild(style)}
-  style.textContent=css.join('\\n');
+  style.textContent=css.join('\n');
  }
  function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyDeviceViewportPreview(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
  function accountFromUser(){var u=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null)||{};return String(u.Username||u.username||u.UserName||u.userName||u.Email||u.email||u.MadrasaID||u.madrasaId||u.Id||u.id||'').trim()}
