@@ -26118,95 +26118,86 @@ body[data-jb-device-preview="tablet"] #app .dashboard-title-right #appLang{flex:
 <!-- ===== END MOBILE + TABLET PREVIEW CONTROL PROPORTIONS FIX ===== -->
 
 
-<!-- ===== MOBILE HEADER MAINLINE SINGLE-ROW AUTO-FIT — 2026-12-30 ===== -->
-<style id="jb-mobile-header-mainline-single-row-autofit-20261230">
-/* শুধু শীটে প্রবেশ + চলমান নিউজ + বাংলা ক্যালেন্ডার: মোবাইল প্রস্থে একই লাইনে অটো-ফিট */
-@media(max-width:700px){
- #app #headerMainline.header-mainline-v2,
- body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2{
-  display:grid!important;
-  grid-template-columns:minmax(0,0.95fr) minmax(0,1.35fr) minmax(0,0.9fr)!important;
-  gap:5px!important;
-  align-items:center!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-  overflow:hidden!important;
- }
- #app #headerMainline.header-mainline-v2 .header-sheet-v2,
- body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2 .header-sheet-v2{
-  display:inline-flex!important;
-  justify-self:stretch!important;
-  align-items:center!important;
-  justify-content:center!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  height:32px!important;
-  min-height:32px!important;
-  box-sizing:border-box!important;
-  padding:2px 3px!important;
-  font-size:clamp(7px,2.35vw,10px)!important;
-  line-height:1!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
- }
- #app #headerMainline.header-mainline-v2 .header-news,
- body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2 .header-news{
-  display:flex!important;
-  justify-self:stretch!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  height:32px!important;
-  min-height:32px!important;
-  box-sizing:border-box!important;
-  padding:0 18px 0 3px!important;
-  overflow:hidden!important;
-  white-space:nowrap!important;
- }
- #app #headerMainline.header-mainline-v2 .running-news-text,
- body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2 .running-news-text{
-  flex:1 1 0!important;
-  width:0!important;
-  min-width:0!important;
-  max-width:100%!important;
-  overflow:hidden!important;
-  white-space:nowrap!important;
- }
- #app #headerMainline.header-mainline-v2 .news-full-run,
- body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2 .news-full-run{
-  white-space:nowrap!important;
-  font-size:clamp(8px,2.5vw,10px)!important;
- }
- #app #headerMainline.header-mainline-v2 .news-mic,
- body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2 .news-mic{
-  flex:0 0 24px!important;
-  width:24px!important;
-  min-width:24px!important;
-  max-width:24px!important;
-  height:25px!important;
-  margin-left:2px!important;
- }
- #app #headerMainline.header-mainline-v2 .header-calendar-select-v2,
- body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2 .header-calendar-select-v2{
-  display:block!important;
-  justify-self:stretch!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  height:32px!important;
-  min-height:32px!important;
-  box-sizing:border-box!important;
-  padding:2px 3px!important;
-  font-size:clamp(7px,2.25vw,9px)!important;
-  line-height:1!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:clip!important;
- }
+<!-- ===== MOBILE HEADER MAINLINE SINGLE-ROW — PREVIEW + TENANT FIX 2026-12-30 ===== -->
+<style id="jb-mobile-header-mainline-single-row-final-20261230">
+/* মোবাইল প্রিভিউতে viewport media query নয়; preview mode-ই মূল trigger */
+body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2{
+ display:grid!important;
+ grid-template-columns:minmax(0,24%) minmax(0,1fr) minmax(0,24%)!important;
+ gap:3px!important;align-items:center!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;overflow:hidden!important;
 }
+/* custom-account-এ আগের নিয়মে sheet লুকানো ও calendar অন্য row-তে সরানো ছিল—এখানে ফিরিয়ে আনা */
+body.jb-custom-account #app #headerMainline{display:grid!important}
+body.jb-custom-account #app #headerMainline .header-sheet-v2{display:inline-flex!important}
+body[data-jb-device-preview="mobile"].jb-custom-account #app #headerMainline .header-sheet-v2{display:inline-flex!important}
+body[data-jb-device-preview="mobile"] #app #headerMainline .header-sheet-v2{
+ display:inline-flex!important;justify-self:stretch!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:30px!important;min-height:30px!important;padding:2px 3px!important;
+ font-size:clamp(7px,2.2vw,10px)!important;line-height:1!important;white-space:nowrap!important;
+ overflow:hidden!important;box-sizing:border-box!important;
+}
+body[data-jb-device-preview="mobile"] #app #headerMainline .header-news{
+ display:flex!important;justify-self:stretch!important;align-items:center!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:30px!important;min-height:30px!important;padding:0 22px 0 3px!important;
+ overflow:hidden!important;white-space:nowrap!important;box-sizing:border-box!important;
+}
+body[data-jb-device-preview="mobile"] #app #headerMainline .running-news-text{
+ flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;
+ overflow:hidden!important;white-space:nowrap!important;
+}
+body[data-jb-device-preview="mobile"] #app #headerMainline .news-full-run{
+ white-space:nowrap!important;font-size:clamp(8px,2.4vw,11px)!important;
+}
+body[data-jb-device-preview="mobile"] #app #headerMainline .news-mic{
+ position:absolute!important;right:1px!important;top:2px!important;
+ flex:0 0 22px!important;width:22px!important;min-width:22px!important;max-width:22px!important;
+ height:24px!important;min-height:24px!important;margin:0!important;
+}
+body[data-jb-device-preview="mobile"] #app #headerMainline .header-calendar-select-v2{
+ display:block!important;justify-self:stretch!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:30px!important;min-height:30px!important;padding:2px!important;
+ font-size:clamp(7px,2.1vw,9px)!important;line-height:1!important;
+ white-space:nowrap!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+/* প্রকৃত ছোট viewport-এও একই নিয়ম */
+@media(max-width:700px){
+ #app #headerMainline.header-mainline-v2{
+  display:grid!important;grid-template-columns:minmax(0,24%) minmax(0,1fr) minmax(0,24%)!important;
+  gap:3px!important;align-items:center!important;width:100%!important;min-width:0!important;overflow:hidden!important;
+ }
+ #app #headerMainline .header-sheet-v2{display:inline-flex!important;width:100%!important;min-width:0!important;max-width:100%!important;font-size:clamp(7px,2.2vw,10px)!important;white-space:nowrap!important}
+ #app #headerMainline .header-news{width:100%!important;min-width:0!important;max-width:100%!important}
+ #app #headerMainline .header-calendar-select-v2{width:100%!important;min-width:0!important;max-width:100%!important;font-size:clamp(7px,2.1vw,9px)!important}
+ body.jb-custom-account #app #headerMainline{display:grid!important}
+ body.jb-custom-account #app #headerMainline .header-sheet-v2{display:inline-flex!important}
+}
+/* custom-account calendar-কে clock row-তে না রেখে একই headerMainline-এ রাখে */
 </style>
-<!-- ===== END MOBILE HEADER MAINLINE SINGLE-ROW AUTO-FIT ===== -->
+<script id="jb-mobile-header-mainline-calendar-placement-20261230">
+(function(){
+ function keepHeaderItemsTogether(){
+  var line=document.getElementById('headerMainline');
+  if(!line)return;
+  var sheet=line.querySelector('.header-sheet-v2');
+  if(sheet){sheet.style.setProperty('display','inline-flex','important');}
+  var calendar=document.getElementById('headerCalendarSelect');
+  if(calendar && calendar.parentElement!==line){
+   line.appendChild(calendar);
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',keepHeaderItemsTogether);
+ else keepHeaderItemsTogether();
+ var n=0,t=setInterval(function(){keepHeaderItemsTogether();if(++n>=40)clearInterval(t)},250);
+ var previousLoad=window.loadApp;
+ if(typeof previousLoad==='function'&&!previousLoad.__jbHeaderMainlineCalendarPlacement20261230){
+  var wrapped=async function(){var result=await previousLoad.apply(this,arguments);setTimeout(keepHeaderItemsTogether,80);return result};
+  wrapped.__jbHeaderMainlineCalendarPlacement20261230=true;window.loadApp=wrapped;
+ }
+})();
+</script>
+<!-- ===== END MOBILE HEADER MAINLINE SINGLE-ROW — PREVIEW + TENANT FIX ===== -->
