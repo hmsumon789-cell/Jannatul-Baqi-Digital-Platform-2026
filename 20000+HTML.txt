@@ -25892,17 +25892,31 @@ function open(){
   var a=accountFromUser();if(a){account=a;apply('dashboard',a,deviceNow())}
   var loginName=accountFromLogin();if(loginName)apply('login',loginName,deviceNow());
  }
- function init(){
-  var bar=$('topActionBar'),logout=bar&&bar.querySelector('.header-logout-final');
-  if(bar&&logout&&!$('jbWebsiteLayoutBtn20261229')){
-   var b=document.createElement('button');b.type='button';b.id='jbWebsiteLayoutBtn20261229';b.className='primary jb-website-layout-open-20261229';b.textContent='🌐 ওয়েবসাইট সাজান';b.title='নিজের ড্যাশবোর্ড ও লগইন পেজ সাজান';b.addEventListener('click',open);
-   var ds=document.createElement('select');ds.id='jbDashboardDeviceMode20261230';ds.className='field jb-device-mode-picker-20261230';ds.setAttribute('aria-label','ডিভাইস মোড নির্বাচন');ds.title='পিসি / ট্যাব / মোবাইল মোড';ds.innerHTML='<option value="pc">🖥️ পিসি</option><option value="tablet">📱 ট্যাব</option><option value="mobile">📲 মোবাইল</option>';ds.value=deviceNow();ds.addEventListener('change',function(){setDeviceMode(this.value)});bar.insertBefore(ds,b);bar.insertBefore(b,logout);
+ function makeModeSelect(id){
+  var s=document.createElement('select');s.id=id;s.className='field jb-device-mode-picker-20261230';s.setAttribute('aria-label','ডিভাইস মোড নির্বাচন');s.title='পিসি / ট্যাব / মোবাইল মোড';s.innerHTML='<option value="pc">🖥️ পিসি</option><option value="tablet">📱 ট্যাব</option><option value="mobile">📲 মোবাইল</option>';s.value=deviceNow();s.addEventListener('change',function(){setDeviceMode(this.value)});return s;
+ }
+ function ensureModeSelectors(){
+  var bar=$('topActionBar'),logout=bar&&bar.querySelector('.header-logout-final'),layoutBtn=$('jbWebsiteLayoutBtn20261229');
+  if(bar&&logout){
+   if(!layoutBtn){layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.id='jbWebsiteLayoutBtn20261229';layoutBtn.className='primary jb-website-layout-open-20261229';layoutBtn.textContent='🌐 ওয়েবসাইট সাজান';layoutBtn.title='নিজের ড্যাশবোর্ড ও লগইন পেজ সাজান';layoutBtn.addEventListener('click',open);}
+   var ds=$('jbDashboardDeviceMode20261230');
+   if(!ds){ds=makeModeSelect('jbDashboardDeviceMode20261230');}
+   if(layoutBtn.parentNode!==bar)bar.insertBefore(layoutBtn,logout);
+   if(ds.parentNode!==bar)bar.insertBefore(ds,layoutBtn);
+   else if(ds.nextElementSibling!==layoutBtn)bar.insertBefore(ds,layoutBtn);
   }
-  var loginLang=$('loginLang');
-  if(loginLang&&!$('jbLoginDeviceMode20261230')){
-   var ls=document.createElement('select');ls.id='jbLoginDeviceMode20261230';ls.className='field jb-device-mode-picker-20261230';ls.setAttribute('aria-label','ডিভাইস মোড নির্বাচন');ls.title='পিসি / ট্যাব / মোবাইল মোড';ls.innerHTML='<option value="pc">🖥️ পিসি</option><option value="tablet">📱 ট্যাব</option><option value="mobile">📲 মোবাইল</option>';ls.value=deviceNow();ls.addEventListener('change',function(){setDeviceMode(this.value)});loginLang.parentNode.insertBefore(ls,loginLang);
+  var loginLang=$('loginLang'),loginTools=loginLang&&loginLang.parentNode;
+  if(!loginLang){loginTools=document.querySelector('#loginPage .login-tools');loginLang=loginTools&&loginTools.querySelector('select');}
+  if(loginTools){
+   var ls=$('jbLoginDeviceMode20261230');
+   if(!ls){ls=makeModeSelect('jbLoginDeviceMode20261230');}
+   if(loginLang&&loginLang.parentNode===loginTools){if(ls.parentNode!==loginTools)loginTools.insertBefore(ls,loginLang);else if(ls.nextElementSibling!==loginLang)loginTools.insertBefore(ls,loginLang);}
+   else if(ls.parentNode!==loginTools)loginTools.insertBefore(ls,loginTools.firstChild);
   }
   syncModeSelectors(deviceNow());
+ }
+ function init(){
+  ensureModeSelectors();
   var p=$(PANEL);if(!p)return;
   // Only the real Super Admin sees the all-account selector. Other accounts
   // remain limited to their own account-level temporary visibility controls.
@@ -25932,7 +25946,7 @@ function open(){
   loadServerVisibility();
   window.addEventListener('resize',function(){var d=deviceNow();if(d!==deviceNow())return;applyCurrent()});
   window.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
-  var tries=0,t=setInterval(function(){applyCurrent();loadServerVisibility();if(++tries>20)clearInterval(t)},500);
+  var tries=0,t=setInterval(function(){ensureModeSelectors();applyCurrent();loadServerVisibility();if(++tries>40)clearInterval(t)},500);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  window.openWebsiteLayoutVisibility20261229=open;
