@@ -25656,6 +25656,35 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
 }
 </style>
 <!-- ===== END MOBILE HEADER COMPACT + STRICT SINGLE-LINE ROWS ===== -->
+<style id="jb-device-preview-header-fit-20261230">
+body[data-jb-device-preview="mobile"] #app .header-top{display:block!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;padding:4px!important;margin:0!important;box-sizing:border-box!important}
+body[data-jb-device-preview="mobile"] #app #jbMakkahAnalogClock,
+body[data-jb-device-preview="mobile"] #app #jbDhakaAnalogClock{display:none!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important}
+body[data-jb-device-preview="mobile"] #app .header-content,
+body[data-jb-device-preview="tablet"] #app .header-content{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 auto!important;padding:0!important;box-sizing:border-box!important;container-type:inline-size!important}
+body[data-jb-device-preview="mobile"] #app .header-content .title-bn,
+body[data-jb-device-preview="mobile"] #app .header-content .title-ar,
+body[data-jb-device-preview="mobile"] #app .header-content .title-en,
+body[data-jb-device-preview="tablet"] #app .header-content .title-bn,
+body[data-jb-device-preview="tablet"] #app .header-content .title-ar,
+body[data-jb-device-preview="tablet"] #app .header-content .title-en{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important}
+body[data-jb-device-preview="mobile"] #app .header-content .title-bn{font-size:clamp(7px,4cqi,24px)!important}
+body[data-jb-device-preview="mobile"] #app .header-content .title-ar{font-size:clamp(7px,3.6cqi,24px)!important}
+body[data-jb-device-preview="mobile"] #app .header-content .title-en{font-size:clamp(7px,3cqi,24px)!important}
+body[data-jb-device-preview="tablet"] #app .header-content .title-bn{font-size:clamp(7px,3cqi,24px)!important}
+body[data-jb-device-preview="tablet"] #app .header-content .title-ar{font-size:clamp(7px,2.7cqi,24px)!important}
+body[data-jb-device-preview="tablet"] #app .header-content .title-en{font-size:clamp(7px,2.2cqi,24px)!important}
+body[data-jb-device-preview="mobile"] #app #headerLogo{width:36px!important;height:36px!important}
+body[data-jb-device-preview="tablet"] #app #headerLogo{width:52px!important;height:52px!important}
+body[data-jb-device-preview="mobile"] #loginPage .login,
+body[data-jb-device-preview="tablet"] #loginPage .login{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;container-type:inline-size!important}
+body[data-jb-device-preview="mobile"] #loginPage .title-bn{font-size:clamp(7px,4cqi,24px)!important}
+body[data-jb-device-preview="mobile"] #loginPage .title-ar{font-size:clamp(7px,3.6cqi,24px)!important}
+body[data-jb-device-preview="mobile"] #loginPage .title-en{font-size:clamp(7px,3cqi,24px)!important}
+body[data-jb-device-preview="tablet"] #loginPage .title-bn{font-size:clamp(7px,3cqi,24px)!important}
+body[data-jb-device-preview="tablet"] #loginPage .title-ar{font-size:clamp(7px,2.7cqi,24px)!important}
+body[data-jb-device-preview="tablet"] #loginPage .title-en{font-size:clamp(7px,2.2cqi,24px)!important}
+</style>
 
 <!-- ===== DEVICE MODE SELECTORS — LOGIN + ALL DASHBOARDS — 2026-12-30 ===== -->
 <style id="jb-device-mode-selectors-20261230">
@@ -25743,7 +25772,81 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
  function deviceNow(){try{var saved=localStorage.getItem('jbWebsiteDeviceMode20261230');if(saved==='pc'||saved==='tablet'||saved==='mobile')return saved}catch(e){}var w=window.innerWidth||1024;return w<=600?'mobile':w<=900?'tablet':'pc'}
  function modeLabel(v){return v==='pc'?'🖥️ পিসি':v==='tablet'?'📱 ট্যাব':'📲 মোবাইল'}
  function syncModeSelectors(v){['jbLoginDeviceMode20261230','jbDashboardDeviceMode20261230'].forEach(function(id){var x=$(id);if(x)x.value=v})}
- function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
+ function applyDeviceViewportPreview(v){
+  var html=document.documentElement,body=document.body,styleId='jbDeviceViewportPreviewStyle20261230';
+  if(!html||!body)return;
+  if(v==='pc'){
+   html.removeAttribute('data-jb-device-preview');body.removeAttribute('data-jb-device-preview');
+   ['width','max-width','min-width','margin-left','margin-right','transform','transform-origin','box-shadow','border-left','border-right','position'].forEach(function(k){body.style.removeProperty(k)});
+   html.style.removeProperty('overflow-x');
+   var old=document.getElementById(styleId);if(old)old.remove();
+   return;
+  }
+  html.setAttribute('data-jb-device-preview',v);body.setAttribute('data-jb-device-preview',v);
+  var width=v==='mobile'?390:768;
+  body.style.setProperty('width',width+'px','important');
+  body.style.setProperty('max-width','none','important');
+  body.style.setProperty('min-width','0','important');
+  body.style.setProperty('margin-left','auto','important');
+  body.style.setProperty('margin-right','auto','important');
+  body.style.setProperty('transform','translateZ(0)','important');
+  body.style.setProperty('transform-origin','top center','important');
+  body.style.setProperty('position','relative','important');
+  body.style.setProperty('box-shadow','0 0 0 1px #777,0 8px 32px #0003','important');
+  body.style.setProperty('border-left','1px solid #888','important');
+  body.style.setProperty('border-right','1px solid #888','important');
+  html.style.setProperty('overflow-x','hidden','important');
+  var css=[],prefix='body[data-jb-device-preview="'+v+'"] ';
+  function addRule(rule){
+   if(!rule||!rule.selectorText||!rule.style)return;
+   var selectors=rule.selectorText.split(',').map(function(sel){
+    sel=sel.trim();
+    if(/^:root\b/.test(sel))return 'html[data-jb-device-preview="'+v+'"]'+sel.replace(/^:root/,'');
+    if(/^html\b/.test(sel))return sel.replace(/^html\b/,'html[data-jb-device-preview="'+v+'"]');
+    if(/^body\b/.test(sel))return sel.replace(/^body\b/,'body[data-jb-device-preview="'+v+'"]');
+    return prefix+sel;
+   });
+   css.push(selectors.join(',')+'{'+rule.style.cssText+'}');
+  }
+  function walk(rules){
+   Array.prototype.forEach.call(rules||[],function(rule){
+    if(rule.type===CSSRule.MEDIA_RULE){
+     var m=rule.conditionText||'',hit=m.match(/max-width\s*:\s*(\d+(?:\.\d+)?)px/i);
+     var threshold=hit?Number(hit[1]):0,needed=v==='mobile'?390:768;
+     if(hit&&threshold>=needed)Array.prototype.forEach.call(rule.cssRules||[],addRule);
+    }else if(rule.type===CSSRule.SUPPORTS_RULE){walk(rule.cssRules)}
+   });
+  }
+  Array.prototype.forEach.call(document.styleSheets,function(sheet){try{walk(sheet.cssRules)}catch(e){}});
+  var style=document.getElementById(styleId);if(!style){style=document.createElement('style');style.id=styleId;document.head.appendChild(style)}
+  style.textContent=css.join('\n');
+  if(v==='mobile'||v==='tablet'){
+   var fitNames=function(){
+    [['#app .header-content',['.title-bn','.title-ar','.title-en']],['#loginPage .login',['.title-bn','.title-ar','.title-en']]].forEach(function(group){
+     var box=document.querySelector(group[0]);if(!box||!box.clientWidth)return;
+     group[1].forEach(function(sel){
+      var el=box.querySelector(sel);if(!el)return;
+      el.style.setProperty('display','block','important');
+      el.style.setProperty('width','100%','important');
+      el.style.setProperty('max-width','100%','important');
+      el.style.setProperty('white-space','nowrap','important');
+      var size=24;el.style.setProperty('font-size',size+'px','important');
+      while(size>7&&el.scrollWidth>el.clientWidth+1){size-=0.5;el.style.setProperty('font-size',size+'px','important')}
+     });
+    });
+   };
+   requestAnimationFrame(function(){
+    fitNames();[250,700,1400].forEach(function(ms){setTimeout(fitNames,ms)});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitNames).catch(function(){});
+    ['#app .header-content','#loginPage .login'].forEach(function(sel){
+     var target=document.querySelector(sel);if(!target||typeof ResizeObserver==='undefined')return;
+     if(target.__jbNameFitObserver)target.__jbNameFitObserver.disconnect();
+     target.__jbNameFitObserver=new ResizeObserver(fitNames);target.__jbNameFitObserver.observe(target);
+    });
+   });
+  }
+ }
+ function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyDeviceViewportPreview(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
  function accountFromUser(){var u=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null)||{};return String(u.Username||u.username||u.UserName||u.userName||u.Email||u.email||u.MadrasaID||u.madrasaId||u.Id||u.id||'').trim()}
  function accountFromLogin(){var x=$('username');return String(x&&x.value||'').trim()}
  function activeAccount(){return accountFromUser()||account||accountFromLogin()}
@@ -25917,6 +26020,7 @@ function open(){
  }
  function init(){
   ensureModeSelectors();
+  applyDeviceViewportPreview(deviceNow());
   var p=$(PANEL);if(!p)return;
   // Only the real Super Admin sees the all-account selector. Other accounts
   // remain limited to their own account-level temporary visibility controls.
