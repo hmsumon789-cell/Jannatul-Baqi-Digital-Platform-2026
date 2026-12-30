@@ -25788,7 +25788,11 @@ function open(){
    var b=document.createElement('button');b.type='button';b.id='jbWebsiteLayoutBtn20261229';b.className='primary jb-website-layout-open-20261229';b.textContent='🌐 ওয়েবসাইট সাজান';b.title='নিজের ড্যাশবোর্ড ও লগইন পেজ সাজান';b.addEventListener('click',open);bar.insertBefore(b,logout);
   }
   var p=$(PANEL);if(!p)return;
-  var adminBtn=document.createElement('button');adminBtn.type='button';adminBtn.textContent='🔐 সুপার অ্যাডমিন নিয়ন্ত্রণ';adminBtn.style.cssText='margin-top:8px;width:100%;padding:9px;border-radius:12px;font-weight:900';adminBtn.addEventListener('click',openSuperAdmin);p.querySelector('.jb-wl-tabs').after(adminBtn);
+  // Only the real Super Admin sees the all-account selector. Other accounts
+  // remain limited to their own account-level temporary visibility controls.
+  if(typeof isSheetSuperAdmin2026==='function'&&isSheetSuperAdmin2026()){
+   var adminBtn=document.createElement('button');adminBtn.type='button';adminBtn.textContent='🔐 সুপার অ্যাডমিন নিয়ন্ত্রণ — সকল অ্যাকাউন্ট';adminBtn.style.cssText='margin-top:8px;width:100%;padding:9px;border-radius:12px;font-weight:900';adminBtn.addEventListener('click',openSuperAdmin);p.querySelector('.jb-wl-tabs').after(adminBtn);
+  }
   $('jbWLClose20261229').addEventListener('click',close);$('jbWLDone20261229').addEventListener('click',close);
   p.addEventListener('click',function(e){if(e.target===p)close()});
   p.querySelectorAll('[data-jb-wl-scope]').forEach(function(b){b.addEventListener('click',function(){scope=b.dataset.jbWlScope;render()})});
