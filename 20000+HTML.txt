@@ -25657,6 +25657,30 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
 </style>
 <!-- ===== END MOBILE HEADER COMPACT + STRICT SINGLE-LINE ROWS ===== -->
 
+<!-- ===== DEVICE MODE SELECTORS — LOGIN + ALL DASHBOARDS — 2026-12-30 ===== -->
+<style id="jb-device-mode-selectors-20261230">
+.jb-device-mode-picker-20261230{
+ display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;
+ width:94px!important;min-width:74px!important;max-width:110px!important;
+ height:36px!important;min-height:30px!important;padding:2px 4px!important;
+ font-size:12px!important;font-weight:900!important;white-space:nowrap!important;
+ box-sizing:border-box!important;
+}
+#loginPage .login-tools{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+#loginPage #jbLoginDeviceMode20261230{order:0!important}
+#loginPage #loginLang{order:1!important}
+#topActionBar #jbDashboardDeviceMode20261230{height:32px!important;min-height:30px!important;width:94px!important}
+@media(max-width:700px){
+ #loginPage .jb-device-mode-picker-20261230{width:clamp(68px,21vw,88px)!important;min-width:0!important;max-width:88px!important;height:29px!important;min-height:29px!important;padding:1px 2px!important;font-size:clamp(7px,2vw,9px)!important}
+ #loginPage .login-tools{flex-wrap:nowrap!important;gap:3px!important}
+ #topActionBar #jbDashboardDeviceMode20261230{width:clamp(58px,18vw,76px)!important;min-width:0!important;max-width:76px!important;height:32px!important;padding:1px!important;font-size:clamp(7px,1.9vw,9px)!important}
+ #topActionBar #jbWebsiteLayoutBtn20261229{flex:0 1 auto!important;min-width:0!important;padding:2px 3px!important;font-size:clamp(7px,1.9vw,9px)!important}
+}
+</style>
+<!-- ===== END DEVICE MODE SELECTORS ===== -->
+
+
+
 
 
 
@@ -25716,7 +25740,10 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
  var scope='dashboard',device='pc',account='',saMode=false,saPin='',saScope='global',saTarget=null,saAccounts=[],previewHidden=null,previewContext=''; var serverVisibility={dashboard:{global:[],own:[]},login:{global:[],own:[]}};
  function $(id){return document.getElementById(id)}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
- function deviceNow(){var w=window.innerWidth||1024;return w<=600?'mobile':w<=900?'tablet':'pc'}
+ function deviceNow(){try{var saved=localStorage.getItem('jbWebsiteDeviceMode20261230');if(saved==='pc'||saved==='tablet'||saved==='mobile')return saved}catch(e){}var w=window.innerWidth||1024;return w<=600?'mobile':w<=900?'tablet':'pc'}
+ function modeLabel(v){return v==='pc'?'🖥️ পিসি':v==='tablet'?'📱 ট্যাব':'📲 মোবাইল'}
+ function syncModeSelectors(v){['jbLoginDeviceMode20261230','jbDashboardDeviceMode20261230'].forEach(function(id){var x=$(id);if(x)x.value=v})}
+ function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
  function accountFromUser(){var u=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null)||{};return String(u.Username||u.username||u.UserName||u.userName||u.Email||u.email||u.MadrasaID||u.madrasaId||u.Id||u.id||'').trim()}
  function accountFromLogin(){var x=$('username');return String(x&&x.value||'').trim()}
  function activeAccount(){return accountFromUser()||account||accountFromLogin()}
@@ -25868,8 +25895,14 @@ function open(){
  function init(){
   var bar=$('topActionBar'),logout=bar&&bar.querySelector('.header-logout-final');
   if(bar&&logout&&!$('jbWebsiteLayoutBtn20261229')){
-   var b=document.createElement('button');b.type='button';b.id='jbWebsiteLayoutBtn20261229';b.className='primary jb-website-layout-open-20261229';b.textContent='🌐 ওয়েবসাইট সাজান';b.title='নিজের ড্যাশবোর্ড ও লগইন পেজ সাজান';b.addEventListener('click',open);bar.insertBefore(b,logout);
+   var b=document.createElement('button');b.type='button';b.id='jbWebsiteLayoutBtn20261229';b.className='primary jb-website-layout-open-20261229';b.textContent='🌐 ওয়েবসাইট সাজান';b.title='নিজের ড্যাশবোর্ড ও লগইন পেজ সাজান';b.addEventListener('click',open);
+   var ds=document.createElement('select');ds.id='jbDashboardDeviceMode20261230';ds.className='field jb-device-mode-picker-20261230';ds.setAttribute('aria-label','ডিভাইস মোড নির্বাচন');ds.title='পিসি / ট্যাব / মোবাইল মোড';ds.innerHTML='<option value="pc">🖥️ পিসি</option><option value="tablet">📱 ট্যাব</option><option value="mobile">📲 মোবাইল</option>';ds.value=deviceNow();ds.addEventListener('change',function(){setDeviceMode(this.value)});bar.insertBefore(ds,b);bar.insertBefore(b,logout);
   }
+  var loginLang=$('loginLang');
+  if(loginLang&&!$('jbLoginDeviceMode20261230')){
+   var ls=document.createElement('select');ls.id='jbLoginDeviceMode20261230';ls.className='field jb-device-mode-picker-20261230';ls.setAttribute('aria-label','ডিভাইস মোড নির্বাচন');ls.title='পিসি / ট্যাব / মোবাইল মোড';ls.innerHTML='<option value="pc">🖥️ পিসি</option><option value="tablet">📱 ট্যাব</option><option value="mobile">📲 মোবাইল</option>';ls.value=deviceNow();ls.addEventListener('change',function(){setDeviceMode(this.value)});loginLang.parentNode.insertBefore(ls,loginLang);
+  }
+  syncModeSelectors(deviceNow());
   var p=$(PANEL);if(!p)return;
   // Only the real Super Admin sees the all-account selector. Other accounts
   // remain limited to their own account-level temporary visibility controls.
@@ -25879,7 +25912,7 @@ function open(){
   $('jbWLClose20261229').addEventListener('click',close);$('jbWLDone20261229').addEventListener('click',close);
   p.addEventListener('click',function(e){if(e.target===p)close()});
   p.querySelectorAll('[data-jb-wl-scope]').forEach(function(b){b.addEventListener('click',function(){scope=b.dataset.jbWlScope;render()})});
-  p.querySelectorAll('[data-jb-wl-device]').forEach(function(b){b.addEventListener('click',function(){device=b.dataset.jbWlDevice;render()})});
+  p.querySelectorAll('[data-jb-wl-device]').forEach(function(b){b.addEventListener('click',function(){device=b.dataset.jbWlDevice;try{localStorage.setItem('jbWebsiteDeviceMode20261230',device)}catch(e){}syncModeSelectors(device);render();loadServerVisibility()})});
   $('jbWLReset20261229').addEventListener('click',function(){
    if(!account)return;previewHidden=[];previewContext=previewKey(scope,account,device);apply(scope,account,device);render();
    if(saMode){
