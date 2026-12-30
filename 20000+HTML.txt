@@ -26129,8 +26129,7 @@ body[data-jb-device-preview="mobile"] #app #headerMainline.header-mainline-v2{
  box-sizing:border-box!important;overflow:hidden!important;
 }
 /* custom-account-এ আগের নিয়মে sheet লুকানো ও calendar অন্য row-তে সরানো ছিল—এখানে ফিরিয়ে আনা */
-body.jb-custom-account #app #headerMainline{display:grid!important}
-body.jb-custom-account #app #headerMainline .header-sheet-v2{display:inline-flex!important}
+body[data-jb-device-preview="mobile"].jb-custom-account #app #headerMainline{display:grid!important}
 body[data-jb-device-preview="mobile"].jb-custom-account #app #headerMainline .header-sheet-v2{display:inline-flex!important}
 body[data-jb-device-preview="mobile"] #app #headerMainline .header-sheet-v2{
  display:inline-flex!important;justify-self:stretch!important;align-items:center!important;justify-content:center!important;
@@ -26181,14 +26180,15 @@ body[data-jb-device-preview="mobile"] #app #headerMainline .header-calendar-sele
 <script id="jb-mobile-header-mainline-calendar-placement-20261230">
 (function(){
  function keepHeaderItemsTogether(){
+  var compact=document.body.getAttribute('data-jb-device-preview')==='mobile' ||
+   (window.matchMedia && window.matchMedia('(max-width:700px)').matches);
+  if(!compact)return;
   var line=document.getElementById('headerMainline');
   if(!line)return;
   var sheet=line.querySelector('.header-sheet-v2');
   if(sheet){sheet.style.setProperty('display','inline-flex','important');}
   var calendar=document.getElementById('headerCalendarSelect');
-  if(calendar && calendar.parentElement!==line){
-   line.appendChild(calendar);
-  }
+  if(calendar && calendar.parentElement!==line)line.appendChild(calendar);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',keepHeaderItemsTogether);
  else keepHeaderItemsTogether();
