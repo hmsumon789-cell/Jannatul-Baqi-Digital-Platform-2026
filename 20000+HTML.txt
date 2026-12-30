@@ -25988,7 +25988,16 @@ function loadServerVisibility(){
 }
 function open(){
   account=activeAccount();if(!account){if(typeof toast==='function')toast('অ্যাকাউন্ট শনাক্ত করা যায়নি। পুনরায় লগইন করুন।');return}
-  device=deviceNow();render();var p=$(PANEL);p.classList.add('show');p.setAttribute('aria-hidden','false');
+  device=deviceNow();render();var p=$(PANEL);
+  var adminBtn=$('jbWLSuperAdmin20261230');
+  if(typeof isSheetSuperAdmin2026==='function'&&isSheetSuperAdmin2026()&&!adminBtn){
+   adminBtn=document.createElement('button');adminBtn.id='jbWLSuperAdmin20261230';adminBtn.type='button';
+   adminBtn.textContent='🔐 সুপার অ্যাডমিন হাইড/আনহাইড তালিকা — সকল অ্যাকাউন্ট';
+   adminBtn.style.cssText='margin-top:8px;width:100%;padding:9px;border-radius:12px;font-weight:900';
+   adminBtn.addEventListener('click',openSuperAdmin);
+   var tabs=p.querySelector('.jb-wl-tabs');if(tabs)tabs.after(adminBtn);
+  }
+  p.classList.add('show');p.setAttribute('aria-hidden','false');
  }
  function close(){var p=$(PANEL);if(p){p.classList.remove('show');p.setAttribute('aria-hidden','true')}}
  function applyCurrent(){
@@ -26022,11 +26031,19 @@ function open(){
   ensureModeSelectors();
   applyDeviceViewportPreview(deviceNow());
   var p=$(PANEL);if(!p)return;
-  // Only the real Super Admin sees the all-account selector. Other accounts
-  // remain limited to their own account-level temporary visibility controls.
-  if(typeof isSheetSuperAdmin2026==='function'&&isSheetSuperAdmin2026()){
-   var adminBtn=document.createElement('button');adminBtn.type='button';adminBtn.textContent='🔐 সুপার অ্যাডমিন নিয়ন্ত্রণ — সকল অ্যাকাউন্ট';adminBtn.style.cssText='margin-top:8px;width:100%;padding:9px;border-radius:12px;font-weight:900';adminBtn.addEventListener('click',openSuperAdmin);p.querySelector('.jb-wl-tabs').after(adminBtn);
+  // লগইনের পর সুপার অ্যাডমিন পরিচয় নিশ্চিত হলে নিয়ন্ত্রণ বাটনটি তৈরি হবে।
+  function ensureSuperAdminButton(){
+   var existing=$('jbWLSuperAdmin20261230');
+   var allowed=typeof isSheetSuperAdmin2026==='function'&&isSheetSuperAdmin2026();
+   if(!allowed){if(existing)existing.remove();return}
+   if(existing)return;
+   var adminBtn=document.createElement('button');adminBtn.id='jbWLSuperAdmin20261230';adminBtn.type='button';
+   adminBtn.textContent='🔐 সুপার অ্যাডমিন হাইড/আনহাইড তালিকা — সকল অ্যাকাউন্ট';
+   adminBtn.style.cssText='margin-top:8px;width:100%;padding:9px;border-radius:12px;font-weight:900';
+   adminBtn.addEventListener('click',openSuperAdmin);
+   var tabs=p.querySelector('.jb-wl-tabs');if(tabs)tabs.after(adminBtn);
   }
+  ensureSuperAdminButton();
   $('jbWLClose20261229').addEventListener('click',close);$('jbWLDone20261229').addEventListener('click',close);
   p.addEventListener('click',function(e){if(e.target===p)close()});
   p.querySelectorAll('[data-jb-wl-scope]').forEach(function(b){b.addEventListener('click',function(){scope=b.dataset.jbWlScope;render()})});
