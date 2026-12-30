@@ -25743,7 +25743,56 @@ body.jb-approved-login-standalone-2026 .jb-approved-brand-head-20261212 .jb-appr
  function deviceNow(){try{var saved=localStorage.getItem('jbWebsiteDeviceMode20261230');if(saved==='pc'||saved==='tablet'||saved==='mobile')return saved}catch(e){}var w=window.innerWidth||1024;return w<=600?'mobile':w<=900?'tablet':'pc'}
  function modeLabel(v){return v==='pc'?'🖥️ পিসি':v==='tablet'?'📱 ট্যাব':'📲 মোবাইল'}
  function syncModeSelectors(v){['jbLoginDeviceMode20261230','jbDashboardDeviceMode20261230'].forEach(function(id){var x=$(id);if(x)x.value=v})}
- function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
+ function applyDeviceViewportPreview(v){
+  var html=document.documentElement,body=document.body,styleId='jbDeviceViewportPreviewStyle20261230';
+  if(!html||!body)return;
+  if(v==='pc'){
+   html.removeAttribute('data-jb-device-preview');body.removeAttribute('data-jb-device-preview');
+   ['width','max-width','min-width','margin-left','margin-right','transform','transform-origin','box-shadow','border-left','border-right','position'].forEach(function(k){body.style.removeProperty(k)});
+   html.style.removeProperty('overflow-x');
+   var old=document.getElementById(styleId);if(old)old.remove();
+   return;
+  }
+  html.setAttribute('data-jb-device-preview',v);body.setAttribute('data-jb-device-preview',v);
+  var width=v==='mobile'?390:768;
+  body.style.setProperty('width',width+'px','important');
+  body.style.setProperty('max-width','none','important');
+  body.style.setProperty('min-width','0','important');
+  body.style.setProperty('margin-left','auto','important');
+  body.style.setProperty('margin-right','auto','important');
+  body.style.setProperty('transform','translateZ(0)','important');
+  body.style.setProperty('transform-origin','top center','important');
+  body.style.setProperty('position','relative','important');
+  body.style.setProperty('box-shadow','0 0 0 1px #777,0 8px 32px #0003','important');
+  body.style.setProperty('border-left','1px solid #888','important');
+  body.style.setProperty('border-right','1px solid #888','important');
+  html.style.setProperty('overflow-x','hidden','important');
+  var css=[],prefix='body[data-jb-device-preview="'+v+'"] ';
+  function addRule(rule){
+   if(!rule||!rule.selectorText||!rule.style)return;
+   var selectors=rule.selectorText.split(',').map(function(sel){
+    sel=sel.trim();
+    if(/^:root\\b/.test(sel))return 'html[data-jb-device-preview="'+v+'"]'+sel.replace(/^:root/,'');
+    if(/^html\\b/.test(sel))return sel.replace(/^html\\b/,'html[data-jb-device-preview="'+v+'"]');
+    if(/^body\\b/.test(sel))return sel.replace(/^body\\b/,'body[data-jb-device-preview="'+v+'"]');
+    return prefix+sel;
+   });
+   css.push(selectors.join(',')+'{'+rule.style.cssText+'}');
+  }
+  function walk(rules){
+   Array.prototype.forEach.call(rules||[],function(rule){
+    if(rule.type===CSSRule.MEDIA_RULE){
+     var m=rule.conditionText||'',hit=m.match(/max-width\\s*:\\s*(\\d+(?:\\.\\d+)?)px/i);
+     var threshold=hit?Number(hit[1]):0,needed=v==='mobile'?390:768;
+     if(hit&&threshold>=needed)Array.prototype.forEach.call(rule.cssRules||[],addRule);
+    }else if(rule.type===CSSRule.SUPPORTS_RULE){walk(rule.cssRules)}
+   });
+  }
+  Array.prototype.forEach.call(document.styleSheets,function(sheet){try{walk(sheet.cssRules)}catch(e){}});
+  var style=document.getElementById(styleId);if(!style){style=document.createElement('style');style.id=styleId;document.head.appendChild(style)}
+  style.textContent=css.join('\\n');
+ }
+ function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyDeviceViewportPreview(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
  function accountFromUser(){var u=window.currentUser||(typeof currentUser!=='undefined'?currentUser:null)||{};return String(u.Username||u.username||u.UserName||u.userName||u.Email||u.email||u.MadrasaID||u.madrasaId||u.Id||u.id||'').trim()}
  function accountFromLogin(){var x=$('username');return String(x&&x.value||'').trim()}
  function activeAccount(){return accountFromUser()||account||accountFromLogin()}
@@ -25917,6 +25966,7 @@ function open(){
  }
  function init(){
   ensureModeSelectors();
+  applyDeviceViewportPreview(deviceNow());
   var p=$(PANEL);if(!p)return;
   // Only the real Super Admin sees the all-account selector. Other accounts
   // remain limited to their own account-level temporary visibility controls.
