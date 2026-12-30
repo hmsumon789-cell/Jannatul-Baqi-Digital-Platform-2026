@@ -25838,20 +25838,25 @@ body[data-jb-device-preview="tablet"] #app #headerLogo{width:52px!important;heig
   /* Fit the three institution names to the real preview width, not viewport units. */
   requestAnimationFrame(function(){
    var base={bn:24,ar:24,en:24};
-   ['#app .header-content','#loginPage .login'].forEach(function(root){
-    var box=document.querySelector(root);if(!box)return;
-    [['.title-bn',base.bn],['.title-ar',base.ar],['.title-en',base.en]].forEach(function(pair){
-     var el=box.querySelector(pair[0]);if(!el)return;
-     el.style.setProperty('display','block','important');
-     el.style.setProperty('width','100%','important');
-     el.style.setProperty('white-space','nowrap','important');
-     var size=pair[1],min=7;
-     el.style.setProperty('font-size',size+'px','important');
-     while(size>min&&el.scrollWidth>el.clientWidth+1){
-      size-=0.5;el.style.setProperty('font-size',size+'px','important');
-     }
+   function fitNames(){
+    ['#app .header-content','#loginPage .login'].forEach(function(root){
+     var box=document.querySelector(root);if(!box||!box.clientWidth)return;
+     [['.title-bn',base.bn],['.title-ar',base.ar],['.title-en',base.en]].forEach(function(pair){
+      var el=box.querySelector(pair[0]);if(!el||!el.clientWidth)return;
+      el.style.setProperty('display','block','important');
+      el.style.setProperty('width','100%','important');
+      el.style.setProperty('white-space','nowrap','important');
+      var size=pair[1],min=7;
+      el.style.setProperty('font-size',size+'px','important');
+      while(size>min&&el.scrollWidth>el.clientWidth+1){
+       size-=0.5;el.style.setProperty('font-size',size+'px','important');
+      }
+     });
     });
-   });
+   }
+   fitNames();
+   [250,700,1400].forEach(function(ms){setTimeout(fitNames,ms)});
+   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitNames).catch(function(){});
   });
  }
  function setDeviceMode(v){if(v!=='pc'&&v!=='tablet'&&v!=='mobile')return;try{localStorage.setItem('jbWebsiteDeviceMode20261230',v)}catch(e){}device=v;syncModeSelectors(v);applyDeviceViewportPreview(v);applyCurrent();if($('jbWebsiteLayoutPanel20261229')&&$('jbWebsiteLayoutPanel20261229').classList.contains('show'))render();loadServerVisibility();}
