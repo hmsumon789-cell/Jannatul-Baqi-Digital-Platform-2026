@@ -8050,7 +8050,14 @@ function superAdminDailyLedgerSheet2026_(){
   const oldSheet=ss.getSheetByName(oldName),newSheet=ss.getSheetByName(newName);
   if(oldSheet&&!newSheet)oldSheet.setName(newName);
   const headers=['Serial','EntryID','Date','Type','Amount','Description','CashAfter','SuperAdminSignature','OtherSignature','CreatedBy','CreatedAt'];
-  return ensureSheet_(ss,newName,headers);
+  // Keep the diary as the only dedicated Super Admin ledger tab.
+  // Remove the obsolete information tab whenever the diary is initialized/accessed.
+  const diarySheet=ensureSheet_(ss,newName,headers);
+  const obsoleteInfoSheet=ss.getSheetByName('সুপার অ্যাডমিনের তথ্য');
+  if(obsoleteInfoSheet&&obsoleteInfoSheet.getSheetId()!==diarySheet.getSheetId()){
+    if(ss.getSheets().length>1)ss.deleteSheet(obsoleteInfoSheet);
+  }
+  return diarySheet;
 }
 function requireSuperAdminDailyLedgerAccess2026_(token,accessToken){
   const key=String(accessToken||'').trim(),cache=CacheService.getScriptCache();
