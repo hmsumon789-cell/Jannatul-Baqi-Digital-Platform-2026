@@ -25940,8 +25940,9 @@ body[data-jb-device-preview="tablet"] #loginPage .title-en{font-size:clamp(7px,2
     var arr=(previewContext===previewKey(scope,account,device)&&Array.isArray(previewHidden)?previewHidden.slice():effectiveHidden(scope,account,device));
     if(arr.indexOf(key)>=0)arr=arr.filter(function(x){return x!==key});else arr.push(key);
     previewHidden=arr;previewContext=previewKey(scope,account,device);
+    var saved=write(account,device,{hidden:arr});
     apply(scope,account,device);render();
-    $('jbWLStatus20261229').textContent='পরিবর্তনটি সাময়িকভাবে দেখানো হচ্ছে; রিফ্রেশ করলে আগের সংরক্ষিত অবস্থায় ফিরবে।';
+    $('jbWLStatus20261229').textContent=saved?'হাইড/আনহাইড অবস্থা এই অ্যাকাউন্ট ও ডিভাইসের জন্য সংরক্ষিত হয়েছে; রিফ্রেশ করলেও অপরিবর্তিত থাকবে।':'সংরক্ষণ ব্যর্থ: ব্রাউজারের লোকাল স্টোরেজে প্রবেশাধিকার নেই।';
    });
    row.appendChild(name);row.appendChild(btn);list.appendChild(row);
   });
@@ -26060,7 +26061,12 @@ function open(){
      if(saScope==='global')serverVisibility[scope].global=[];
      $('jbWLStatus20261229').textContent='সুপার অ্যাডমিনের সব আনহাইড স্থায়ীভাবে সংরক্ষিত হয়েছে.';
     }).catch(function(e){$('jbWLStatus20261229').textContent='সংরক্ষণ হয়নি: '+(e.message||String(e));});
-   }else{$('jbWLStatus20261229').textContent='পরিবর্তনটি সাময়িকভাবে দেখানো হচ্ছে; রিফ্রেশ করলে আগের সংরক্ষিত অবস্থায় ফিরবে।';}
+   }else{
+    var saved=write(account,device,{hidden:[]});
+    previewHidden=[];previewContext=previewKey(scope,account,device);
+    apply(scope,account,device);render();
+    $('jbWLStatus20261229').textContent=saved?'এই অ্যাকাউন্ট ও ডিভাইসের সব উপাদান আনহাইড করে সংরক্ষণ করা হয়েছে।':'সংরক্ষণ ব্যর্থ: ব্রাউজারের লোকাল স্টোরেজে প্রবেশাধিকার নেই।';
+   }
   });
   var u=$('username');if(u){u.addEventListener('input',function(){var v=accountFromLogin();if(v)apply('login',v,deviceNow())});u.addEventListener('change',function(){var v=accountFromLogin();if(v)apply('login',v,deviceNow())})}
   applyCurrent();
