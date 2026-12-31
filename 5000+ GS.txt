@@ -8047,15 +8047,12 @@ function saveDigitalAttendanceEvent2026(token,payload){
 function superAdminDailyLedgerSheet2026_(){
   const ss=masterSpreadsheet_();
   const oldName='সুপার অ্যাডমিনের ডেইলি তথ্য',newName='প্রতিদিনের ডায়েরি';
-  const oldSheet=ss.getSheetByName(oldName),newSheet=ss.getSheetByName(newName);
-  if(oldSheet&&!newSheet)oldSheet.setName(newName);
   const headers=['Serial','EntryID','Date','Type','Amount','Description','CashAfter','SuperAdminSignature','OtherSignature','CreatedBy','CreatedAt'];
-  // Keep the diary as the only dedicated Super Admin ledger tab.
-  // Remove the obsolete information tab whenever the diary is initialized/accessed.
+  // Ensure the intended diary tab exists, then remove the obsolete legacy tab.
   const diarySheet=ensureSheet_(ss,newName,headers);
-  const obsoleteInfoSheet=ss.getSheetByName('সুপার অ্যাডমিনের তথ্য');
-  if(obsoleteInfoSheet&&obsoleteInfoSheet.getSheetId()!==diarySheet.getSheetId()){
-    if(ss.getSheets().length>1)ss.deleteSheet(obsoleteInfoSheet);
+  const obsoleteLedgerSheet=ss.getSheetByName(oldName);
+  if(obsoleteLedgerSheet&&obsoleteLedgerSheet.getSheetId()!==diarySheet.getSheetId()&&ss.getSheets().length>1){
+    ss.deleteSheet(obsoleteLedgerSheet);
   }
   return diarySheet;
 }
