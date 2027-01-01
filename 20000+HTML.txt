@@ -3240,8 +3240,8 @@ function dailyLedgerPeriodRows2026(rows){
 function dailyLedgerDrawTable2026(rows){
   var doc=dailyLedgerDoc2026(),body=doc.getElementById('jbDailyLedgerRows2026');if(!body)return;
   var fmt=function(n){return Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});};
-  if(!rows.length){body.innerHTML='<tr><td colspan="7">নির্বাচিত সময়ে কোনো হিসাব পাওয়া যায়নি।</td></tr>';return;}
-  body.innerHTML=rows.map(function(x){var income=x.Type==='আয়'?Number(x.Amount||0):0,expense=x.Type==='ব্যয়'?Number(x.Amount||0):0;return '<tr><td>'+escDailyLedger2026(x.Date)+'</td><td><span class="'+(x.Type==='আয়'?'income':'expense')+'">'+escDailyLedger2026(x.Type)+'</span></td><td>'+escDailyLedger2026(x.Description)+'</td><td>'+fmt(income)+'</td><td>'+fmt(expense)+'</td><td><b>'+fmt(x.CashAfter)+'</b></td><td><div class="jb-daily-signature-thumbs-2026">'+(x.SuperAdminSignature?'<img alt="সুপার অ্যাডমিন স্বাক্ষর" src="'+x.SuperAdminSignature+'">':'')+(x.OtherSignature?'<img alt="অপর পক্ষের স্বাক্ষর" src="'+x.OtherSignature+'">':'')+'</div></td></tr>';}).join('');
+  if(!rows.length){body.innerHTML='<tr><td colspan="8">নির্বাচিত সময়ে কোনো হিসাব পাওয়া যায়নি।</td></tr>';return;}
+  body.innerHTML=rows.map(function(x){var income=x.Type==='আয়'?Number(x.Amount||0):0,expense=x.Type==='ব্যয়'?Number(x.Amount||0):0,evidence=x.EvidenceFileId?'<a class="jb-daily-evidence-link-2027" href="https://drive.google.com/open?id='+encodeURIComponent(x.EvidenceFileId)+'" target="_blank" rel="noopener">'+escDailyLedger2026(x.EvidenceFileName||'প্রমাণের ফাইল')+'</a>':'—';return '<tr><td>'+escDailyLedger2026(x.Date)+'</td><td><span class="'+(x.Type==='আয়'?'income':'expense')+'">'+escDailyLedger2026(x.Type)+'</span></td><td>'+escDailyLedger2026(x.Description)+'</td><td>'+fmt(income)+'</td><td>'+fmt(expense)+'</td><td><b>'+fmt(x.CashAfter)+'</b></td><td>'+evidence+'</td><td><div class="jb-daily-signature-thumbs-2026">'+(x.SuperAdminSignature?'<img alt="সুপার অ্যাডমিন স্বাক্ষর" src="'+x.SuperAdminSignature+'">':'')+(x.OtherSignature?'<img alt="অপর পক্ষের স্বাক্ষর" src="'+x.OtherSignature+'">':'')+'</div></td></tr>';}).join('');
 }
 function dailyLedgerApplyPeriod2026(){dailyLedgerDrawTable2026(dailyLedgerPeriodRows2026(window.__jbDailyLedgerRows2026||[]));}
 function dailyLedgerToggleDetails2026(){var box=dailyLedgerDoc2026().getElementById('jbDailyLedgerDetails2026');if(!box)return;var show=box.style.display==='none';box.style.display=show?'block':'none';var b=dailyLedgerDoc2026().getElementById('jbDailyLedgerDetailsBtn2026');if(b)b.textContent=show?'📕 বিস্তারিত বন্ধ করুন':'📖 বিস্তারিত দেখুন';if(show)dailyLedgerApplyPeriod2026();}
@@ -3257,6 +3257,23 @@ function dailyLedgerExport2026(){
   var fmt=function(n){return Number(n||0).toLocaleString('bn-BD',{maximumFractionDigits:2});};
   var html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>প্রতিদিনের ডায়েরি স্টেটমেন্ট</title><style>body{font-family:Arial,"Noto Sans Bengali",sans-serif;padding:22px;color:#222}h2,p{text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:7px;text-align:left}th{background:#f4e5b6}@media print{button{display:none}}</style></head><body><h2>📒 প্রতিদিনের ডায়েরি — স্টেটমেন্ট</h2><p>মূল ওয়েবসাইটের আয়-ব্যয় থেকে সম্পূর্ণ আলাদা</p><table><thead><tr>'+data[0].map(function(v){return '<th>'+v+'</th>';}).join('')+'</tr></thead><tbody>'+data.slice(1).map(function(row){return '<tr>'+row.map(function(v){return '<td>'+escDailyLedger2026(v)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table><p>মোট আয়: ৳ '+fmt(rows.reduce(function(s,x){return s+(x.Type==='আয়'?Number(x.Amount||0):0);},0))+' | মোট ব্যয়: ৳ '+fmt(rows.reduce(function(s,x){return s+(x.Type==='ব্যয়'?Number(x.Amount||0):0);},0))+'</p><script>window.onload=function(){window.print()}<\\/script></body></html>';
   var w=window.open('','_blank');if(!w){toast('PDF তৈরি করতে Pop-up অনুমতি দিন।');return;}w.document.open();w.document.write(html);w.document.close();
+}
+function dailyLedgerEvidenceSelected2027(input){
+  var file=input&&input.files&&input.files[0],name=dailyLedgerDoc2026().getElementById('jbDailyEvidenceName2027');
+  if(!file){if(name)name.textContent='ভাউচার/প্রমাণের ফাইল ঐচ্ছিক — সর্বোচ্চ ১০ MB';return;}
+  if(file.size>10*1024*1024){input.value='';if(name)name.textContent='ফাইল ১০ MB-এর বেশি হতে পারবে না।';toast('প্রমাণের ফাইল সর্বোচ্চ ১০ MB হতে পারবে।');return;}
+  if(name)name.textContent='নির্বাচিত: '+file.name;
+}
+function dailyLedgerReadEvidenceFile2027(){
+  var input=dailyLedgerDoc2026().getElementById('jbDailyEvidenceFile2027');
+  var file=input&&input.files&&input.files[0];if(!file)return Promise.resolve(null);
+  if(file.size>10*1024*1024)return Promise.reject(new Error('প্রমাণের ফাইল সর্বোচ্চ ১০ MB হতে পারবে।'));
+  return new Promise(function(resolve,reject){
+    var reader=new FileReader();
+    reader.onload=function(){resolve({dataUrl:String(reader.result||''),fileName:file.name,mimeType:file.type||'application/octet-stream'});};
+    reader.onerror=function(){reject(new Error('ফাইল পড়া যায়নি। আবার নির্বাচন করুন।'));};
+    reader.readAsDataURL(file);
+  });
 }
 function dailyLedgerAmountChanged2026(type){
   var doc=dailyLedgerDoc2026();
@@ -3283,10 +3300,10 @@ function renderSuperAdminDailyLedger2026(data){
   var copyAction2026=window.__jbDailyLedgerPublicMode2026?'copyDailyLedgerDirectLink2026()':'copyDailyLedgerShareLink2026()';
   var html='<div class="jb-daily-ledger-head-2026"><div><div class="jb-daily-ledger-kicker-2026">PRIVATE • SUPER ADMIN ONLY</div><div class="jb-daily-title-row-2026"><h2>📒 প্রতিদিনের ডায়েরি</h2><button type="button" class="jb-daily-copy-icon-2026" title="লিংক কপি" aria-label="লিংক কপি" onclick="'+copyAction2026+'">🔗</button></div><p>মূল ওয়েবসাইটের আয়-ব্যয় থেকে সম্পূর্ণ আলাদা</p></div><button type="button" class="secondary" onclick="closeSuperAdminDailyInfo2026()">✕ বন্ধ</button></div>';
   html+='<div class="jb-daily-ledger-summary-2026"><div><small>মোট আয়</small><b>৳ '+fmt(data.totalIncome)+'</b></div><div><small>মোট ব্যয়</small><b>৳ '+fmt(data.totalExpense)+'</b></div><div><small>বর্তমান ক্যাশ</small><b>৳ '+fmt(data.cashBalance)+'</b></div></div>';
-  html+='<form id="jbDailyLedgerForm2026" class="jb-daily-ledger-form-2026" onsubmit="saveSuperAdminDailyLedger2026(event)"><h3>নতুন হিসাব যোগ করুন</h3><div class="jb-daily-ledger-fields-2026"><label>তারিখ<input class="field" type="date" id="jbDailyDate2026" required value="'+escDailyLedger2026(data.today||'')+'"></label><label>আয়ের পরিমাণ<input class="field" type="number" id="jbDailyIncomeAmount2026" min="0.01" step="0.01" oninput="dailyLedgerAmountChanged2026(\'আয়\')" placeholder="আয়ের টাকা"></label><label>ব্যয়ের পরিমাণ<input class="field" type="number" id="jbDailyExpenseAmount2026" min="0.01" step="0.01" oninput="dailyLedgerAmountChanged2026(\'ব্যয়\')" placeholder="ব্যয়ের টাকা"></label><label class="jb-daily-ledger-description-2026">আয়/ব্যয়ের বিস্তারিত বিবরণ<textarea class="field" id="jbDailyDescription2026" rows="2" maxlength="1500" required placeholder="কোথা থেকে আয় / কী খাতে ব্যয়—বিস্তারিত লিখুন"></textarea></label></div>';
+  html+='<form id="jbDailyLedgerForm2026" class="jb-daily-ledger-form-2026" onsubmit="saveSuperAdminDailyLedger2026(event)"><h3>নতুন হিসাব যোগ করুন</h3><div class="jb-daily-ledger-fields-2026"><label>তারিখ<input class="field" type="date" id="jbDailyDate2026" required value="'+escDailyLedger2026(data.today||'')+'"></label><label>আয়ের পরিমাণ<input class="field" type="number" id="jbDailyIncomeAmount2026" min="0.01" step="0.01" oninput="dailyLedgerAmountChanged2026(\'আয়\')" placeholder="আয়ের টাকা"></label><label>ব্যয়ের পরিমাণ<input class="field" type="number" id="jbDailyExpenseAmount2026" min="0.01" step="0.01" oninput="dailyLedgerAmountChanged2026(\'ব্যয়\')" placeholder="ব্যয়ের টাকা"></label><label class="jb-daily-ledger-description-2026">আয়/ব্যয়ের বিস্তারিত বিবরণ<div class="jb-daily-description-upload-row-2027"><textarea class="field" id="jbDailyDescription2026" rows="2" maxlength="1500" required placeholder="কোথা থেকে আয় / কী খাতে ব্যয়—বিস্তারিত লিখুন"></textarea><label class="jb-daily-upload-btn-2027">📎 ফাইল আপলোড<input id="jbDailyEvidenceFile2027" type="file" onchange="dailyLedgerEvidenceSelected2027(this)" aria-label="ভাউচার বা প্রমাণের ফাইল নির্বাচন"></label></div><span id="jbDailyEvidenceName2027" class="jb-daily-evidence-name-2027">ভাউচার/প্রমাণের ফাইল ঐচ্ছিক — সর্বোচ্চ ১০ MB</span></label></div>';
   html+='<div class="jb-daily-signatures-2026"><div class="jb-daily-signature-box-2026"><button type="button" id="jbDailySignatureOneToggle2026" class="jb-daily-signature-toggle-2026" data-label="সুপার অ্যাডমিনের স্বাক্ষর" onclick="dailyLedgerToggleSignature2026(\'jbDailySignatureOneWrap2026\',this)">✍️ সুপার অ্যাডমিনের স্বাক্ষর (ঐচ্ছিক) — খুলুন</button><div id="jbDailySignatureOneWrap2026" class="jb-daily-signature-canvas-wrap-2026" style="display:none"><canvas id="jbDailySignatureOne2026" width="960" height="260"></canvas><button type="button" class="secondary" onclick="clearDailyLedgerSignature2026(\'jbDailySignatureOne2026\')">মুছুন</button></div></div><div class="jb-daily-signature-box-2026"><button type="button" id="jbDailySignatureTwoToggle2026" class="jb-daily-signature-toggle-2026" data-label="অপর পক্ষের স্বাক্ষর" onclick="dailyLedgerToggleSignature2026(\'jbDailySignatureTwoWrap2026\',this)">✍️ অপর পক্ষের স্বাক্ষর (ঐচ্ছিক) — খুলুন</button><div id="jbDailySignatureTwoWrap2026" class="jb-daily-signature-canvas-wrap-2026" style="display:none"><canvas id="jbDailySignatureTwo2026" width="960" height="260"></canvas><button type="button" class="secondary" onclick="clearDailyLedgerSignature2026(\'jbDailySignatureTwo2026\')">মুছুন</button></div></div></div><p class="jb-daily-signature-hint-2026">স্বাক্ষর দিতে চাইলে সংশ্লিষ্ট বাটনে চাপ দিয়ে বড় স্বাক্ষর ঘর খুলুন। স্বাক্ষর দেওয়া বাধ্যতামূলক নয়।</p><button class="primary jb-daily-save-btn-2026" type="submit">💾 হিসাব সংরক্ষণ করুন</button></form>';
   html+='<div class="jb-daily-ledger-tools-2026"><button type="button" class="primary" id="jbDailyLedgerDetailsBtn2026" onclick="dailyLedgerToggleDetails2026()">📖 বিস্তারিত দেখুন</button><label>ডায়েরির সময়কাল<select class="field" id="jbDailyPeriod2026" onchange="dailyLedgerApplyPeriod2026()"><option value="daily">দৈনিক</option><option value="weekly">সাপ্তাহিক</option><option value="monthly">মাসিক</option><option value="yearly">বাৎসরিক</option></select></label><label>তারিখ<input class="field" type="date" id="jbDailyPeriodDate2026" value="'+escDailyLedger2026(data.today||'')+'" onchange="dailyLedgerApplyPeriod2026()"></label><label>ফাইলের ধরন<select class="field" id="jbDailyExportType2026"><option value="pdf">PDF</option><option value="xlsx">Excel</option></select></label><button type="button" class="secondary" onclick="dailyLedgerExport2026()">⬇️ স্টেটমেন্ট ডাউনলোড করুন</button></div>';
-  html+='<div id="jbDailyLedgerDetails2026" class="jb-daily-ledger-history-2026" style="display:none"><h3>বিস্তারিত হিসাবের খাতা</h3><div class="jb-daily-table-scroll-2026"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>আয়</th><th>ব্যয়</th><th>ক্যাশ</th><th>উভয়ের স্বাক্ষর</th></tr></thead><tbody id="jbDailyLedgerRows2026"></tbody></table></div></div>';
+  html+='<div id="jbDailyLedgerDetails2026" class="jb-daily-ledger-history-2026" style="display:none"><h3>বিস্তারিত হিসাবের খাতা</h3><div class="jb-daily-table-scroll-2026"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>আয়</th><th>ব্যয়</th><th>ক্যাশ</th><th>প্রমাণের ফাইল</th><th>উভয়ের স্বাক্ষর</th></tr></thead><tbody id="jbDailyLedgerRows2026"></tbody></table></div></div>';
   root.innerHTML=html;
   dailyLedgerSignatureCanvas2026('jbDailySignatureOne2026');
   dailyLedgerSignatureCanvas2026('jbDailySignatureTwo2026');
@@ -3304,6 +3321,7 @@ async function saveSuperAdminDailyLedger2026(event){
     type:incomeAmount?'আয়':'ব্যয়',
     amount:selectedAmount,
     description:(dailyLedgerDoc2026().getElementById('jbDailyDescription2026')||{}).value||'',
+    evidenceFile:await dailyLedgerReadEvidenceFile2027(),
     superAdminSignature:dailyLedgerSignatureData2026('jbDailySignatureOne2026'),
     otherSignature:dailyLedgerSignatureData2026('jbDailySignatureTwo2026')
   };
@@ -24906,6 +24924,17 @@ body.jb-ledger-mode-mobile{padding:6px!important}body.jb-ledger-mode-mobile #jbD
  .jb-daily-signatures-2026{grid-template-columns:1fr}
 }
 @media(max-width:420px){.jb-daily-ledger-summary-2026{grid-template-columns:1fr}.jb-daily-ledger-fields-2026{grid-template-columns:1fr}}
+/* বিবরণের পাশে ভাউচার আপলোড এবং গোলাপি অ্যানিমেটেড সংরক্ষণ বাটন */
+.jb-daily-description-upload-row-2027{display:flex;align-items:stretch;gap:9px;min-width:0}
+.jb-daily-description-upload-row-2027 textarea{flex:1 1 auto;min-width:0}
+.jb-daily-upload-btn-2027{flex:0 0 160px;display:flex;align-items:center;justify-content:center;min-height:46px;padding:9px 12px;border:2px solid #c49a35;border-radius:999px;background:linear-gradient(135deg,#fff0b8,#e5bd55);color:#49370d;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #8c6b2c44}
+.jb-daily-upload-btn-2027 input{display:none}
+.jb-daily-evidence-name-2027{display:block;margin-top:5px;font-size:12px;font-weight:700;color:#6b5726;overflow-wrap:anywhere}
+.jb-daily-evidence-link-2027{color:#075c3d;font-weight:900;text-decoration:underline;overflow-wrap:anywhere}
+#jbDailyLedgerPanel2026 .jb-daily-save-btn-2026{display:block;width:min(300px,100%)!important;min-height:54px!important;margin:18px auto 4px!important;padding:12px 18px!important;border:4px solid transparent!important;border-radius:18px!important;background:linear-gradient(120deg,#ffb6d5,#ff75b7,#ffc3df) padding-box,linear-gradient(120deg,#e31b35,#078447,#e31b35) border-box!important;color:#762044!important;font-size:17px!important;font-weight:1000!important;box-shadow:0 5px 0 #b94c7a55,0 0 14px #ff80b855!important;animation:jbDailyPinkSavePulse2027 1.8s ease-in-out infinite!important}
+@keyframes jbDailyPinkSavePulse2027{0%,100%{filter:saturate(1);box-shadow:0 5px 0 #b94c7a55,0 0 10px #ff80b855!important}50%{filter:saturate(1.35);box-shadow:0 5px 0 #b94c7a55,0 0 22px #ff3d9a99!important}}
+@media(max-width:600px){.jb-daily-description-upload-row-2027{flex-wrap:wrap}.jb-daily-description-upload-row-2027 textarea{flex-basis:100%}.jb-daily-upload-btn-2027{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){#jbDailyLedgerPanel2026 .jb-daily-save-btn-2026{animation:none!important}}
 </style>
 
 <style id="jb-slogan-first-left-feature-position-20270101">

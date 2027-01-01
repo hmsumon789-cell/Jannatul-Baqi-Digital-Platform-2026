@@ -8049,7 +8049,7 @@ function superAdminDailyLedgerSheet2026_(){
   const oldName='সুপার অ্যাডমিনের ডেইলি তথ্য',newName='প্রতিদিনের ডায়েরি';
   const oldSheet=ss.getSheetByName(oldName),newSheet=ss.getSheetByName(newName);
   if(oldSheet&&!newSheet)oldSheet.setName(newName);
-  const headers=['Serial','EntryID','Date','Type','Amount','Description','CashAfter','SuperAdminSignature','OtherSignature','CreatedBy','CreatedAt'];
+  const headers=['Serial','EntryID','Date','Type','Amount','Description','CashAfter','SuperAdminSignature','OtherSignature','CreatedBy','CreatedAt','EvidenceFileId','EvidenceFileName'];
   return ensureSheet_(ss,newName,headers);
 }
 function requireSuperAdminDailyLedgerAccess2026_(token,accessToken){
@@ -8158,11 +8158,27 @@ function saveSuperAdminDailyLedger2026(token,accessToken,data){
     const sig1=String(data.superAdminSignature||''),sig2=String(data.otherSignature||'');
     const validSignature=function(s){return s.length>100&&s.length<=45000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);};
     if((sig1&&!validSignature(sig1))||(sig2&&!validSignature(sig2)))return {ok:false,message:'স্বাক্ষরের ছবি সঠিক নয়।'};
+    let evidenceFileId='',evidenceFileName='',evidenceFile=null;
+    const evidence=data.evidenceFile&&typeof data.evidenceFile==='object'?data.evidenceFile:null;
+    if(evidence&&evidence.dataUrl){
+      const raw=String(evidence.dataUrl),match=raw.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=\r\n]+)$/);
+      if(!match)return {ok:false,message:'প্রমাণের ফাইল ডাটা সঠিক নয়।'};
+      const bytes=Utilities.base64Decode(match[2].replace(/\s/g,''));
+      if(!bytes.length||bytes.length>10*1024*1024)return {ok:false,message:'প্রমাণের ফাইল সর্বোচ্চ ১০ MB হতে পারবে।'};
+      evidenceFileName=String(evidence.fileName||'voucher').replace(/[\\/:*?"<>|\u0000-\u001F]/g,'_').slice(0,150)||'voucher';
+      const mimeType=String(evidence.mimeType||match[1]).slice(0,120);
+      const folderId=PropertiesService.getScriptProperties().getProperty('JB_DAILY_LEDGER_EVIDENCE_FOLDER_2027');
+      let folder=null;
+      if(folderId){try{folder=DriveApp.getFolderById(folderId);}catch(e){}}
+      if(!folder){folder=DriveApp.createFolder('প্রতিদিনের ডায়েরি প্রমাণপত্র');PropertiesService.getScriptProperties().setProperty('JB_DAILY_LEDGER_EVIDENCE_FOLDER_2027',folder.getId());}
+      evidenceFile=folder.createFile(Utilities.newBlob(bytes,mimeType,evidenceFileName));
+      evidenceFileId=evidenceFile.getId();
+    }
     const sh=superAdminDailyLedgerSheet2026_(),last=sh.getLastRow();
     let cash=0;
     if(last>1)cash=Number(sh.getRange(last,7).getValue())||0;
     const nextCash=cash+(type==='আয়'?amount:-amount);
-    sh.appendRow([last, 'SA-DAY-'+Utilities.getUuid(),date,type,amount,description,nextCash,sig1,sig2,session.username,now_()]);
+    sh.appendRow([last, 'SA-DAY-'+Utilities.getUuid(),date,type,amount,description,nextCash,sig1,sig2,session.username,now_(),evidenceFileId,evidenceFileName]);
     SpreadsheetApp.flush();
     return getSuperAdminDailyLedger2026(token,accessToken);
   }catch(e){return {ok:false,sessionExpired:/প্রবেশ অনুমতি শেষ/.test(String(e&&e.message||'')),message:String(e&&e.message||e)};}
