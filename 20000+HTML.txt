@@ -24887,6 +24887,13 @@ body.jb-ledger-mode-mobile{padding:6px!important}body.jb-ledger-mode-mobile #jbD
 @media(max-width:420px){.jb-daily-ledger-summary-2026{grid-template-columns:1fr}.jb-daily-ledger-fields-2026{grid-template-columns:1fr}}
 </style>
 
+<style id="jb-slogan-first-left-feature-position-20270101">
+/* ড্যাশবোর্ডে আমাদের স্লোগান বাটন সব ফিচার বাটনের আগে বাম পাশে */
+#app #leftModules>#jbOurSpecialtiesDashboardEntry2026{
+  order:-1!important;
+  grid-column:auto!important;
+}
+</style>
 <!-- OUR SPECIALTIES TAB AND EDITOR -->
 <style id="jb-os-navigation-css-20261226">
 .jb-os-login-button-2026{background:linear-gradient(135deg,#075c3d,#d4ad43)!important;color:#fff!important;border:2px solid #d9b95e!important;border-radius:999px!important;font-weight:1000!important;padding:10px 16px!important}
@@ -25042,10 +25049,13 @@ setTimeout(function(){observer.disconnect();},12000);
 
 function addEntry(){
 var side=document.getElementById('leftModules');
-if(!side||document.getElementById('jbOurSpecialtiesDashboardEntry2026'))return;
-var w=document.createElement('div');w.id='jbOurSpecialtiesDashboardEntry2026';
-w.innerHTML='<button type="button" class="jb-os-open" onclick="openOurSpecialtiesTab2026(true)">🌿 আমাদের স্লোগান 🌿</button>';
-side.appendChild(w);
+if(!side)return;
+var w=document.getElementById('jbOurSpecialtiesDashboardEntry2026');
+if(!w){
+ w=document.createElement('div');w.id='jbOurSpecialtiesDashboardEntry2026';
+ w.innerHTML='<button type="button" class="jb-os-open" onclick="openOurSpecialtiesTab2026(true)">🌿 আমাদের স্লোগান 🌿</button>';
+}
+if(side.firstElementChild!==w)side.insertBefore(w,side.firstElementChild);
 }
 function init(){addEntry();var side=document.getElementById('leftModules');if(side&&!side.__jbOsObs){side.__jbOsObs=new MutationObserver(addEntry);side.__jbOsObs.observe(side,{childList:true,subtree:true})}}
 /* Login-page specialties button: capture the click before any legacy delegated handler. */
