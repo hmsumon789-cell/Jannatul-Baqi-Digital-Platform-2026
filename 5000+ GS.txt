@@ -8157,7 +8157,7 @@ function saveSuperAdminDailyLedger2026(token,accessToken,data){
     if(!description||description.length>1500)return {ok:false,message:'আয়/ব্যয়ের বিস্তারিত বিবরণ লিখুন (সর্বোচ্চ ১৫০০ অক্ষর)।'};
     const sig1=String(data.superAdminSignature||''),sig2=String(data.otherSignature||'');
     const validSignature=function(s){return s.length>100&&s.length<=45000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);};
-    if((sig1&&!validSignature(sig1))||(sig2&&!validSignature(sig2)))return {ok:false,message:'স্বাক্ষরের ছবি সঠিক নয়।'};
+    if(!validSignature(sig1)||!validSignature(sig2))return {ok:false,message:'উভয় পক্ষের স্বাক্ষর স্পষ্টভাবে দিন।'};
     const sh=superAdminDailyLedgerSheet2026_(),last=sh.getLastRow();
     let cash=0;
     if(last>1)cash=Number(sh.getRange(last,7).getValue())||0;
